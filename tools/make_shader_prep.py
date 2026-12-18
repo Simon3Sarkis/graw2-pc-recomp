@@ -39,6 +39,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TITLE = '555307F0'
 PIPELINE_RECORD = 68  # PipelineStoredDescription: description hash (8) + PipelineDescription (60)
 MAX_PATCHED_FRACTION = 0.25  # more rewritten words than this: not the same shader
+RAW_MAX_PATCHED_FRACTION = 1 / 3  # runtime-made shaders found as raw microcode in an image
 # Program images: (program id used in the .inc, dump file prefix, guest base). 0 front end, 1 YETI exe, 2 AI DLL.
 IMAGES = [(0, 'default_', 0x82000000), (1, 'Yeti_Final_Xenon_', 0x82000000), (2, 'AI_X360_F_', 0x88000000)]
 LOOSE_FILES = ['newYetiShadersX360.sdf']
@@ -117,6 +118,37 @@ def main():
         if best is None:
             continue
         _, si, o, patches = best
+        rebuilt = bytearray(blobs[si][o:o + n * 4])
+        for i, v in patches:
+            rebuilt[i * 4:i * 4 + 4] = struct.pack('>I', v)
+        assert xxhash.xxh3_64_intdigest(bytes(rebuilt)) == h
+        recipes[h] = (t, si, o, n, patches)
+
+    # Shaders the game makes while running (the D3D runtime's clears and resolves, YETI's generated
+    # variants): raw microcode in a program image or inside a loose file's shader, no container of their
+    # own; some with a few instruction words set at run time. The bulk must come from the player's files.
+    for h, (t, ucode) in shaders.items():
+        if h in recipes:
+            continue
+        want = np.frombuffer(ucode, dtype='>u4')
+        n = len(want)
+        best = None
+        for si in range(len(blobs)):
+            d = blobs[si]
+            words = np.frombuffer(d[:len(d) // 4 * 4], dtype='>u4')
+            if len(words) < n:
+                continue
+            diffs = np.zeros(len(words) - n + 1, dtype=np.int32)
+            for k in range(n):
+                diffs += words[k:len(words) - n + 1 + k] != want[k]
+            i = int(diffs.argmin())
+            if diffs[i] <= RAW_MAX_PATCHED_FRACTION * n and (best is None or diffs[i] < best[0]):
+                best = (int(diffs[i]), si, i * 4)
+        if best is None:
+            continue
+        _, si, o = best
+        have = np.frombuffer(blobs[si][o:o + n * 4], dtype='>u4')
+        patches = [(int(i), int(want[i])) for i in np.nonzero(have != want)[0]]
         rebuilt = bytearray(blobs[si][o:o + n * 4])
         for i, v in patches:
             rebuilt[i * 4:i * 4 + 4] = struct.pack('>I', v)
