@@ -348,6 +348,24 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       frames, 0 waits** in both (only 9-10 fragment-output libraries, under 0.05 ms each); worst frame 268 ms
       at the mission load (not shaders).
 
+24. **Frame rate above 60: right game speed without engine work (2026-12-18, owner's item 4).** Campaign,
+    mission 0 tour (`tests/input/tour_m00.txt`), `--video_mode_refresh_rate` 60 / 120 / 144 on the 144 Hz
+    display, nothing else running. Frame rate: 60 holds 59-60; 120 runs 90-120 (avg 89.6 in fr120b, mostly
+    105-120 in fr120); 144 runs mostly 70-77 with stretches up to 144 (the game doesn't keep 144 here, so vsync
+    halves it). **Speed**: the same snaps at the same script times show the same thing at every rate. 2.5 s
+    full-stick turns (11_look) and looks up (13_look) land on the same view in fr060, fr060b, fr120, fr120b,
+    fr144; a 4 s walk ends at the El Marino gate at the same distance at 60, ~73 and ~105 FPS (a game moving a
+    fixed amount per frame would have walked 1.75x as far at 105). The one difference first seen (heading while
+    walking and turning, fr060 vs fr120) was run-to-run: fr060b matches fr120. The campaign takes its time from
+    the clock (it imports KeQueryPerformanceFrequency / KeQuerySystemTime), not from frames. So
+    `game_frame_rate_choice` stays on (the setup window's Frame rate row); the default stays 60 as on the console
+    (on a 144 Hz display the SDK's "Automatic" means 72, the even rate: also at the right speed).
+    - `tests/input/speed_m00.txt` + `tools/speed_compare.py` (small timed turns, phase correlation) were
+      tried and are not good enough: the stick's dead zone swallows small turns, the HUD dominates the
+      correlation, and the tour drifts between runs (one ended in Bonuses). Kept as a start; the snap
+      comparison above is the measurement.
+    - Not measured: the front end's multiplayer maps (Red Storm engine; need a match) above 60.
+
 ## Test loop
 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Timeout s] [-Program front|campaign] [-GameArgs @(...)]`

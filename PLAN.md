@@ -107,12 +107,16 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
    shader locations + rewritten words + recorded pipeline states (Forza 3's `make_shader_prep.py` method), built at
    setup from the player's own files; recorded states from scripted tours of every menu, mission, cutscene and movie
    at every resolution option. Proof: cold driver cache, fresh install, pipeline builds during play = 0, hitches = 0.
-   Status 2026-12-18: recipe from 13 mission tours + menus (1080 of 1082 shaders, 2175 of 2187 pipelines; the
+   **Status 2026-12-18 evening: proven on a fresh install** (NOTES 21-23, oc7: empty store and driver cache,
+   setup step, front-end tour, mission 0: 0 libraries, pipelines or held frames while playing).
+   Earlier status: recipe from 13 mission tours + menus (1080 of 1082 shaders, 2175 of 2187 pipelines; the
    2 left are made by the game while running). Cold proof: `tools/proof_cold.ps1` (empty store, NVIDIA driver
    cache off, perf lock), numbers in NOTES boot log 17. Tours are anchored with `waitpixel` (a cold start
    builds pipelines for seconds before the first frame).
 2. **Setup window**: ISO -> check -> extract -> shaders with progress -> icon from the player's files -> Launch.
-   Status: written (`src/graw2_launcher.*`, SDK launcher), builds in both programs; end-to-end test pending.
+   Status: written (`src/graw2_launcher.*`, SDK launcher), builds in both programs. The shader step (both
+   programs, plus a hidden boot of the front end for its run-time shaders) is proven by `proof_cold.ps1 -Setup`
+   (NOTES 23: 219 s cold); the window itself on screen: owner check.
 3. **PC SETTINGS + EXIT GAME** in the Red Storm main menu and pause menu, and the YETI pause menu.
    Status 2026-12-18: **done in the front end's main menu and the campaign pause menu** (`graw2_pc_menu_rows`, on;
    NOTES boot log 19 and 22). Front end: rows added where the game makes them at run time (no page unpacking),
@@ -123,6 +127,9 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
 4. **Settings**: display (window mode, output resolution, refresh rate, 16:9), internal resolution (console native,
    1080p, 1440p, 4K, artifact-free), frame rate (console default, caps 30/60/120/144/display/unlimited at true
    game speed).
+   Status 2026-12-18: frame rate done: the campaign keeps its speed at any rate (time-based, NOTES 24), the
+   setup window's Frame rate row is on, 60 stays the default. Internal resolution: 1x-4x run; dark rows at the
+   2x-4x tile edges (shadow mask, NOTES 20) still open. The game's 1080p mode draws 720p: hidden.
 5. Owner play checks when eyes are needed.
 
 ## 5. Stage C: Steam Deck
