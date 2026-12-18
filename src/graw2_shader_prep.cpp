@@ -41,6 +41,9 @@
 #define XXH_INLINE_ALL
 #include <xxhash.h>
 
+REXCVAR_DEFINE_BOOL(graw2_prep_stencil_variants, true, "GRAW 2",
+                    "Also prepare the other stencil settings of each recorded pipeline (which ones a "
+                    "scene uses depends on play; tools/make_shader_prep.py)");
 REXCVAR_DEFINE_BOOL(graw2_prepare_shaders, true, "GRAW 2",
                     "Build the game's shaders from its files before the first frame (no stutter "
                     "while each is first used). Off: each builds the first time a scene shows it")
@@ -252,6 +255,9 @@ void PrepareShaders(rex::Runtime* runtime, Program program) {
   };
   add_pipelines("fbo", kPrepXpsoHeaderFbo, kPrepPipelinesFbo, kPrepPipelineCountFbo);
   add_pipelines("fsi", kPrepXpsoHeaderFsi, kPrepPipelinesFsi, kPrepPipelineCountFsi);
+  if (REXCVAR_GET(graw2_prep_stencil_variants)) {
+    add_pipelines("fbo", kPrepXpsoHeaderFbo, kPrepPipelinesFboVariants, kPrepPipelineCountFboVariants);
+  }
 
   const double ms =
       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();

@@ -164,6 +164,20 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       the 3 earlier mission 11 runs; four games were on the GPU); the front-end tour's title check matched a
       passing frame, START came early and the run never reached the campaign (fixed: the title is checked twice).
       Round 4: recipe with round 3's stores, 1125 shaders / 2453 pipelines.
+    - **Cold proof round 4 (pc5, 04:11-04:52):** **19 held frames, 42 builds during play** (all background);
+      9 of 14 runs at 0 (front end, m00, m02-m05, m09-m11; mission 11 ran through). m12 24 builds / 9 held,
+      m06 8 / 7. Other games: Top Spin 3 in all, Knights Contract in 13, GRAW 1 in 7. The front-end tour
+      again never matched the title (2 checks, 120 s); a rerun with setup and 3 other games matched at 19 s
+      (pf1: front end + campaign start 0 held, 0 builds). The SDK now logs probe count, failures and the last
+      colour read when a wait times out.
+    - **Why each round finds new pipelines:** none of round 4's 42 were met in round 3; play differs per run.
+      Against recipe pipelines with the same shaders, 25 differ only in stencil ops (word 44 bits 19-31 and
+      word 48 bits 0-11), 3 in cull mode, 5 in shader modification, 7 use a shader pair never recorded.
+      The recipe holds 4 stencil settings (off, and 3 with the test on). Adding every other stencil-on set
+      to each stencil-on pipeline: +2879 pipelines, would have covered 26 of round 4's 42. Narrower rules
+      (only pairs already seen with 2+ sets) covered 5-6; cull variants +4147 for 2. So the recipe now
+      carries the stencil variants as a second list (`graw2_prep_stencil_variants`, on; off = recorded
+      pipelines only): 1130 shaders, 2495 recorded + 2871 variants. Round 5 (pc6) measures them.
     - Tour scripts wait for their first menu (`waitpixel`): a cold start builds pipelines for 0.5-5 s before the
       first frame and script time counts from process start (round 1's first attempt pressed buttons too early).
 18. **Menus (owner's priority 3), research only.** Both programs use MAGMA pages. Campaign pause menu: builder
