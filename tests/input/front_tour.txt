@@ -3,6 +3,7 @@
 0      set log_frame_stats true
 +0     log front tour start
 +0     waitpixel 300 590 199 68 12 30 90000
++1500  waitpixel 300 590 199 68 12 30 30000
 +1000  snap f00_title
 +300   press START 150
 +0     waitpixel 200 173 252 251 251 30 30000

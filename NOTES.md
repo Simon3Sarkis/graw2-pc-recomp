@@ -150,7 +150,20 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       Round 2 (pc3, 02:18) was stopped after the front end and mission 0 and is not counted: its leftover
       builds were recipe pipelines whose shaders live in the other program's image (each program rebuilds only
       its own), which the setup's shader step covers; and Top Spin 3 and Forza 3 ran during it (from 02:15 and
-      02:25). Round 3 runs `proof_cold.ps1 -Setup`, from the perf-lock queue (`_shared\locks\queue.txt`).
+      02:25). Round 3 runs `proof_cold.ps1 -Setup`.
+    - **Cold proof round 3 (pc4, 03:31-04:10, `proof_cold.ps1 -Setup`):** each empty store first gets the
+      setup's shader step (5-6 s, both programs), NVIDIA driver cache off, recipe 1122 shaders / 2391 pipelines
+      (missions 1 and 11 recorded in play now). At start every run creates all 2391 pipelines in 43-58 ms (front
+      end 460 ms). Over the front end + 13 missions: **37 held frames, 72 builds during play** (71 background,
+      1 on the GPU thread; round 1: 147 / 15). All 72 were pipelines no recording had met: 64 new pairings of
+      known shaders, 7 with 3 new shaders. Per mission 0-9 held (m00, m03, m06, m07, m11 and the front end: 0).
+      **Other games running** (owner's rule, 2026-12-18: games side by side; only the final proof runs alone):
+      Top Spin 3 in every run, Knights Contract from m01 (most runs), GRAW 1 (campaign, MP or front end) in 9
+      runs. Not counted as clean: worst frames and >33 ms counts include those games and loading screens.
+      Mission 11 ended after 40 s with "Failed to await submission completion Vulkan fences" (never seen in
+      the 3 earlier mission 11 runs; four games were on the GPU); the front-end tour's title check matched a
+      passing frame, START came early and the run never reached the campaign (fixed: the title is checked twice).
+      Round 4: recipe with round 3's stores, 1125 shaders / 2453 pipelines.
     - Tour scripts wait for their first menu (`waitpixel`): a cold start builds pipelines for 0.5-5 s before the
       first frame and script time counts from process start (round 1's first attempt pressed buttons too early).
 18. **Menus (owner's priority 3), research only.** Both programs use MAGMA pages. Campaign pause menu: builder
