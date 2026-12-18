@@ -111,6 +111,16 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - The SDK's new XMA decoder (`--xma_use_old_decoder=false`) outputs no audio at all in GRAW 2: not used.
     - The framed soldier picture at the start of the 4XWNq6IDoSg video is the front end's title screen (the video
       cuts from it to the campaign). Ours matches.
+    - Left open (no footage found / needs a person): front-end and campaign menus, mission 1 past the training,
+      audio by ear. Moved to the owner's play list.
+16. **Shader inventory (owner's priority 1, 2026-12-18).** `tools/shader_inventory.py --big` scans every game file
+    and the 4 decrypted program images (`rexgluerd dump-xex` -> `work/xexdump`) for shader containers:
+    `newYetiShadersX360.sdf` 2,812 (2,774 distinct), program images 57 (39 distinct), `Yeti.big` / `.glb` / `.xpr`
+    none. Against the shader store after all runs so far (301 shaders): every pixel shader but one is byte for byte
+    in a file; every vertex shader (99) is a file's shader with a few words rewritten (the D3D runtime fills the
+    vertex fetch words from the mesh's vertex declaration); 7 small ones (one ps, six vs, 15-30 dwords) are found
+    nowhere: made at run time. The front end has a run-time HLSL fragment linker with its own
+    `game:\shader_cache\` (`shaderCacheEnable`).
 
 ## Test loop
 

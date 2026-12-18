@@ -95,6 +95,25 @@ row in `packaging/recomplauncher.json`, an A/B test that "off" equals the consol
 | Above 60 FPS | Only at real game speed, option, never default. |
 | Controllers, keyboard + mouse, updater, RecompLauncher | As FIFA Street 3 / Forza 3. RecompLauncher manifest needs two programs: check the schema. |
 
+## 4b. Owner's priorities from 2026-12-18 (before the rest of Stage B, in this order)
+
+Full list and how each is proven: `RECOMP_BRIEF.md`, "Owner's priorities from 2026-12-18". GRAW 2 has two programs
+(front end `graw2.exe`, campaign `graw2_campaign.exe`): every item covers both. They share title ID 555307F0, so
+they share one shader store.
+
+1. **Every shader ahead of time.** Inventory done (`tools/shader_inventory.py`, NOTES boot log 16): the campaign's
+   2,774 shaders are all in `newYetiShadersX360.sdf`; pixel shaders are used as stored, vertex shaders get a few
+   vertex-fetch words rewritten per mesh layout; the front end compiles a handful at run time. Plan: a recipe of
+   shader locations + rewritten words + recorded pipeline states (Forza 3's `make_shader_prep.py` method), built at
+   setup from the player's own files; recorded states from scripted tours of every menu, mission, cutscene and movie
+   at every resolution option. Proof: cold driver cache, fresh install, pipeline builds during play = 0, hitches = 0.
+2. **Setup window**: ISO -> check -> extract -> shaders with progress -> icon from the player's files -> Launch.
+3. **PC SETTINGS + EXIT GAME** in the Red Storm main menu and pause menu, and the YETI pause menu.
+4. **Settings**: display (window mode, output resolution, refresh rate, 16:9), internal resolution (console native,
+   1080p, 1440p, 4K, artifact-free), frame rate (console default, caps 30/60/120/144/display/unlimited at true
+   game speed).
+5. Owner play checks when eyes are needed.
+
 ## 5. Stage C: Steam Deck
 
 Measure the cost early (a campaign mission and a multiplayer map at 1280x720 on the Deck, `_shared\locks\deck.lock`)

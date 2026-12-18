@@ -33,6 +33,7 @@ endif()
 set(CAMPAIGN_SOURCES
     src/main.cpp
     src/graw2_campaign_hooks.cpp
+    ../src/graw2_shader_prep.cpp
 )
 
 if(WIN32)
@@ -55,3 +56,6 @@ if(NOT WIN32 AND TARGET rexruntime)
         VERBATIM
     )
 endif()
+
+# xxHash (header only, inlined) for the shader preparation's checks.
+target_include_directories(graw2_campaign PRIVATE ${REXSDK_DIR}/thirdparty/xxHash)

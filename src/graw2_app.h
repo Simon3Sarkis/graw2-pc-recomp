@@ -12,6 +12,7 @@
 #include <rex/rex_app.h>
 
 #include "graw2_relaunch.h"
+#include "graw2_shader_prep.h"
 
 class Graw2App : public rex::ReXApp {
  public:
@@ -33,6 +34,9 @@ class Graw2App : public rex::ReXApp {
     }
     user_data_root_ = paths.user_data_root;
   }
+
+  // Shaders and pipelines from the recipe, before the SDK builds the stored ones (no first-use stutter).
+  void OnPreLaunchModule() override { graw2::PrepareShaders(runtime(), graw2::Program::kFrontEnd); }
 
   // The title asked for another of the disc's programs (front end <-> campaign): start its exe.
   bool OnTitleLaunchRequest(const std::string& guest_path, uint32_t flags,

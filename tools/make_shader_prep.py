@@ -1,69 +1,57 @@
-"""Generate src/forza3_shader_prep.inc: what the game needs to build its shaders before the first frame.
+"""Generate src/graw2_shader_prep.inc: what GRAW 2 needs to build its shaders before the first frame.
 
-The port keeps a shader cache (cache/shaders/shareable: 4D53084D.xsh = guest shaders,
-4D53084D.<fbo|fsi>.vk.xpso = pipeline descriptions). At start the SDK builds every stored pipeline.
-A new player starts with an empty cache, so each shader and pipeline is built the first time a scene
-shows it. This tool reads the caches of test and play sessions and writes a recipe the game follows
-at start (src/forza3_shader_prep.cpp):
+The port keeps a shader store (cache/shaders/shareable: 555307F0.xsh = guest shaders,
+555307F0.<fbo|fsi>.vk.xpso = pipeline descriptions). At start the SDK builds every stored pipeline.
+A new player starts with an empty store, so each shader and pipeline is built the first time a scene
+shows it. This tool reads the stores of test and play sessions and writes a recipe both programs
+follow at start (src/graw2_shader_prep.cpp):
 
-- each shader: where its microcode is in the player's own game (the program image, a loose .fxobj
-  effect file or an .fxobj inside one of the game's zips), the few words the game rewrites at run
-  time (vertex fetch instructions, set from each model's vertex layout), and the hash the rebuilt
-  microcode must have;
+- each shader: where its microcode is in the player's own game (one of the program images, or a loose
+  file: the campaign's newYetiShadersX360.sdf), the few words the game rewrites at run time (vertex
+  fetch instructions, set from each mesh's vertex layout), and the hash the rebuilt microcode must have;
 - each pipeline description whose shaders can all be rebuilt (render states and shader hashes).
+
+The front end (default.xex) and the campaign (Yeti_Final_Xenon.xex + AI_X360_F.xex) share title ID
+555307F0 and so one store. Each program rebuilds the shaders of its own image(s) and of the loose files,
+and adds every pipeline whose shaders are then in the store.
 
 No game files or microcode go into the output: the game reads them from the player's copy and checks
 each rebuilt shader against its hash.
 
 Inputs:
-  <scan folder>  every .fxobj of the game, unpacked by tools/xmem/extract_fxobj.py (work/shader_scan)
-  <image>        the game's program image from guest memory 0x82000000 (work/xex_image.bin)
-  <caches>...    folders searched for 4D53084D.xsh / 4D53084D.*.vk.xpso
-Usage: python tools/make_shader_prep.py work/shader_scan work/xex_image.bin work
+  work/xexdump/<program>_*.bin   decrypted program images (rexgluerd dump-xex)
+  game/                          the extracted disc
+  <stores>...                    folders searched for 555307F0.xsh / 555307F0.*.vk.xpso
+Usage: python tools/make_shader_prep.py work/cache [more store folders...]
 """
 import glob
 import os
-import re
 import struct
 import sys
 
 import numpy as np
 import xxhash
 
-TITLE = '4D53084D'
-IMAGE_BASE = 0x82000000
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from shader_inventory import containers  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TITLE = '555307F0'
 PIPELINE_RECORD = 68  # PipelineStoredDescription: description hash (8) + PipelineDescription (60)
 MAX_PATCHED_FRACTION = 0.25  # more rewritten words than this: not the same shader
-
-
-def containers(d):
-    """Xbox 360 shader containers in a blob: (byte offset of microcode, type 0 vertex / 1 pixel, words)."""
-    out = []
-    for m in re.finditer(rb'\x10\x2a\x11[\x00\x01]', d):
-        c = m.start()
-        if c + 28 > len(d):
-            continue
-        flags, vsize, psize, _, _, _, so = struct.unpack('>7I', d[c:c + 28])
-        if not (0x24 <= so < vsize < 0x100000) or c + vsize + psize > len(d) or c + so + 8 > len(d):
-            continue
-        po, size = struct.unpack('>2I', d[c + so:c + so + 8])
-        if size == 0 or size % 4 or po + size > psize:
-            continue
-        o = c + vsize + po
-        # 0x102A1101 = vertex, 0x102A1100 = pixel; the cache stores 0 = vertex, 1 = pixel.
-        out.append((o, 0 if flags & 1 else 1, d[o:o + size]))
-    return out
+# Program images: (program id used in the .inc, dump file prefix, guest base). 0 front end, 1 YETI exe, 2 AI DLL.
+IMAGES = [(0, 'default_', 0x82000000), (1, 'Yeti_Final_Xenon_', 0x82000000), (2, 'AI_X360_F_', 0x88000000)]
+LOOSE_FILES = ['newYetiShadersX360.sdf']
 
 
 def main():
-    if len(sys.argv) < 4:
+    stores = sys.argv[1:]
+    if not stores:
         sys.exit(__doc__)
-    scan, image_path, cache_dirs = sys.argv[1], sys.argv[2], sys.argv[3:]
 
-    # Shaders and pipelines from every cache.
     shaders, xsh_header = {}, None
     pipelines, xpso_headers = {'fbo': {}, 'fsi': {}}, {}
-    for src in cache_dirs:
+    for src in stores:
         for path in glob.glob(os.path.join(src, '**', f'{TITLE}.xsh'), recursive=True):
             d = open(path, 'rb').read()
             if d[:4] != b'XESH':
@@ -93,64 +81,42 @@ def main():
             for i in range(12, len(d) - PIPELINE_RECORD + 1, PIPELINE_RECORD):
                 record = d[i:i + PIPELINE_RECORD]
                 pipelines[kind][record[:8]] = record
+    if xsh_header is None:
+        sys.exit('no shader store found')
 
-    # Where shaders are: the program image, loose .fxobj files, .fxobj entries in zips.
-    # source = (kind, game path, zip entry): kind 0 image, 1 loose file, 2 zip entry.
-    sources = [(0, '', '')]
-    blobs = [open(image_path, 'rb').read()]
-    for p in sorted(glob.glob(os.path.join(scan, '**', '*.fxobj'), recursive=True)):
-        rel = os.path.relpath(p, scan).replace('\\', '/')
-        parts = rel.split('/')
-        z = next((i for i, s in enumerate(parts) if s.lower().endswith('.zip')), None)
-        if z is None:
-            sources.append((1, rel, ''))
-        else:
-            sources.append((2, '/'.join(parts[:z + 1]), '/'.join(parts[z + 1:])))
-        blobs.append(open(p, 'rb').read())
+    # Sources: (kind 0 image / 1 loose file, program id or game path).
+    sources, blobs = [], []
+    for prog, prefix, base in IMAGES:
+        found = glob.glob(os.path.join(ROOT, 'work', 'xexdump', prefix + '*.bin'))
+        if not found:
+            sys.exit(f'missing work/xexdump/{prefix}*.bin (rexgluerd dump-xex)')
+        sources.append((0, prog, base))
+        blobs.append(open(found[0], 'rb').read())
+    for rel in LOOSE_FILES:
+        sources.append((1, rel, 0))
+        blobs.append(open(os.path.join(ROOT, 'game', rel), 'rb').read())
     by_shape = {}  # (type, dwords) -> [(source, byte offset, words)]
     for si, d in enumerate(blobs):
         for o, t, u in containers(d):
             by_shape.setdefault((t, len(u) // 4), []).append((si, o, u))
 
-    # Candidate locations of each cached shader (fewest rewritten words first).
-    candidates = {}
+    # Each stored shader: the location with the fewest rewritten words; loose files before images
+    # (any program can read a loose file; an image only its own program).
+    recipes = {}
     for h, (t, ucode) in shaders.items():
         want = np.frombuffer(ucode, dtype='>u4')
         n = len(want)
-        best, found = None, []
+        best = None
         for si, o, u in by_shape.get((t, n), []):
             diff = np.nonzero(np.frombuffer(u, dtype='>u4') != want)[0]
             if len(diff) > MAX_PATCHED_FRACTION * n:
                 continue
-            if best is None or len(diff) < best:
-                best, found = len(diff), []
-            if len(diff) == best:
-                found.append((si, o, [(int(i), int(want[i])) for i in diff]))
-        if found:
-            candidates[h] = found
-
-    # Read as few files as possible: the image (in memory already), then loose files, then the
-    # zips covering the most remaining shaders.
-    chosen = {}
-    for h, found in candidates.items():
-        pick = min(found, key=lambda f: sources[f[0]][0])
-        if sources[pick[0]][0] < 2:
-            chosen[h] = pick
-    left = {h: f for h, f in candidates.items() if h not in chosen}
-    while left:
-        cover = {}
-        for h, found in left.items():
-            for f in found:
-                cover.setdefault(sources[f[0]][1], set()).add(h)
-        zip_path = max(cover, key=lambda z: (len(cover[z]), z))
-        for h in cover[zip_path]:
-            chosen[h] = next(f for f in left[h] if sources[f[0]][1] == zip_path)
-            del left[h]
-
-    recipes = {}
-    for h, (si, o, patches) in chosen.items():
-        t, ucode = shaders[h]
-        n = len(ucode) // 4
+            key = (len(diff), -sources[si][0])
+            if best is None or key < best[0]:
+                best = (key, si, o, [(int(i), int(want[i])) for i in diff])
+        if best is None:
+            continue
+        _, si, o, patches = best
         rebuilt = bytearray(blobs[si][o:o + n * 4])
         for i, v in patches:
             rebuilt[i * 4:i * 4 + 4] = struct.pack('>I', v)
@@ -166,31 +132,26 @@ def main():
                 kept.append(record)
         out_pipelines[kind] = sorted(kept)
 
-    used = sorted({r[1] for r in recipes.values()})
-    index = {si: i for i, si in enumerate(used)}
-
-    def game_path(rel):
-        return 'game:\\\\' + rel.replace('/', '\\\\')
-
     lines = [
         '// Generated by tools/make_shader_prep.py: do not edit. No game data: shader hashes, where each',
         '// shader is in the game, the words the game rewrites at run time, and pipeline descriptions',
-        '// (render states). See src/forza3_shader_prep.cpp.',
-        f'// {len(recipes)} of {len(shaders)} shaders, '
-        + ', '.join(f'{k} {len(v)} of {len(pipelines[k])} pipelines' for k, v in out_pipelines.items())
-        + f', {len({sources[s][1] for s in used if sources[s][0] == 2})} zips read',
+        '// (render states). See src/graw2_shader_prep.cpp.',
+        f'// {len(recipes)} of {len(shaders)} stored shaders, '
+        + ', '.join(f'{k} {len(v)} of {len(pipelines[k])} pipelines' for k, v in out_pipelines.items()),
         '',
-        f'constexpr uint32_t kPrepImageBase = 0x{IMAGE_BASE:08X};',
+        '// kind 0: program image (program: 0 front end, 1 YETI exe, 2 AI DLL; base); kind 1: loose game file.',
         'constexpr PrepSource kPrepSources[] = {',
     ]
-    for si in used:
-        kind, path, entry = sources[si]
-        lines.append(f'    {{{kind}, "{game_path(path) if path else ""}", "{entry}"}},')
+    for kind, what, base in sources:
+        if kind == 0:
+            lines.append(f'    {{0, {what}, 0x{base:08X}u, ""}},')
+        else:
+            lines.append(f'    {{1, 0, 0, "game:\\\\{what}"}},')
     lines += ['};', '']
     patch_list = []
     lines.append('constexpr PrepShader kPrepShaders[] = {')
     for h, (t, si, o, n, patches) in sorted(recipes.items()):
-        lines.append(f'    {{0x{h:016X}ull, {t}, {index[si]}, {o}, {n}, {len(patch_list)}, {len(patches)}}},')
+        lines.append(f'    {{0x{h:016X}ull, {t}, {si}, {o}, {n}, {len(patch_list)}, {len(patches)}}},')
         patch_list += patches
     lines += ['};', '', 'constexpr PrepPatch kPrepPatches[] = {']
     for i in range(0, len(patch_list), 6):
@@ -211,12 +172,14 @@ def main():
         byte_array(f'kPrepXpsoHeader{cap}', xpso_headers.get(kind, b'XEPS' + b'\0' * 8))
         byte_array(f'kPrepPipelines{cap}', b''.join(out_pipelines[kind]) or b'\0')
         lines.append(f'constexpr size_t kPrepPipelineCount{cap} = {len(out_pipelines[kind])};')
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'forza3_shader_prep.inc')
+    out = os.path.join(ROOT, 'src', 'graw2_shader_prep.inc')
     with open(out, 'w', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
     print(lines[3])
+    from collections import Counter
+    print('by source:', dict(Counter(sources[r[1]][1] for r in recipes.values())))
     missing = [h for h in shaders if h not in recipes]
-    print(f'{len(missing)} cached shaders not found in the game files (made by the game while running):',
+    print(f'{len(missing)} stored shaders not found in the game files (made by the game while running):',
           ' '.join(f'{h:016X}/{"vp"[shaders[h][0]]}{len(shaders[h][1]) // 4}' for h in missing[:20]))
 
 
