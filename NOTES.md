@@ -366,6 +366,18 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       comparison above is the measurement.
     - Not measured: the front end's multiplayer maps (Red Storm engine; need a match) above 60.
 
+25. **Setup window end to end (2026-12-18, owner's item 2).** Fresh build folder (no `graw2.user.toml`, no
+    icon), new cache folder, system driver cache: `graw2.exe --launcher=true --options_menu_tab=2
+    --launcher_autobuild_shaders=true --launcher_autoplay_ms=330000 --present_capture_interval_ms=5000`
+    (pictures through the presenter, `work/snaps/sw1`). The window found the game (`game` folder, "Ready: ...
+    the release this port was made and tested with"), Performance tab: Frame rate "60 FPS (as on the console)",
+    Build shaders with its progress bar ("656 of 786" during the front end's part). The build: campaign
+    program, then the front end's hidden boot (31.1 s), then the front end; 70 s in all with a warm driver
+    cache (219 s cold, NOTES 23). Play then started the game: 3,143 libraries in 1.3 s, title screen. It wrote
+    `graw2.user.toml` (settings + `graw2_setup_version`), `graw2.ico` (64x64, the soldier from the player's
+    files) and a shortcut `Ghost Recon Advanced Warfighter 2.lnk` next to the exe (test files removed after).
+    The footer's "In the game: PC SETTINGS in the main menu and the pause menu." is now true (NOTES 22).
+
 ## Test loop
 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Timeout s] [-Program front|campaign] [-GameArgs @(...)]`
