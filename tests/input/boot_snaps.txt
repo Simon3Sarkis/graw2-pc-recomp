@@ -1,0 +1,19 @@
+# Front-end boot, a snap every 10 s (title-screen delay check).
+0      set log_frame_stats true
++10000 snap b01
++10000 snap b02
++10000 snap b03
++10000 snap b04
++10000 snap b05
++10000 snap b06
++10000 snap b07
++10000 snap b08
++10000 snap b09
++10000 snap b10
++10000 snap b11
++10000 snap b12
++10000 snap b13
++10000 snap b14
++10000 snap b15
++10000 snap b16
++1000  quit

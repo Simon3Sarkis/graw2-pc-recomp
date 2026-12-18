@@ -186,6 +186,18 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       GRAW 1 in 6. Recipe after round 5: 1132 shaders, 2501 recorded + 2879 variants (`make_shader_prep.py`
       keeps store records that match the current variant list as variants, so the switch still means
       "recorded only").
+    - **Paused 2026-12-18 ~06:01 (owner: one game at a time, `_shared/ORDER.md`; GRAW 2 is 3rd).** Where it
+      stopped: the console renders the scene at 1280x720 with 4x MSAA in 3 tiles (256+256+208 lines; run rz1,
+      resolve log), so 2x = 1440p, 3x = 4K, 4x = 5120x2880. Mission 0 tour at 2x/3x/4x (rs2/rs3/rs4_m00,
+      7 other game processes, GPU at 99%): each lost its Vulkan device 24-40 s after loading, matching
+      nvlddmkm event 153 at the same second (also 04:07:07, round 3's m11 at 1x); no other game lost its
+      device. Not yet separated from load. Picture: at 2x the last host row of each tile is ~10% dark; at 3x
+      and 4x those rows, the bottom row and the right column are black/dark. Cause: with
+      `draw_resolution_scaled_half_pixel_offset` (SDK default) the offset is half a host pixel, so this game's
+      D3D9-style full-screen quads ([-0.5, W-0.5]) leave the last host row/column of each region uncovered.
+      Next: 3x with that switch off (full half guest pixel), fill on and off, then rerun 2x/3x alone to see
+      whether the device loss is load. Tools: `tools/res_compare.py` (same-spot sheets), `tests/input/boot_snaps.txt`.
+      The 2x reruns rs2b/rs2f_m00 (stock and FSI path) ran just before the pause and are not checked yet.
     - Tour scripts wait for their first menu (`waitpixel`): a cold start builds pipelines for 0.5-5 s before the
       first frame and script time counts from process start (round 1's first attempt pressed buttons too early).
 18. **Menus (owner's priority 3), research only.** Both programs use MAGMA pages. Campaign pause menu: builder
