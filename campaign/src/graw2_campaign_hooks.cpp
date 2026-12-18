@@ -5,10 +5,12 @@
 
 #include <chrono>
 #include <cstdint>
+#include <cstring>
 #include <algorithm>
 #include <map>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
@@ -97,47 +99,324 @@ REXCVAR_DEFINE_STRING(graw2_log_magma_page, "", "GRAW2/Debug",
                       "Campaign: log every read of this MAGMA page (e.g. Menus_SP_InGame): position, "
                       "size, bytes and caller");
 
+REXCVAR_DEFINE_BOOL(graw2_pc_menu_rows, true, "GRAW2/PC",
+                    "Campaign pause menu: add the rows PC settings (after Options) and Exit game (after "
+                    "Quit game) to the page Menus_SP_InGame while the game reads it");
+
+REXCVAR_DEFINE_BOOL(graw2_log_magma_pools, false, "GRAW2/Debug",
+                    "Campaign: log each MAGMA pool reservation and, after the parse, the pools' use");
+
+REXCVAR_DEFINE_INT32(graw2_pc_menu_pool_extra, 0, "GRAW2/Debug",
+                     "Campaign pause-menu rows: added to each of the package's 58 pool sizes (test)");
+
 namespace {
+// Callers inside the MAGMA deserializer (Yeti_Final_Xenon, campaign), read from the logged read map.
+constexpr uint32_t kRdHeaderCount = 0x826C684C;  // 58 u32 pool sizes at the start of a package
+constexpr uint32_t kRdPageStart = 0x826C6DD0;    // u32 before each page (then the page key)
+constexpr uint32_t kRdPageObjects = 0x826C3CFC;  // u32 number of objects in the page
+constexpr uint32_t kRdObjectClass = 0x826C3D68;  // u32 class before each object (then its key)
+constexpr uint32_t kRdKey = 0x826C1EE4;          // u32 key (page, object)
+constexpr uint32_t kRdStateFrame = 0x826C46B4;   // u32 per state: frame of the appear animation
+constexpr uint32_t kRdRectY = 0x826C2820;        // u16 y of a state's rectangle
+constexpr uint32_t kRdTextLength = 0x826C52C4;   // u32 number of UTF-16 characters, then the characters
+constexpr uint32_t kRdTextChar = 0x826F2928;     // u16 character
+constexpr uint32_t kRdLinkFlag = 0x826C44AC;     // u8: 4 focus links (up, down, left, right), 1 = key follows
+constexpr uint32_t kRdLinkKey = 0x826C44D0;      // u32 key of the linked row
+constexpr uint32_t kRdRowEnd = 0x826C4514;       // last u32 of a list row
+
+constexpr uint32_t kPagePause = 0x9318C61F;          // 6 rows
+constexpr uint32_t kPagePauseSavepoint = 0x9516248B;  // 7 rows (with "Load from last savepoint")
+constexpr uint32_t kRowOptions = 0x188FC220, kRowQuit = 0x8BCDF569;
+}  // namespace
+
+namespace graw2 {
+// Keys of the added rows (not used by any object of the package).
+constexpr uint32_t kRowPcSettings = 0x50435345, kRowExitGame = 0x45584954;
+}  // namespace graw2
+
+namespace {
+struct Chunk {
+  uint32_t caller;
+  std::string bytes;
+};
+
 struct MagmaStream {
   uint32_t pos = 0;
   std::string head;  // first bytes: "MAGMA", byte order, version, u32 length + page name
-  bool target = false;
+  bool target = false;  // the logged page
+  bool menu = false;    // Menus_SP_InGame, rows are added
+  // Row adding state.
+  bool next_key_is_page = false, next_key_is_object = false;
+  uint32_t page = 0, object = 0;
+  int link = -1;        // focus link slot being read in the current object
+  int state = 0;        // state index in the current object
+  int header_index = 0;  // pool size being read (0..57)
+  bool want_exit_key = false;
+  std::vector<Chunk> obj;      // reads of the current object (from its class)
+  std::vector<Chunk> options;  // reads of the Options row of the current page
+  uint32_t inject_after = 0;   // add a row before the next object: kRowOptions or kRowQuit
+  std::string pending;         // bytes served before the stream's own
 };
 std::mutex g_magma_mutex;
 std::map<uint32_t, MagmaStream> g_magma_streams;
+std::vector<std::pair<uint32_t, uint32_t>> g_pool_reserve;  // pools reserved by the package being read
+
+uint32_t Le32(const std::string& b) {
+  return uint8_t(b[0]) | uint8_t(b[1]) << 8 | uint8_t(b[2]) << 16 | uint32_t(uint8_t(b[3])) << 24;
+}
+std::string Put32(uint32_t v) {
+  return std::string{char(v), char(v >> 8), char(v >> 16), char(v >> 24)};
+}
+std::string Put16(uint16_t v) { return std::string{char(v), char(v >> 8)}; }
+
+bool PauseHasSavepoint(uint32_t page) { return page == kPagePauseSavepoint; }
+
+// Row slot (0 = top) and y of a row of the two pause pages, with the added rows. On screen (1280x720) a
+// page y is y / 2 + 370; rows are 22 px high and the bottom bar starts near 675. Was: 6 rows from y 175
+// and 7 from y 163, 60 apart (30 px). Now 8 rows from y 156, 56 apart, and 9 rows from y 140, 52 apart
+// (the last row ends at about 666 px).
+int RowSlot(uint32_t page, uint32_t key) {
+  static const uint32_t kPlain[] = {0x0DA8F792, 0x2F431AA0, 0xE384BEBF, 0x70A57E81,
+                                    kRowOptions, graw2::kRowPcSettings, kRowQuit, graw2::kRowExitGame};
+  static const uint32_t kSave[] = {0x0DA8F792, 0x2F431AA0, 0xED61C6E1, 0xE384BEBF, 0x70A57E81,
+                                   kRowOptions, graw2::kRowPcSettings, kRowQuit, graw2::kRowExitGame};
+  const uint32_t* rows = PauseHasSavepoint(page) ? kSave : kPlain;
+  const int n = PauseHasSavepoint(page) ? 9 : 8;
+  for (int i = 0; i < n; ++i) {
+    if (rows[i] == key) return i;
+  }
+  return -1;
+}
+uint16_t RowY(uint32_t page, int slot) {
+  return PauseHasSavepoint(page) ? uint16_t(140 + slot * 52) : uint16_t(156 + slot * 56);
+}
+
+// A new list row (class u32 first) made from the reads of the Options row: other key, y, text, focus links, animation frames.
+std::string MakeRow(const MagmaStream& s, uint32_t key, const std::u16string& text, uint32_t up,
+                    uint32_t down) {
+  std::string out;
+  const int slot = RowSlot(s.page, key);
+  bool key_done = false, links_done = false, in_text = false;
+  int state = 0;
+  for (const Chunk& c : s.options) {
+    if (c.caller == kRdKey && !key_done) {
+      out += Put32(key);
+      key_done = true;
+    } else if (c.caller == kRdStateFrame) {
+      out += Put32(uint32_t(slot + 1 + 3 * state++));
+    } else if (c.caller == kRdRectY) {
+      out += Put16(RowY(s.page, slot));
+    } else if (c.caller == kRdTextLength) {
+      out += Put32(uint32_t(text.size()));
+      for (char16_t ch : text) out += Put16(uint16_t(ch));
+      in_text = true;
+    } else if (c.caller == kRdTextChar && in_text) {
+      // replaced above
+    } else if (c.caller == kRdLinkFlag || c.caller == kRdLinkKey) {
+      if (!links_done) {
+        out += '\1' + Put32(up);
+        out += down ? '\1' + Put32(down) : std::string(1, '\0');
+        out += std::string(2, '\0');
+        links_done = true;
+      }
+    } else {
+      in_text = in_text && c.caller == kRdTextChar;
+      out += c.bytes;
+    }
+  }
+  return out;
+}
+
+// Called with the bytes of one read (already in guest memory at p) and the deserializer that asked.
+// Changes them in place, and may queue bytes (s.pending) for the next reads.
+void PatchMenuRead(MagmaStream& s, uint32_t caller, uint8_t* p, uint32_t n) {
+  auto set32 = [&](uint32_t v) {
+    if (n == 4) std::memcpy(p, Put32(v).data(), 4);
+  };
+  const uint32_t v = n == 4 ? Le32(std::string(reinterpret_cast<char*>(p), 4)) : n == 2 ? p[0] | p[1] << 8 : n ? p[0] : 0;
+  const bool pause = s.page == kPagePause || s.page == kPagePauseSavepoint;
+  switch (caller) {
+    case kRdHeaderCount:
+      // Pool sizes are exact (walks after the parse visit every reserved element). Each added list row
+      // takes 1 element of pools 6 (row behaviour, 80 bytes), 27 (row, 112), 38 (16) and 2 of pool 36
+      // (states, 16) and 3 of pool 11 (48); measured with graw2_log_magma_pools. 4 rows (2 per pause page).
+      {
+        static const std::map<int, uint32_t> kPerRow = {{6, 1}, {11, 3}, {27, 1}, {36, 2}, {38, 1}};
+        const auto d = kPerRow.find(s.header_index);
+        uint32_t add = d != kPerRow.end() ? d->second * 4 : 0;
+        add += uint32_t(REXCVAR_GET(graw2_pc_menu_pool_extra));
+        if (add) set32(v + add);
+        ++s.header_index;
+      }
+      break;
+    case kRdPageStart:
+      s.next_key_is_page = true;
+      break;
+    case kRdObjectClass:
+      s.next_key_is_object = true;
+      s.link = -1;
+      s.state = 0;
+      break;
+    case kRdKey:
+      if (s.next_key_is_page) s.page = v, s.object = 0;
+      if (s.next_key_is_object) s.object = v;
+      s.next_key_is_page = s.next_key_is_object = false;
+      break;
+    case kRdPageObjects:
+      if (pause) set32(v + 2);
+      break;
+    case kRdRectY:
+      if (pause && n == 2 && RowSlot(s.page, s.object) >= 0) {
+        const uint16_t y = RowY(s.page, RowSlot(s.page, s.object));
+        p[0] = uint8_t(y), p[1] = uint8_t(y >> 8);
+      }
+      break;
+    case kRdLinkFlag:
+      ++s.link;
+      if (pause && s.object == kRowQuit && s.link == 1 && n == 1 && p[0] == 0) {
+        p[0] = 1;  // Quit game: down to Exit game
+        s.pending += Put32(graw2::kRowExitGame);
+      }
+      break;
+    case kRdLinkKey:
+      if (pause && s.object == kRowOptions && s.link == 1 && v == kRowQuit) set32(graw2::kRowPcSettings);
+      if (pause && s.object == kRowQuit && s.link == 0 && v == kRowOptions) set32(graw2::kRowPcSettings);
+      break;
+    case kRdRowEnd:
+      if (pause && (s.object == kRowOptions || s.object == kRowQuit)) s.inject_after = s.object;
+      break;
+  }
+}
 }  // namespace
+
+REXCVAR_DEFINE_BOOL(graw2_exit_armed, false, "GRAW2/PC",
+                    "Set by the pause menu's Exit game while its popup is up (not a setting): the Quit "
+                    "popup shows the exit message, and its Yes closes the game");
+REXCVAR_DEFINE_BOOL(graw2_exit_now, false, "GRAW2/PC",
+                    "Set by Exit game > Yes (not a setting): the app closes");
+
+// sub_822F3F40(id): a text of the language file, as a new big-endian UTF-16 copy. While Exit game's popup
+// is up, the Quit popup's message (3203) is the exit message (shorter, written over the copy).
+REX_HOOK_RAW(sub_822F3F40) {
+  const uint32_t id = ctx.r3.u32;
+  __imp__sub_822F3F40(ctx, base);
+  if (id != 3203 || !REXCVAR_GET(graw2_exit_armed) || !ctx.r3.u32) return;
+  static const char16_t kText[] =
+      u"You are about to exit to Windows. If you exit, you will lose your current progress.\nExit the game?";
+  const uint32_t buf = ctx.r3.u32;
+  uint32_t len = 0;
+  while (REX_LOAD_U16(buf + len * 2) && len < 4096) ++len;
+  const uint32_t n = sizeof(kText) / 2 - 1;
+  if (n > len) return;
+  for (uint32_t i = 0; i <= n; ++i) REX_STORE_U16(buf + i * 2, uint16_t(kText[i]));
+}
 
 // sub_826C1D50(loader): header check, the first reads of a package's stream (loader+28).
 REX_HOOK_RAW(sub_826C1D50) {
-  if (!REXCVAR_GET(graw2_log_magma_page).empty()) {
+  if (!REXCVAR_GET(graw2_log_magma_page).empty() || REXCVAR_GET(graw2_pc_menu_rows)) {
     std::lock_guard<std::mutex> lock(g_magma_mutex);
     g_magma_streams[REX_LOAD_U32(ctx.r3.u32 + 28)] = MagmaStream{};
+  }
+  if (REXCVAR_GET(graw2_log_magma_pools)) {
+    std::lock_guard<std::mutex> lock(g_magma_mutex);
+    g_pool_reserve.clear();
   }
   __imp__sub_826C1D50(ctx, base);
 }
 
-// sub_82181430(stream r3, dst r4, n r5): the MAGMA stream read every reader method ends in.
+// sub_82181430(stream r3, dst r4, n r5): the MAGMA stream read every reader method ends in. The readers
+// ignore its result.
 REX_HOOK_RAW(sub_82181430) {
   const uint32_t stream = ctx.r3.u32, dst = ctx.r4.u32, n = ctx.r5.u32;
   const uint32_t lr = uint32_t(ctx.lr), sp = ctx.r1.u32;
-  __imp__sub_82181430(ctx, base);
   const std::string& want = REXCVAR_GET(graw2_log_magma_page);
-  if (want.empty()) return;
-  std::lock_guard<std::mutex> lock(g_magma_mutex);
+  const bool rows = REXCVAR_GET(graw2_pc_menu_rows);
+  if (want.empty() && !rows) {
+    __imp__sub_82181430(ctx, base);
+    return;
+  }
+  std::unique_lock<std::mutex> lock(g_magma_mutex);
   auto it = g_magma_streams.find(stream);
-  if (it == g_magma_streams.end()) return;
+  if (it == g_magma_streams.end()) {
+    lock.unlock();
+    __imp__sub_82181430(ctx, base);
+    return;
+  }
   MagmaStream& s = it->second;
-  const uint8_t* p = base + dst;
+  // The deserializer that asked: the reader method's caller (saved LR in the reader's caller frame).
+  const uint32_t caller = REX_LOAD_U32(REX_LOAD_U32(sp) - 8);
+  if (s.menu && caller == kRdObjectClass && s.inject_after && s.pending.empty()) {
+    // The row just read was Options or Quit game: the next object is a new row (class 3).
+    if (s.inject_after == kRowOptions) {
+      s.pending = MakeRow(s, graw2::kRowPcSettings, u"PC settings", kRowOptions, kRowQuit);
+    } else {
+      s.pending = MakeRow(s, graw2::kRowExitGame, u"Exit game", kRowQuit, 0);
+    }
+    s.inject_after = 0;
+  }
+  uint8_t* p = base + dst;
+  uint32_t served = 0;
+  if (s.menu && !s.pending.empty()) {
+    served = std::min<uint32_t>(n, uint32_t(s.pending.size()));
+    std::memcpy(p, s.pending.data(), served);
+    s.pending.erase(0, served);
+  }
+  if (served < n) {
+    ctx.r4.u64 = dst + served;
+    ctx.r5.u64 = n - served;
+    lock.unlock();  // the stream may block on the file
+    __imp__sub_82181430(ctx, base);
+    lock.lock();
+  }
+  ctx.r3.u64 = n;
   if (s.head.size() < 64) s.head.append(reinterpret_cast<const char*>(p), std::min<uint32_t>(n, 64));
-  if (!s.target && s.head.size() >= 18 && s.head.find(want) != std::string::npos) {
+  if (!s.target && !want.empty() && s.head.size() >= 18 && s.head.find(want) != std::string::npos) {
     s.target = true;
     REXLOG_INFO("[graw2] magma page {} found in stream {:08X} at {}", want, stream, s.pos);
+  }
+  if (!s.menu && rows && s.head.size() >= 33 && s.head.find("Menus_SP_InGame") != std::string::npos) {
+    s.menu = true;
+    REXLOG_INFO("[graw2] pause menu package: adding PC settings and Exit game");
+  }
+  if (s.menu) {
+    PatchMenuRead(s, caller, p, n);
+    if (caller == kRdObjectClass) s.obj.clear();
+    s.obj.push_back(Chunk{caller, std::string(reinterpret_cast<char*>(p), n)});
+    if (caller == kRdRowEnd && s.object == kRowOptions) s.options = s.obj;  // the template of new rows
   }
   if (s.target) {
     std::string hex;
     for (uint32_t i = 0; i < std::min<uint32_t>(n, 48); ++i) hex += fmt::format("{:02x}", p[i]);
-    const uint32_t caller = REX_LOAD_U32(REX_LOAD_U32(sp) - 8);
-    REXLOG_INFO("[mg] {:6} {:4} {} lr {:08X} caller {:08X}", s.pos, n, hex, lr, caller);
+    REXLOG_INFO("[mg] {:6} {:4} {}{} lr {:08X} caller {:08X}", s.pos, n, hex, served ? " (added)" : "", lr,
+                caller);
   }
   s.pos += n;
+}
+
+// Pool research for the added rows (graw2_log_magma_pools): the 58 pool sizes at the start of a package go
+// to sub_826D1BF0(pool r3, count r4), which adds a chunk {start, cur, used, count} (16 bytes) to the pool's
+// chunk list (pool+4 .. pool+8); element size at pool+20. sub_826F75D8 walks the loaded objects after the
+// parse: there each pool's last chunk shows how much the package used.
+REX_HOOK_RAW(sub_826D1BF0) {
+  if (REXCVAR_GET(graw2_log_magma_pools)) {
+    std::lock_guard<std::mutex> lock(g_magma_mutex);
+    g_pool_reserve.emplace_back(ctx.r3.u32, ctx.r4.u32);
+  }
+  __imp__sub_826D1BF0(ctx, base);
+}
+REX_HOOK_RAW(sub_826F75D8) {
+  if (REXCVAR_GET(graw2_log_magma_pools)) {
+    std::lock_guard<std::mutex> lock(g_magma_mutex);
+    std::string line;
+    for (size_t i = 0; i < g_pool_reserve.size(); ++i) {
+      const uint32_t pool = g_pool_reserve[i].first;
+      const uint32_t b = REX_LOAD_U32(pool + 4), e = REX_LOAD_U32(pool + 8), size = REX_LOAD_U32(pool + 20);
+      if (b == 0 || e <= b) continue;
+      const uint32_t c = e - 16;
+      line += fmt::format(" [{} {:08X} n{} sz{} chunk {:08X} {:08X} {:08X} {}]", i, pool, g_pool_reserve[i].second,
+                          size, REX_LOAD_U32(c), REX_LOAD_U32(c + 4), REX_LOAD_U32(c + 8), REX_LOAD_U32(c + 12));
+    }
+    REXLOG_INFO("[graw2] magma pools after parse:{}", line);
+  }
+  __imp__sub_826F75D8(ctx, base);
 }

@@ -27,6 +27,8 @@ References (YouTube, frames grabbed by seeking in the browser pane; NOTES boot l
 | Campaign frame rate | 60 steady (vsync) | **360: 39-55 fps, vsync, uncapped** (same target; the console drops under load) | matches the game's target |
 | Streamed level audio (4 mono XMA streams) | decodes clean (was ~350 errors/s, looping one packet) | - | **fixed** (SDK 0792b2db) |
 | Audio overall | levels sensible, 0 decoder errors | not compared by ear | owner listen test |
+| Campaign pause menu | + PC settings, + Exit game rows (8 rows, spacing 28 px instead of 30) | 6 rows | **PC addition** (`graw2_pc_menu_rows`) |
+| Exit game popup | the game's own WARNING Yes/No, message "exit to Windows" | - | **PC addition** (same switch) |
 
 Still open:
 - Front-end main menu and campaign menus against footage (none found yet with these screens).

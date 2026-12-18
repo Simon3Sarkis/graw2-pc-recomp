@@ -31,6 +31,9 @@
 +4000  snap 08_loadout
 +300   press A 150
 +4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
 +3000  snap 09_play_a
 +500   snap 10_play0
 +500   log play

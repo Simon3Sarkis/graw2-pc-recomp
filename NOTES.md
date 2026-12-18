@@ -153,6 +153,21 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     `sub_88277188`, pick handler `sub_88289A48`, Yes/No popup `sub_8827EE08` / `sub_8827AB28` (AI DLL); rows are
     fixed widgets in `Menus_SP_InGame` inside Yeti.big, found by key. Front-end pages are packed `.mgb` files in
     `data\magma*.glb` (packer unknown). Details in `_shared/GRAW-ENGINE.md` ("Menu systems").
+19. **Campaign pause menu: PC settings + Exit game (2026-12-18, owner's priority 3).** `graw2_pc_menu_rows`
+    (on). The pause page `Menus_SP_InGame` (Yeti.big, the player's file) is read field by field through
+    `sub_82181430`; a read log (`graw2_log_magma_page`) mapped every field and its reader. While the game reads
+    it, the hook raises both pause pages' object counts (+2), moves the rows (8 rows from y 156, 56 apart; 9
+    from y 140, 52 apart: 60 apart the 8th row ran into the bottom bar), relinks Options/Quit, and serves two
+    new rows cloned from Options (keys 0x50435345, 0x45584954; text in the page). Pool sizes: the 58 numbers at
+    the package start are exact (raising all of them by 4 crashed a walk after the parse; not raising them ran
+    out at the end of the package). Measured with `graw2_log_magma_pools`: per row +1 in pools 6, 27, 38, +2 in
+    36, +3 in 11. Exit game = the game's Quit popup (type 1) with its own message (text 3203 rewritten while
+    armed); Yes (button 0, `sub_88288DA8`) closes the game through the window (as the SDK's quit dialog does),
+    30 ms, exit code 0. Checked in mission 4 (`tests/input/pause_rows.txt`, `pause_exit.txt`,
+    `pause_exit_no.txt`): rows and focus, popup text, Yes closes, No keeps the menu, then Quit game > Yes
+    still shows the stock message and reaches the Single player menu. PC settings: row only (no page yet).
+    Also found: the tours of missions 1, 7 and 11 never left the loadout (more loadout pages), so their
+    gameplay was never recorded; the tour now presses A 3 more times.
 
 ## Test loop
 

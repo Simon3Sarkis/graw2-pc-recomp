@@ -31,7 +31,9 @@ def tour(n):
           # briefing (in play A is a stance change, harmless).
           ]
     s += ['+10000 snap intro'] * 7
-    s += ['+500   press A 150', '+4000  snap loadout', '+300   press A 150', '+4000  press A 150', '+3000  snap play_a']
+    # Loadout: team mates, weapons, summary (missions 1, 7 and 11 need more presses than the others).
+    s += ['+500   press A 150', '+4000  snap loadout', '+300   press A 150', '+4000  press A 150',
+          '+3000  press A 150', '+3000  press A 150', '+3000  press A 150', '+3000  snap play_a']
     s += ['+500   snap play0', '+500   log play']
     # Play: look all round, walk, aim, fire, switch, d-pad screens, pause menu.
     for x, y in ((1, 0), (-1, 0), (0, 0.6), (0, -0.6)):

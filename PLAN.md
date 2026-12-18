@@ -114,10 +114,11 @@ they share one shader store.
 2. **Setup window**: ISO -> check -> extract -> shaders with progress -> icon from the player's files -> Launch.
    Status: written (`src/graw2_launcher.*`, SDK launcher), builds in both programs; end-to-end test pending.
 3. **PC SETTINGS + EXIT GAME** in the Red Storm main menu and pause menu, and the YETI pause menu.
-   Status: research. Both programs use the same MAGMA UI library; rows are fixed widgets in the page data
-   (`_shared/GRAW-ENGINE.md`, "Menu systems"). Plan: patch the page as the game reads it (stream-level hook:
-   clone a row record, relink prev/next, raise the header's class counts), set the row text through the
-   text-by-ID hook, handle the pick in the menu's pick handler, reuse the game's Yes/No popup for EXIT GAME.
+   Status 2026-12-18: **campaign pause menu done for EXIT GAME, PC SETTINGS row in place** (`graw2_pc_menu_rows`,
+   on by default; NOTES boot log 19). Rows are added while the game reads its own page from Yeti.big; Exit game
+   uses the game's Quit popup with its own message, Yes closes the game. Left: the PC SETTINGS page itself (with
+   priority 4), the front end's main menu (packed .glb pages, packer unknown: patch at the stream after
+   unpacking, as here), and the campaign's Single player menu (EXIT GAME there too).
 4. **Settings**: display (window mode, output resolution, refresh rate, 16:9), internal resolution (console native,
    1080p, 1440p, 4K, artifact-free), frame rate (console default, caps 30/60/120/144/display/unlimited at true
    game speed).

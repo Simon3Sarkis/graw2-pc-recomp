@@ -23,3 +23,45 @@ REX_HOOK_RAW(sub_880950B8) {
   }
   __imp__sub_880950B8(ctx, base);
 }
+
+// PC rows of the pause menu (graw2_pc_menu_rows, page rows added in graw2_campaign_hooks.cpp).
+// sub_8827EEF8(this, &event, &key) reads a menu's input: for the pause list (event in a local of the pick
+// handler sub_88289A48) and for its popup (event at menu+872, read by sub_8828B200). Event 47 = picked.
+// Exit game is answered like Quit game: the same Yes/No popup (type 1) with its own message
+// (graw2_campaign_hooks.cpp, while graw2_exit_armed). The popup's Yes (button 0) runs sub_88288DA8 (quit
+// to the Single player menu); armed, that becomes closing the game (graw2_exit_now, the app closes).
+// PC settings: no page yet, the pick is dropped.
+namespace {
+constexpr uint32_t kEventPicked = 47, kEventNone = 99;  // 99: the pick handler returns without a sound
+constexpr uint32_t kRowQuit = 0x8BCDF569;
+constexpr uint32_t kRowPcSettings = 0x50435345, kRowExitGame = 0x45584954;
+}  // namespace
+
+REX_HOOK_RAW(sub_8827EEF8) {
+  const uint32_t menu = ctx.r3.u32, event_ptr = ctx.r4.u32, key_ptr = ctx.r5.u32;
+  __imp__sub_8827EEF8(ctx, base);
+  if (!REXCVAR_QUERY(bool, graw2_pc_menu_rows)) return;
+  if (REX_LOAD_U32(event_ptr) != kEventPicked) return;
+  const bool popup = event_ptr == REX_LOAD_U32(menu + 4) + 872;
+  if (popup) return;  // Yes / No: sub_88288DA8 below, or the popup closes
+  const uint32_t key = REX_LOAD_U32(key_ptr);
+  if (key == kRowExitGame) {
+    REXLOG_INFO("[graw2] pause menu: Exit game picked (Quit popup with the exit message)");
+    rex::cvar::SetFlagByName("graw2_exit_armed", "true");
+    REX_STORE_U32(key_ptr, kRowQuit);
+  } else if (key == kRowPcSettings) {
+    REXLOG_INFO("[graw2] pause menu: PC settings picked (no page yet)");
+    REX_STORE_U32(event_ptr, kEventNone);
+  } else {
+    rex::cvar::SetFlagByName("graw2_exit_armed", "false");
+  }
+}
+
+// sub_88288DA8(menu): Quit game popup > Yes (leave the mission for the Single player menu).
+REX_HOOK_RAW(sub_88288DA8) {
+  if (REXCVAR_QUERY(bool, graw2_pc_menu_rows) && REXCVAR_QUERY(bool, graw2_exit_armed)) {
+    REXLOG_INFO("[graw2] pause menu: Exit game > Yes: closing the game");
+    rex::cvar::SetFlagByName("graw2_exit_now", "true");
+  }
+  __imp__sub_88288DA8(ctx, base);
+}
