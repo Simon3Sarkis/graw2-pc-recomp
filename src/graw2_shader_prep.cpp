@@ -96,6 +96,7 @@ constexpr char kTitle[] = "555307F0";
 std::mutex g_created_mutex;
 rex::system::IGraphicsSystem* g_graphics = nullptr;
 std::set<uint64_t> g_created_sent;
+std::chrono::steady_clock::time_point g_created_last;
 
 bool ReadGameFile(rex::filesystem::VirtualFileSystem* vfs, const char* path,
                   std::vector<uint8_t>& out) {
@@ -304,9 +305,22 @@ void OnShaderCreated(uint32_t type, const uint8_t* ucode, size_t size) {
   const uint64_t hash = XXH3_64bits(ucode, size);
   std::lock_guard<std::mutex> lock(g_created_mutex);
   if (!g_graphics || !g_created_sent.insert(hash).second) return;
+  g_created_last = std::chrono::steady_clock::now();
   std::vector<uint32_t> words(size / 4);
   std::memcpy(words.data(), ucode, size);
   g_graphics->PrepareGuestShader(type, words.data(), uint32_t(size / 4));
+}
+
+
+size_t CreatedShaderCount() {
+  std::lock_guard<std::mutex> lock(g_created_mutex);
+  return g_created_sent.size();
+}
+
+double MsSinceLastCreatedShader() {
+  std::lock_guard<std::mutex> lock(g_created_mutex);
+  if (g_created_sent.empty()) return 0;
+  return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - g_created_last).count();
 }
 
 }  // namespace graw2

@@ -46,6 +46,14 @@ REXCVAR_DEFINE_BOOL(graw2_front_end_own_store, true, "GRAW 2",
                     "(<cache_root>/front_end), so it prepares only the shaders it draws, not the campaign's "
                     "(the title's two programs otherwise share one store)")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+REXCVAR_DEFINE_STRING(graw2_front_end_centroid_patterns, "", "GRAW 2",
+                      "Front end only: its vulkan_offline_centroid_patterns (the campaign's YETI shaders "
+                      "need 'F,3F,7F,3,7'; the front end's menus made no library while playing without "
+                      "them, and they triple its library count). 'same' = keep the shared value")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+REXCVAR_DEFINE_BOOL(graw2_capture_boot_shaders, false, "GRAW 2",
+                    "Set by the shader build (not a setting): boot the front end hidden until its run-time "
+                    "shader compile is over, so those shaders are in the store before the first real start");
 REXCVAR_DEFINE_STRING(graw2_setup_version, "", "GRAW 2",
                       "Build the setup last ran for (written by the setup; later starts skip it)");
 

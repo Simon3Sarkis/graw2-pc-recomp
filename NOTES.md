@@ -314,6 +314,40 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       its own image's shaders (loose game files are the campaign's): first start 21 shaders, 69 libraries in
       33 ms. The setup's shader build still fills both (`--cache_root` of the base folder).
 
+23. **Cold proof, fresh install: the front end's run-time shaders (2026-12-18, owner's item 1).** oc2 (both
+    programs in one store) was clean for the campaign but the front end prepared all 32,157 campaign libraries
+    at its own start. With the front end's own store (NOTES 22) the first fully cold run, oc3 (empty store,
+    empty driver cache), **never reached the title screen in 330 s**. Found with `tools/sample_threads.py`: the
+    game's thread spun in D3D's GPU wait (`sub_822B8160`), the GPU thread waited for offline libraries, and 4
+    background threads were in the NVIDIA compiler. The front end compiles ~770 shaders from its HLSL at every
+    boot (D3DX inside the game; 9.8 s), each one goes to the background queue (14 libraries, ~3 s each on a cold
+    driver), and every draw waited for its shader behind all the earlier ones.
+    - **SDK** (`pipeline_cache_offline.cpp`): a draw whose shader is still queued takes it out and makes its
+      libraries on the GPU thread at once ("[offline] A draw needed shader ... before the background reached
+      it"), instead of waiting behind the queue.
+    - **Setup** (`CaptureFrontEndBootShaders`, graw2_relaunch.h; `graw2_capture_boot_shaders`): the shader step
+      boots the front end once more, hidden and muted, with offline libraries off, until it has made no new
+      shader for 8 s (770 shaders, 10.9 s); they land in the front end's store, and the step then prepares them.
+      No recipe can hold them (they are the game's compiler output, made on the player's PC).
+    - **Front end without the centroid patterns** (`graw2_front_end_centroid_patterns`, default empty; SDK
+      `SetFlagFromCommandLine` now keeps a value for a cvar registered later, as the GPU plugin's are): 3,143
+      libraries instead of 9,713, none made in the menus. (Multiplayer maps not toured: they need a match.)
+    - **NVIDIA driver cache folder of its own is capped at 1 GiB** (oc2 and oc4 both stopped at 1,073 MB; in oc4
+      the front end's 565 MB pushed the campaign's libraries out, so the campaign prepared for 146 s at start).
+      `__GL_SHADER_DISK_CACHE_SIZE` is honoured; `proof_cold.ps1 -DriverCache` sets 10 GiB, the owner's system
+      cache setting. Players with a small driver cache setting would see the same cold start: MORNING item.
+    - oc5 (all of the above but the patterns): setup step 264.9 s (campaign 151 s, boot capture 10.9 s, front
+      end ~100 s); front end 9,713 libraries in 1.9 s, campaign 32,088 in 2.4 s; while playing 0 shader
+      libraries, 0 pipelines, 0 held frames in both; worst frame 317 ms at the mission load (not shaders).
+    - oc6 (with the patterns): front end 3,135 libraries in 0.64 s; two shaders the title screen makes (~19 s
+      in) came after the capture had stopped (it stopped at 10 s): 72 ms waits each. The capture now runs at
+      least 30 s (773 shaders).
+    - **oc7, the proof** (empty store, empty driver cache of 10 GiB, setup step, front-end tour, Campaign ->
+      relaunch -> mission 0 tour; nothing else running): setup step 219.4 s; front end 3,143 libraries in
+      626 ms at start, campaign 32,088 in 2,387 ms; while playing **0 shader libraries, 0 pipelines, 0 held
+      frames, 0 waits** in both (only 9-10 fragment-output libraries, under 0.05 ms each); worst frame 268 ms
+      at the mission load (not shaders).
+
 ## Test loop
 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Timeout s] [-Program front|campaign] [-GameArgs @(...)]`

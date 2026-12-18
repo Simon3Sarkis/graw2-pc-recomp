@@ -30,6 +30,8 @@ REXCVAR_DECLARE(bool, launcher);
 REXCVAR_DECLARE(bool, graw2_front_end_own_store);
 REXCVAR_DECLARE(bool, graw2_exit_now);
 REXCVAR_DECLARE(bool, graw2_open_setup_now);
+REXCVAR_DECLARE(bool, graw2_capture_boot_shaders);
+REXCVAR_DECLARE(std::string, graw2_front_end_centroid_patterns);
 
 class Graw2App : public rex::ReXApp {
  public:
@@ -44,7 +46,7 @@ class Graw2App : public rex::ReXApp {
   // values still win).
   void OnConfigurePaths(rex::PathConfig& paths) override {
     const auto exe_dir = rex::filesystem::GetExecutableFolder();
-    if (!graw2::IsScriptedRun()) {
+    if (!graw2::IsScriptedRun() && !REXCVAR_GET(graw2_capture_boot_shaders)) {
       paths.config_path = graw2::UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
     }
@@ -53,6 +55,15 @@ class Graw2App : public rex::ReXApp {
     user_data_root_ = paths.user_data_root;
     // The campaign program gets the base folder (from the same command line, or its default); the front end
     // its own store below it (graw2_front_end_own_store).
+    bool patterns_given = false;
+    for (const auto& a : graw2::OwnArguments()) {
+      patterns_given |= a.rfind(L"--vulkan_offline_centroid_patterns", 0) == 0;
+    }
+    if (const auto patterns = REXCVAR_GET(graw2_front_end_centroid_patterns);
+        patterns != "same" && !patterns_given) {
+      // A GPU plugin cvar, registered after this: given as a command-line value, which waits for it.
+      rex::cvar::SetFlagFromCommandLine("vulkan_offline_centroid_patterns", patterns);
+    }
     base_cache_root_ = paths.cache_root;
     if (REXCVAR_GET(graw2_front_end_own_store) && !paths.cache_root.empty()) {
       paths.cache_root = paths.cache_root / "front_end";
@@ -64,7 +75,8 @@ class Graw2App : public rex::ReXApp {
   std::optional<rex::PathConfig> OnFinalizePaths(
       const rex::PathConfig& defaults, std::function<void(rex::PathConfig)> resume) override {
     const bool game_ok = graw2::CheckGame(defaults.game_data_root).ok;
-    if (graw2::IsScriptedRun() || graw2::IsRelaunch() || !imgui_drawer() ||
+    if (graw2::IsScriptedRun() || graw2::IsRelaunch() || REXCVAR_GET(graw2_capture_boot_shaders) ||
+        !imgui_drawer() ||
         (game_ok && graw2::SetupDone() && !REXCVAR_GET(launcher))) {
       return defaults;
     }
@@ -113,12 +125,17 @@ class Graw2App : public rex::ReXApp {
   void OnPreLaunchModule() override {
     if (rex::cvar::Query<bool>("build_shaders")) {
       graw2::BuildOtherProgramShaders("graw2_campaign");
+      if (REXCVAR_GET(graw2_front_end_own_store)) graw2::CaptureFrontEndBootShaders();
     }
     graw2::PrepareShaders(runtime(), graw2::Program::kFrontEnd);
   }
 
   void OnPostSetup() override {
     if (auto* w = window()) graw2::ApplyWindowIcon(w->GetNativeWindowHandle());
+    if (REXCVAR_GET(graw2_capture_boot_shaders)) {
+      StartBootCapture();
+      return;
+    }
     // Main menu > Exit game / PC settings > yes (src/graw2_pc_menu.cpp sets the flags): close the game the way
     // the window's close does, after starting the setup window for PC settings. Checked 10 times a second.
     exit_watch_ = std::thread([this]() {
@@ -137,6 +154,30 @@ class Graw2App : public rex::ReXApp {
           return;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      }
+    });
+  }
+
+  // Shader build's boot run (CaptureFrontEndBootShaders): hidden window; closes once the game has made
+  // shaders, 30 s have passed (title screen) and none came for 8 s, or after 4 minutes.
+  void StartBootCapture() {
+#if defined(_WIN32)
+    if (auto* w = window()) ShowWindow(static_cast<HWND>(w->GetNativeWindowHandle()), SW_HIDE);
+#endif
+    exit_watch_ = std::thread([this]() {
+      const auto start = std::chrono::steady_clock::now();
+      while (!exit_watch_stop_.load()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        const size_t made = graw2::CreatedShaderCount();
+        // At least 30 s: the title screen (~19 s in) makes 2 more after the boot's 770 (oc6).
+        if ((made && s > 30 && graw2::MsSinceLastCreatedShader() > 8000) || s > 240) {
+          REXLOG_INFO("graw2: boot shader capture: {} shaders made by the game in {:.1f} s, closing", made, s);
+          app_context().CallInUIThreadDeferred([this]() {
+            if (auto* w = window()) w->RequestClose();
+          });
+          return;
+        }
       }
     });
   }

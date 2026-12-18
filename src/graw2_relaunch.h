@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -164,6 +165,48 @@ inline bool OpenSetupWindow() {
   return true;
 #else
   return false;
+#endif
+}
+
+// Shader build, front end: the front end compiles ~770 shaders from its HLSL files while it boots (D3DX
+// inside the game), so no recipe can hold them. The build starts this program once more, hidden and muted
+// (graw2_capture_boot_shaders), lets it boot until it has made no new shader for a while, and its shaders
+// land in the store the build then prepares. Waits for it (at most about 4 minutes).
+inline void CaptureFrontEndBootShaders() {
+#if defined(_WIN32)
+  const auto exe = rex::filesystem::GetExecutableFolder() / "graw2.exe";
+  std::wstring cmd = QuoteArgument(exe.wstring());
+  for (const auto& a : OwnArguments()) {
+    if (a.rfind(L"--build_shaders", 0) == 0 || a.rfind(L"--launcher", 0) == 0) continue;
+    cmd += L" " + QuoteArgument(a);
+  }
+  cmd += L" --build_shaders=false --launcher=false --graw2_capture_boot_shaders=true --headless=true"
+         L" --audio_mute=true --fullscreen=false --vulkan_offline_pipelines=false";
+  STARTUPINFOW si{};
+  si.cb = sizeof(si);
+  si.dwFlags = STARTF_USESHOWWINDOW;
+  si.wShowWindow = SW_HIDE;
+  PROCESS_INFORMATION pi{};
+  std::vector<wchar_t> buf(cmd.begin(), cmd.end());
+  buf.push_back(0);
+  const auto dir = exe.parent_path().wstring();
+  const auto start = std::chrono::steady_clock::now();
+  if (!CreateProcessW(exe.wstring().c_str(), buf.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si,
+                      &pi)) {
+    REXLOG_ERROR("graw2: shader build: could not start the front end's boot (error {})", GetLastError());
+    return;
+  }
+  if (WaitForSingleObject(pi.hProcess, 300000) == WAIT_TIMEOUT) {
+    REXLOG_WARN("graw2: shader build: the front end's boot didn't end, stopping it");
+    TerminateProcess(pi.hProcess, 1);
+    WaitForSingleObject(pi.hProcess, 10000);
+  }
+  DWORD code = 0;
+  GetExitCodeProcess(pi.hProcess, &code);
+  CloseHandle(pi.hThread);
+  CloseHandle(pi.hProcess);
+  REXLOG_INFO("graw2: shader build: front end's boot shaders captured in {:.1f} s (exit code {})",
+              std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(), code);
 #endif
 }
 

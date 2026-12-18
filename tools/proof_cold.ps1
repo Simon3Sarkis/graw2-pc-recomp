@@ -36,6 +36,9 @@ function Use-DriverCache([string]$name) {
   if (Test-Path $dir) { throw "$dir exists" }
   New-Item -ItemType Directory -Force $dir | Out-Null
   $env:__GL_SHADER_DISK_CACHE_PATH = $dir
+  # A cache folder of its own is capped at 1 GiB (measured: oc2/oc4 both stopped at 1,073 MB, and the campaign's
+  # libraries were pushed out by the front end's); the owner's system cache is 10 GB.
+  $env:__GL_SHADER_DISK_CACHE_SIZE = '10737418240'
 }
 try {
   $runs = @()
@@ -90,5 +93,6 @@ try {
   if ((Test-Path $lock) -and (Get-Content $lock -Raw) -like 'GRAW 2*') { Remove-Item $lock }
   Remove-Item Env:\__GL_SHADER_DISK_CACHE -ErrorAction SilentlyContinue
   Remove-Item Env:\__GL_SHADER_DISK_CACHE_PATH -ErrorAction SilentlyContinue
+  Remove-Item Env:\__GL_SHADER_DISK_CACHE_SIZE -ErrorAction SilentlyContinue
 }
 python tools\proof_summary.py @($runs | ForEach-Object { "work\runs\$_.log" })

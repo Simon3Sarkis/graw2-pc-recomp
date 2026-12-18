@@ -99,7 +99,7 @@ row in `packaging/recomplauncher.json`, an A/B test that "off" equals the consol
 
 Full list and how each is proven: `RECOMP_BRIEF.md`, "Owner's priorities from 2026-12-18". GRAW 2 has two programs
 (front end `graw2.exe`, campaign `graw2_campaign.exe`): every item covers both. They share title ID 555307F0, so
-they share one shader store.
+they shared one shader store; since NOTES 22 the front end has its own (`<cache>/front_end`).
 
 1. **Every shader ahead of time.** Inventory done (`tools/shader_inventory.py`, NOTES boot log 16): the campaign's
    2,774 shaders are all in `newYetiShadersX360.sdf`; pixel shaders are used as stored, vertex shaders get a few
@@ -114,11 +114,12 @@ they share one shader store.
 2. **Setup window**: ISO -> check -> extract -> shaders with progress -> icon from the player's files -> Launch.
    Status: written (`src/graw2_launcher.*`, SDK launcher), builds in both programs; end-to-end test pending.
 3. **PC SETTINGS + EXIT GAME** in the Red Storm main menu and pause menu, and the YETI pause menu.
-   Status 2026-12-18: **campaign pause menu done for EXIT GAME, PC SETTINGS row in place** (`graw2_pc_menu_rows`,
-   on by default; NOTES boot log 19). Rows are added while the game reads its own page from Yeti.big; Exit game
-   uses the game's Quit popup with its own message, Yes closes the game. Left: the PC SETTINGS page itself (with
-   priority 4), the front end's main menu (packed .glb pages, packer unknown: patch at the stream after
-   unpacking, as here), and the campaign's Single player menu (EXIT GAME there too).
+   Status 2026-12-18: **done in the front end's main menu and the campaign pause menu** (`graw2_pc_menu_rows`, on;
+   NOTES boot log 19 and 22). Front end: rows added where the game makes them at run time (no page unpacking),
+   the page's own ACCEPT / CANCEL popup. Campaign pause: rows added while the game reads its page from Yeti.big,
+   the game's Quit popup with our message. Both: Exit Game closes the game; PC Settings closes it and opens the
+   setup window, where the PC settings are (no page of the game's own for them). Left: the campaign's Single
+   player menu, and the multiplayer pause menu (Red Storm, only reachable in a match).
 4. **Settings**: display (window mode, output resolution, refresh rate, 16:9), internal resolution (console native,
    1080p, 1440p, 4K, artifact-free), frame rate (console default, caps 30/60/120/144/display/unlimited at true
    game speed).

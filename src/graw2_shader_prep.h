@@ -24,4 +24,8 @@ void PrepareShaders(rex::Runtime* runtime, Program program);
 // Called by the hooks on D3D's shader creation in each program.
 void OnShaderCreated(uint32_t type, const uint8_t* ucode, size_t size);
 
+// Shaders the game made while running (distinct), and milliseconds since the last one (0 if none yet).
+size_t CreatedShaderCount();
+double MsSinceLastCreatedShader();
+
 }  // namespace graw2
