@@ -1,0 +1,32 @@
+# Front-end main menu PC rows (graw2_pc_menu_rows): rows and descriptions, Exit Game popup, CANCEL keeps the
+# menu, PC Settings popup and its CANCEL, then Exit Game > ACCEPT closes the game (the run ends by itself).
+# (The popup ignores B, as the page's own Xbox Live popup does.)
+0      log pc rows start
++0     waitpixel 300 590 199 68 12 30 300000
++1500  waitpixel 300 590 199 68 12 30 30000
++2500  press START 150
++0     waitpixel 200 173 252 251 251 30 30000
++1000  snap r00_main
++500   press DOWN 150
++800   press DOWN 150
++1200  snap r01_pc_settings
++500   press DOWN 150
++1200  snap r02_exit_game
++500   press A 150
++1500  snap r03_exit_popup
++500   press DOWN 150
++800   snap r04_exit_cancel
++300   press A 150
++1500  snap r05_after_cancel
++500   press UP 150
++800   press A 150
++1500  snap r06_pc_popup
++500   press DOWN 150
++500   press A 150
++1500  snap r07_after_pc_cancel
++500   press DOWN 150
++800   press A 150
++1500  snap r08_exit_popup2
++500   press A 150
++5000  log still running after Exit Game > ACCEPT
++500   quit

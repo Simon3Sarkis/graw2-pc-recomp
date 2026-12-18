@@ -29,6 +29,9 @@ References (YouTube, frames grabbed by seeking in the browser pane; NOTES boot l
 | Audio overall | levels sensible, 0 decoder errors | not compared by ear | owner listen test |
 | Campaign pause menu | + PC settings, + Exit game rows (8 rows, spacing 28 px instead of 30) | 6 rows | **PC addition** (`graw2_pc_menu_rows`) |
 | Exit game popup | the game's own WARNING Yes/No, message "exit to Windows" | - | **PC addition** (same switch) |
+| Campaign pause > PC settings | the WARNING Yes/No with "close and open the PC settings"; Yes opens the setup window | - | **PC addition** (same switch) |
+| Front-end main menu | + PC Settings, + Exit Game rows (4 rows, own descriptions) | 2 rows | **PC addition** (same switch) |
+| Front-end Exit Game / PC Settings popups | the page's own popup (ACCEPT / CANCEL) with our title and message | - | **PC addition** (same switch) |
 
 Still open:
 - Front-end main menu and campaign menus against footage (none found yet with these screens).

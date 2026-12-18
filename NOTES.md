@@ -216,7 +216,8 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     armed); Yes (button 0, `sub_88288DA8`) closes the game through the window (as the SDK's quit dialog does),
     30 ms, exit code 0. Checked in mission 4 (`tests/input/pause_rows.txt`, `pause_exit.txt`,
     `pause_exit_no.txt`): rows and focus, popup text, Yes closes, No keeps the menu, then Quit game > Yes
-    still shows the stock message and reaches the Single player menu. PC settings: row only (no page yet).
+    still shows the stock message and reaches the Single player menu. PC settings: row only (no page yet;
+    since entry 22 it opens the setup window).
     Also found: the tours of missions 1, 7 and 11 never left the loadout (more loadout pages), so their
     gameplay was never recorded; the tour now presses A 3 more times.
 
@@ -286,6 +287,32 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       oc1_m00 tour ran through. The created-shader hook is not the cause. All losses since 04:07 were runs right
       after a big driver compile (new build, cold driver, or several games compiling at once). Not reproduced
       on demand; the report stays on so the next one says more.
+
+22. **Front-end main menu: PC Settings + Exit Game; PC settings opens the setup window (2026-12-18, owner's
+    item 3).** `src/graw2_pc_menu.cpp`, same switch `graw2_pc_menu_rows`. The main menu is the MAGMA page made
+    by `sub_8223A200`; a row-text log (`graw2_log_menu_rows`, hook on the list's SetText `sub_823E5758`) showed
+    its rows come from `sub_82239498` (AddRow `sub_823E86D8`, SetText, texts 0x7600429/0x760042A). Hooks: rows
+    function (+ "PC Settings", "Exit Game"), description `sub_8223A0F8` (row >= 2: our text into the box at
+    page+0x9C), accept `sub_8223A460` (row >= 2: a popup instead of the page's own start). The popup is the
+    page's own request `sub_8223E120` (string ids: title, message, ACCEPT 0x7600514 / CANCEL 0x7600515, style 2)
+    with ids of ours (0x7600FF0-FF3) that the string lookup `sub_82233088` serves; the listener is a guest
+    object of ours whose method 0 (ACCEPT) is the game's `li r3,0; blr` (`sub_823E9B78`, hooked: for our
+    listener it sets the flag) and the rest `blr`. The app's watch thread then closes the window (exit code 0)
+    or first starts `graw2.exe --launcher=true` with the same folders (`OpenSetupWindow`, graw2_relaunch.h; if
+    that fails the game stays). The popup ignores B, as the page's own Xbox Live popup does; CANCEL closes it.
+    - Tried and wrong first: building the popup's strings by hand and calling `sub_8223E048` (string objects)
+      crashed in the popup's copy (`sub_8220AD70` read 0x006F0073, UTF-16 text taken as a pointer).
+    - Campaign pause menu's PC settings: now the Quit popup with its own message (`graw2_setup_armed`); Yes
+      opens the setup window and closes the game (`graw2_open_setup_now`). In a release both exes share a folder;
+      a campaign-only test needs graw2.exe staged beside it.
+    - Checked: `tests/input/front_pc_rows.txt` (rows, descriptions, both popups, CANCEL keeps the menu, Exit Game
+      > ACCEPT closes, exit 0), `front_pc_setup.txt` (setup window process started with the run's folders,
+      then the game closed), `pause_pc.txt` (mission 4 pause > PC settings > Yes: same).
+    - **The front end has a shader store of its own** (`graw2_front_end_own_store`, on: `<cache>/front_end`).
+      With one store for both programs the front end prepared the campaign's 32,157 libraries (fe1: 151 s cold;
+      fe2 with its own created shaders added, 41,777 libraries, 102 s) before its title screen. Now it adds only
+      its own image's shaders (loose game files are the campaign's): first start 21 shaders, 69 libraries in
+      33 ms. The setup's shader build still fills both (`--cache_root` of the base folder).
 
 ## Test loop
 

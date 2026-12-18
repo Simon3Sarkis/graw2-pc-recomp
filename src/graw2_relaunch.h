@@ -133,6 +133,40 @@ inline bool LaunchProgram(const std::string& guest_path, uint32_t flags, const s
 #endif
 }
 
+// PC settings (front-end main menu): start this program again with the setup window (--launcher=true) and the
+// same game, user-data and cache folders; the caller then closes. Returns true when it was started.
+inline bool OpenSetupWindow() {
+#if defined(_WIN32)
+  const auto exe = rex::filesystem::GetExecutableFolder() / "graw2.exe";
+  std::wstring cmd = QuoteArgument(exe.wstring());
+  for (const auto& a : OwnArguments()) {
+    if (a.rfind(L"--input_script", 0) == 0 || a.rfind(L"--launch_data_file", 0) == 0 ||
+        a.rfind(L"--launcher", 0) == 0) {
+      continue;
+    }
+    cmd += L" " + QuoteArgument(a);
+  }
+  cmd += L" --launcher=true";
+  STARTUPINFOW si{};
+  si.cb = sizeof(si);
+  PROCESS_INFORMATION pi{};
+  std::vector<wchar_t> buf(cmd.begin(), cmd.end());
+  buf.push_back(0);
+  const auto dir = exe.parent_path().wstring();
+  if (!CreateProcessW(exe.wstring().c_str(), buf.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si,
+                      &pi)) {
+    REXLOG_ERROR("graw2: could not start the setup window (error {})", GetLastError());
+    return false;
+  }
+  CloseHandle(pi.hThread);
+  CloseHandle(pi.hProcess);
+  REXLOG_INFO("graw2: setup window started (pid {})", pi.dwProcessId);
+  return true;
+#else
+  return false;
+#endif
+}
+
 // Shader build (--build_shaders, from the setup): runs the other program (exe name without .exe) with
 // this one's arguments and waits for it, so one build covers both programs' shaders (they share the
 // title's shader store; each can rebuild only its own image's shaders).

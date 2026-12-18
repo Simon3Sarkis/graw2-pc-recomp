@@ -43,12 +43,19 @@ class Graw2CampaignApp : public rex::ReXApp {
 
   void OnPostSetup() override {
     if (auto* w = window()) graw2::ApplyWindowIcon(w->GetNativeWindowHandle());
-    // Pause menu > Exit game > Yes (AI DLL hooks set graw2_exit_now): close the game the way the window's
-    // close does. Checked 10 times a second.
+    // Pause menu > Exit game / PC settings > Yes (AI DLL hooks set graw2_exit_now / graw2_open_setup_now):
+    // close the game the way the window's close does, after starting the setup window for PC settings.
+    // Checked 10 times a second.
     exit_watch_ = std::thread([this]() {
       while (!exit_watch_stop_.load()) {
-        if (REXCVAR_QUERY(bool, graw2_exit_now)) {
-          REXLOG_INFO("graw2: Exit game: closing");
+        const bool setup = REXCVAR_QUERY(bool, graw2_open_setup_now);
+        if (setup || REXCVAR_QUERY(bool, graw2_exit_now)) {
+          if (setup && !graw2::OpenSetupWindow()) {
+            // No setup window (graw2.exe missing): keep the game (the campaign is back at its menu).
+            rex::cvar::SetFlagByName("graw2_open_setup_now", "false");
+            continue;
+          }
+          REXLOG_INFO("graw2: {}: closing", setup ? "PC settings" : "Exit game");
           app_context().CallInUIThreadDeferred([this]() {
             if (auto* w = window()) w->RequestClose();  // as the SDK's own quit dialog does
           });

@@ -41,6 +41,11 @@
 REXCVAR_DEFINE_BOOL(launcher, false, "GRAW 2",
                     "Show the setup / launcher window at every start (it shows anyway on the first "
                     "start, after an update, or when the game can't be found). Scripted runs skip it.");
+REXCVAR_DEFINE_BOOL(graw2_front_end_own_store, true, "GRAW 2",
+                    "The front end (graw2.exe: menus and multiplayer) keeps its shaders in a store of its own "
+                    "(<cache_root>/front_end), so it prepares only the shaders it draws, not the campaign's "
+                    "(the title's two programs otherwise share one store)")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 REXCVAR_DEFINE_STRING(graw2_setup_version, "", "GRAW 2",
                       "Build the setup last ran for (written by the setup; later starts skip it)");
 

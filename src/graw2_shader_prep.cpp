@@ -50,6 +50,8 @@ REXCVAR_DEFINE_BOOL(graw2_prepare_shaders, true, "GRAW 2",
                     "Build the game's shaders from its files before the first frame (no stutter "
                     "while each is first used). Off: each builds the first time a scene shows it")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+REXCVAR_DECLARE(bool, graw2_front_end_own_store);
+
 REXCVAR_DEFINE_BOOL(graw2_prepare_all_shaders, false, "GRAW 2",
                     "With graw2_prepare_shaders: also add every other shader in the game's files (about "
                     "1,900 no recorded run used), for the SDK's vulkan_offline_pipelines. Off: only the "
@@ -215,6 +217,10 @@ void PrepareShaders(rex::Runtime* runtime, Program program) {
       }
       base = runtime->memory()->TranslateVirtual(source.base);
       size = SIZE_MAX;
+    } else if (program == Program::kFrontEnd && REXCVAR_GET(graw2_front_end_own_store)) {
+      // Loose files (YETI's shader file) are the campaign's; the front end's store holds only its own.
+      other_program += list.size();
+      continue;
     } else if (ReadGameFile(vfs, source.path, blob)) {
       base = blob.data();
       size = blob.size();

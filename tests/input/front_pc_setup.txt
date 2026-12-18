@@ -1,0 +1,13 @@
+# Front-end main menu > PC Settings > ACCEPT: the game opens the setup window (graw2.exe --launcher=true) and closes.
+0      log pc setup start
++0     waitpixel 300 590 199 68 12 30 300000
++1500  waitpixel 300 590 199 68 12 30 30000
++2500  press START 150
++0     waitpixel 200 173 252 251 251 30 30000
++1000  press DOWN 150
++800   press DOWN 150
++1200  press A 150
++1500  snap s01_pc_popup
++500   press A 150
++5000  log still running after PC Settings > ACCEPT
++500   quit
