@@ -1,0 +1,13 @@
+# First boot: no input, snaps every 5 s for 60 s, then quit. Shows what plays on its own (logos, intro movies,
+# attract loop or title screen).
+0      log boot
++5000  snap b05
++5000  snap b10
++5000  snap b15
++5000  snap b20
++5000  snap b25
++5000  snap b30
++10000 snap b40
++10000 snap b50
++10000 snap b60
++500   quit

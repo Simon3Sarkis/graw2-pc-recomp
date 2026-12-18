@@ -1,0 +1,27 @@
+# Campaign program: Campaign mode (A), then A on each following screen, snaps between, gameplay: walk forward, look, fire, snaps; quit at ~260 s.
+0      log campaign start
++6000  snap m06
++300   press A 150
++2500  snap m09
++300   press A 150
++2500  snap m12
++300   press A 150
++2500  snap m15
++300   press A 150
++2500  snap m18
++300   press A 150
++3000  snap m21
++178000 snap p200
++1000  set log_frame_stats true
++500   stick L 0 1 4000
++2000  snap p194
++3000  snap p197
++500   stick R 1 0 1500
++2000  snap p200
++500   trigger R 1 300
++1000  snap p202
++500   press A 150
++3000  snap p206
++20000 snap p226
++20000 snap p246
++1000  quit

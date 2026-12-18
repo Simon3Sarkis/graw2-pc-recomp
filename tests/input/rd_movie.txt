@@ -1,0 +1,6 @@
+# RenderDoc capture of one frame of the Ubisoft logo movie (run with run_script.ps1 -RenderDoc).
+0      log boot
++5000  snap m05
++200   set renderdoc_capture_guest_frame true
++3000  snap m08
++500   quit

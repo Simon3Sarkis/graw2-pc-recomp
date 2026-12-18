@@ -1,0 +1,19 @@
+# After the relaunch: campaign program from its start, snaps every 1 s for 16 s.
+0      log campaign after relaunch
++1000  snap r1
++1000  snap r2
++1000  snap r3
++1000  snap r4
++1000  snap r5
++1000  snap r6
++1000  snap r7
++1000  snap r8
++1000  snap r9
++1000  snap r10
++1000  snap r11
++1000  snap r12
++1000  snap r13
++1000  snap r14
++1000  snap r15
++1000  snap r16
++500   quit

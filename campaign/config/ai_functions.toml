@@ -1,0 +1,16 @@
+# Function boundary overrides for GRAW 2's campaign AI DLL (AI_X360_F.xex = AI_X360_F.dll, base 0x88000000;
+# SHA-1 11D1A4E5...). Every entry says why it is here.
+
+# Imports __C_specific_handler / RtlUnwind, so generate the SEH exception wrappers.
+generate_exception_handlers = true
+
+# CRT setjmp/longjmp (tools/find_crt.py, 2026-12-17), same layout as the exe's.
+setjmp_address = 0x8858FFD0
+longjmp_address = 0x88587620
+
+[functions]
+0x8858FFD0 = { size = 0xCC }  # setjmp
+0x88587620 = { size = 0x114 }  # longjmp
+
+# Codegen pass 1 (2026-12-17): memcpy tail (byte loop) reached by a tail branch, no .pdata.
+0x8858B384 = { end = 0x8858B3A8 }  # leaf, no .pdata, tail-branch target

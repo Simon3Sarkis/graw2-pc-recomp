@@ -1,0 +1,16 @@
+# GRAW 2's campaign program: the YETI engine exe and the AI DLL it loads (see ../docs/ANALYSIS.md).
+[project]
+name = "graw2_campaign"
+sdk_version = "0.10.0"
+game_root = "../game"
+
+[entrypoint]
+file_path = "../game/Yeti_Final_Xenon.xex"
+out_directory_path = "generated/default"
+includes = ["config/yeti_functions.toml", "config/yeti_scanned.toml"]
+
+[[modules]]
+guest_path = "AI_X360_F.xex"
+file_path = "../game/AI_X360_F.xex"
+out_directory_path = "generated/ai"
+includes = ["config/ai_functions.toml", "config/ai_scanned.toml"]

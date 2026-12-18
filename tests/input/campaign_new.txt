@@ -1,0 +1,23 @@
+# Campaign program: Campaign mode (A), then A on each following screen, snaps between, quit at ~150 s.
+0      log campaign start
++6000  snap m06
++300   press A 150
++2500  snap m09
++300   press A 150
++2500  snap m12
++300   press A 150
++2500  snap m15
++300   press A 150
++2500  snap m18
++300   press A 150
++3000  snap m21
++300   press A 150
++5000  snap m27
++10000 snap m37
++15000 snap m52
++15000 snap m67
++15000 snap m82
++20000 snap m102
++20000 snap m122
++20000 snap m142
++500   quit

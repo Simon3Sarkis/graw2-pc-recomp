@@ -1,0 +1,79 @@
+# Function boundary overrides for GRAW 2's front end + multiplayer program (default.xex, Red Storm engine;
+# title 555307F0, media 33672E43, v0.0.0.1, SHA-1 F0E36440...; see config/supported-discs.json, docs/ANALYSIS.md).
+# Every entry says why it is here and how it was found.
+
+# The title imports __C_specific_handler / RtlUnwind / RtlCaptureContext, so generate the SEH exception wrappers.
+generate_exception_handlers = true
+
+# CRT setjmp/longjmp, redirected to native versions. Found by their f14-f31 save/restore (tools/find_crt.py,
+# 2026-12-17). setjmp: hook check at +0 (lis r4,0x82AD / lwz r0,0x16F4(r4) / bnectr), then saves LR, CR, f14-f31
+# to 0(r3); no .pdata entry. longjmp: .pdata entry, restores f14-f31 from 0(r7).
+setjmp_address = 0x8260A710
+longjmp_address = 0x8260A5F0
+
+[functions]
+# No names: "setjmp"/"longjmp" clash with <csetjmp> in the generated headers.
+0x8260A710 = { size = 0xCC }  # setjmp
+0x8260A5F0 = { size = 0x114 }  # longjmp
+
+# Codegen pass 1 (2026-12-17): 11 unresolved tail branches + 12 unresolved conditional branches. Found with
+# tools/fix_unresolved.py, each checked in tools/ppcdis.py.
+# Leaf functions without .pdata, reached by tail branches (vtable forwarders, getters, this-adjust thunks).
+0x82224E50 = { end = 0x82224E68 }  # leaf, no .pdata, tail-branch target
+0x82219940 = { end = 0x82219954 }  # leaf, no .pdata, tail-branch target
+0x8221AEF8 = { end = 0x8221AF00 }  # leaf, no .pdata, tail-branch target
+0x825D7DC8 = { end = 0x825D7DE4 }  # leaf, no .pdata, tail-branch target
+0x8252C730 = { end = 0x8252C750 }  # leaf, no .pdata, tail-branch target
+0x824F53A0 = { end = 0x824F53B4 }  # leaf, no .pdata, tail-branch target
+0x8262F3E8 = { end = 0x8262F3F8 }  # leaf, no .pdata, tail-branch target
+0x8263BCE8 = { end = 0x8263BCF0 }  # leaf, no .pdata, tail-branch target
+0x827669E8 = { end = 0x827669F8 }  # leaf, no .pdata, tail-branch target
+0x82766A08 = { end = 0x82766A18 }  # leaf, no .pdata, tail-branch target
+0x827669F8 = { end = 0x82766A08 }  # leaf, no .pdata, tail-branch target
+# C++ catch funclets that end in a rethrow call (never returns), so the analyzer ran into the next .pdata
+# function. Pinned to their .pdata size.
+0x8277F4AC = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+0x8277EDA4 = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+0x82790758 = { size = 0x310 }  # ends in a call that never returns; keep its .pdata size
+0x82786218 = { size = 0x308 }  # ends in a call that never returns; keep its .pdata size
+0x82796C78 = { size = 0x370 }  # ends in a call that never returns; keep its .pdata size
+0x8277F160 = { size = 0x344 }  # ends in a call that never returns; keep its .pdata size
+0x8278691C = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+0x8276F488 = { size = 0x33C }  # ends in a call that never returns; keep its .pdata size
+0x82770408 = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+0x82786528 = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+0x8276A920 = { size = 0x314 }  # ends in a call that never returns; keep its .pdata size
+0x8276AC3C = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+0x8276F7CC = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+0x827700F0 = { size = 0x310 }  # ends in a call that never returns; keep its .pdata size
+0x82778DE8 = { size = 0x2F8 }  # ends in a call that never returns; keep its .pdata size
+0x827790E8 = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+0x8277EA60 = { size = 0x33C }  # ends in a call that never returns; keep its .pdata size
+0x82786600 = { size = 0x314 }  # ends in a call that never returns; keep its .pdata size
+0x8278D168 = { size = 0x32C }  # ends in a call that never returns; keep its .pdata size
+0x8278D49C = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+0x82790A70 = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+0x82796FF0 = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+0x8279B1C0 = { size = 0x314 }  # ends in a call that never returns; keep its .pdata size
+0x8279B4DC = { size = 0x4C }  # ends in a call that never returns; keep its .pdata size
+# Pass 2: the same, found from the seal report's open edges (the edge lies in the next .pdata funclet).
+0x827695A8 = { size = 0xA0 }  # ends in a call that never returns; keep its .pdata size
+0x8276A580 = { size = 0x68 }  # ends in a call that never returns; keep its .pdata size
+0x8276A638 = { size = 0x64 }  # ends in a call that never returns; keep its .pdata size
+0x8276EFD0 = { size = 0x68 }  # ends in a call that never returns; keep its .pdata size
+0x8276F0E8 = { size = 0x64 }  # ends in a call that never returns; keep its .pdata size
+0x8276FD60 = { size = 0x68 }  # ends in a call that never returns; keep its .pdata size
+0x8276FE18 = { size = 0x64 }  # ends in a call that never returns; keep its .pdata size
+0x82778608 = { size = 0x68 }  # ends in a call that never returns; keep its .pdata size
+0x82778738 = { size = 0x64 }  # ends in a call that never returns; keep its .pdata size
+0x8277D478 = { size = 0x68 }  # ends in a call that never returns; keep its .pdata size
+0x8277D718 = { size = 0x64 }  # ends in a call that never returns; keep its .pdata size
+0x82785008 = { size = 0x68 }  # ends in a call that never returns; keep its .pdata size
+0x82785538 = { size = 0x64 }  # ends in a call that never returns; keep its .pdata size
+0x82785748 = { size = 0x68 }  # ends in a call that never returns; keep its .pdata size
+0x82785850 = { size = 0x64 }  # ends in a call that never returns; keep its .pdata size
+0x8278BB88 = { size = 0x68 }  # ends in a call that never returns; keep its .pdata size
+0x82790440 = { size = 0x68 }  # ends in a call that never returns; keep its .pdata size
+0x827904F8 = { size = 0x64 }  # ends in a call that never returns; keep its .pdata size
+0x82799E50 = { size = 0x68 }  # ends in a call that never returns; keep its .pdata size
+0x8279A448 = { size = 0x64 }  # ends in a call that never returns; keep its .pdata size

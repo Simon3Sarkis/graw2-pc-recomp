@@ -1,0 +1,39 @@
+# Campaign: New Campaign, then snaps every 1 s through the first load (load picture check), quit at ~45 s.
+0      log campaign start
++6000  snap m06
++300   press A 150
++2500  snap m09
++300   press A 150
++2500  snap m12
++300   press A 150
++2500  snap m15
++300   press A 150
++2500  snap m18
++300   press A 150
++1000  snap l19
++1000  snap l20
++1000  snap l21
++1000  snap l22
++1000  snap l23
++1000  snap l24
++1000  snap l25
++1000  snap l26
++1000  snap l27
++1000  snap l28
++1000  snap l29
++1000  snap l30
++1000  snap l31
++1000  snap l32
++1000  snap l33
++1000  snap l34
++1000  snap l35
++1000  snap l36
++1000  snap l37
++1000  snap l38
++1000  snap l39
++1000  snap l40
++1000  snap l41
++1000  snap l42
++1000  snap l43
++1000  snap l44
++500   quit

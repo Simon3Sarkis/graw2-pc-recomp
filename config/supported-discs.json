@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "note": "Ghost Recon Advanced Warfighter 2 releases this port is built and tested for. The build is tied to one default.xex and one AI_X360_F.xex (code images); others are refused. Hashes from the owner's image, 2026-12-17 (tools/xex_info.py, sha1sum).",
+  "title_id": "555307F0",
+  "releases": [
+    {
+      "name": "Tom Clancy's Ghost Recon Advanced Warfighter 2",
+      "region": "region-free XEX (game regions FFFFFFFF); English, French, German, Italian, Spanish on the disc",
+      "disc1": {
+        "iso_sha1": "F2F32981988C721681E1FCA5BBDF57F34BD7C14D",
+        "iso_size": 7835492352,
+        "media_id": "33672E43",
+        "version": "0.0.0.1",
+        "base_version": "0.0.0.1",
+        "disc": "1 of 1",
+        "default_xex": {
+          "size": 10334208,
+          "sha1": "F0E3644026389394CB6BBB3B978047993090C20D",
+          "pe_name": "default.exe",
+          "pe_timestamp": "2007-02-06 07:20 UTC",
+          "xdk": "2.0.4929"
+        },
+        "modules": [
+          {
+            "file": "AI_X360_F.xex",
+            "pe_name": "AI_X360_F.dll",
+            "load_address": "88000000",
+            "size": 6463488,
+            "sha1": "11D1A4E5CB921FD98AA6EB5F517BA73ED52B5B60",
+            "note": "DLL loaded by default.xex at run time (XexLoadImage); recompiled as a [[modules]] entry"
+          }
+        ],
+        "other_executables": [
+          {
+            "file": "GRAW2Xbox 360_Release.xex",
+            "size": 10334208,
+            "sha1": "F6166125469F3EAA774EB3426D8ABA0F4BCBB1FD",
+            "note": "a second build of the game (PE timestamp one minute after default.xex, different entry point); role to be confirmed"
+          },
+          {
+            "file": "Yeti_Final_Xenon.xex",
+            "size": 9285632,
+            "sha1": "67A3D13A9D599A7CC4F069124A4F46F359EA5A96",
+            "note": "a Yeti engine build (2007-02-03); role to be confirmed"
+          },
+          {
+            "file": "Xbox360AuthenticationSystem.xex",
+            "size": 1777664,
+            "sha1": "EDBAD5B83CEAEDDEE715D597DF484A118D5E59FA",
+            "note": "a XUI program (Xbox360Authentication.pe); role to be confirmed"
+          }
+        ]
+      },
+      "title_update": null
+    }
+  ]
+}

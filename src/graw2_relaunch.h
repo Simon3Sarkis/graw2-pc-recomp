@@ -1,0 +1,136 @@
+// graw2 - ReXGlue Recompiled Project (Tom Clancy's Ghost Recon Advanced Warfighter 2, Xbox 360)
+//
+// Switching programs. GRAW 2 is several executables on one disc: the front end + multiplayer (default.xex, Red
+// Storm engine) and the campaign (Yeti_Final_Xenon.xex, YETI engine, with its AI DLL). On the console the running
+// one calls XamLoaderLaunchTitle and the console reboots into the other, keeping the launch data. Here each guest
+// executable is its own host exe; when the title asks for another program, start that exe with the launch data
+// (--launch_data_file) and the same command line, and let this one end. Used by both apps (graw2_app.h,
+// campaign/src/graw2_campaign_app.h). Header only: each exe includes it from exactly one translation unit.
+
+#pragma once
+
+#include <algorithm>
+#include <cctype>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+#include <rex/cvar.h>
+#include <rex/filesystem.h>
+#include <rex/logging.h>
+
+#if defined(_WIN32)
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
+REXCVAR_DEFINE_STRING(input_script_after_launch, "", "Input",
+                      "Tests: the input script the next program (after a title relaunch) runs instead of this "
+                      "one's input_script");
+
+namespace graw2 {
+
+// Guest executable (file name, any case) -> host exe next to this one. Programs not built yet map to nothing.
+inline std::string HostExeForGuest(const std::string& guest_path) {
+  std::string name = guest_path.substr(guest_path.find_last_of("\\/:") + 1);
+  // XLaunchNewImage paths can carry arguments after the file name.
+  if (auto space = name.find(".xex"); space != std::string::npos) {
+    name.resize(space + 4);
+  }
+  std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+  if (name == "default.xex") return "graw2";
+  if (name == "yeti_final_xenon.xex") return "graw2_campaign";
+  return {};
+}
+
+#if defined(_WIN32)
+// This process's arguments (without the program name), as given.
+inline std::vector<std::wstring> OwnArguments() {
+  std::vector<std::wstring> out;
+  int argc = 0;
+  if (LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc)) {
+    for (int i = 1; i < argc; ++i) out.emplace_back(argv[i]);
+    LocalFree(argv);
+  }
+  return out;
+}
+
+inline std::wstring QuoteArgument(const std::wstring& a) {
+  if (!a.empty() && a.find_first_of(L" \t\"") == std::wstring::npos) return a;
+  std::wstring q = L"\"";
+  size_t backslashes = 0;
+  for (wchar_t c : a) {
+    if (c == L'\\') { ++backslashes; continue; }
+    if (c == L'"') q.append(backslashes * 2 + 1, L'\\');
+    else q.append(backslashes, L'\\');
+    backslashes = 0;
+    q.push_back(c);
+  }
+  q.append(backslashes * 2, L'\\');
+  q.push_back(L'"');
+  return q;
+}
+#endif
+
+// Starts the program the title asked for. Returns true when it was started.
+inline bool LaunchProgram(const std::string& guest_path, uint32_t flags, const std::vector<uint8_t>& launch_data,
+                          const std::filesystem::path& user_data_root) {
+  const std::string exe_name = HostExeForGuest(guest_path);
+  if (exe_name.empty()) {
+    REXLOG_ERROR("graw2: the title asked for '{}', which this port has no program for", guest_path);
+    return false;
+  }
+#if defined(_WIN32)
+  const auto exe = rex::filesystem::GetExecutableFolder() / (exe_name + ".exe");
+  if (!std::filesystem::exists(exe)) {
+    REXLOG_ERROR("graw2: '{}' needs {}, which is not next to this exe", guest_path, exe.string());
+    return false;
+  }
+  // The launch data goes in the user-data folder (each scripted run has its own), else next to the exe.
+  const auto root = user_data_root.empty() ? exe.parent_path() : user_data_root;
+  std::error_code ec;
+  std::filesystem::create_directories(root, ec);
+  const auto data_file = root / "launch_data.bin";
+  {
+    std::ofstream out(data_file, std::ios::binary | std::ios::trunc);
+    out.write(reinterpret_cast<const char*>(launch_data.data()), std::streamsize(launch_data.size()));
+  }
+  std::wstring cmd = QuoteArgument(exe.wstring());
+  const std::string next_script = REXCVAR_GET(input_script_after_launch);
+  for (const auto& a : OwnArguments()) {
+    if (a.rfind(L"--launch_data_file", 0) == 0 || a.rfind(L"--input_script_after_launch", 0) == 0) continue;
+    if (!next_script.empty() && a.rfind(L"--input_script=", 0) == 0) continue;
+    cmd += L" " + QuoteArgument(a);
+  }
+  if (!next_script.empty()) {
+    cmd += L" " + QuoteArgument(L"--input_script=" + std::filesystem::u8path(next_script).wstring());
+  }
+  cmd += L" " + QuoteArgument(L"--launch_data_file=" + data_file.wstring());
+  STARTUPINFOW si{};
+  si.cb = sizeof(si);
+  PROCESS_INFORMATION pi{};
+  std::vector<wchar_t> buf(cmd.begin(), cmd.end());
+  buf.push_back(0);
+  const auto dir = exe.parent_path().wstring();
+  if (!CreateProcessW(exe.wstring().c_str(), buf.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si,
+                      &pi)) {
+    REXLOG_ERROR("graw2: could not start {} (error {})", exe.string(), GetLastError());
+    return false;
+  }
+  CloseHandle(pi.hThread);
+  CloseHandle(pi.hProcess);
+  REXLOG_INFO("graw2: '{}' (flags {:08X}, {} bytes of launch data) -> started {} (pid {})", guest_path, flags,
+              launch_data.size(), exe.filename().string(), pi.dwProcessId);
+  return true;
+#else
+  (void)flags;
+  (void)launch_data;
+  (void)user_data_root;
+  REXLOG_ERROR("graw2: switching programs is not done on this platform yet ('{}')", guest_path);
+  return false;
+#endif
+}
+
+}  // namespace graw2

@@ -1,0 +1,11 @@
+# Campaign program after the relaunch: no input, snaps, quit at 90 s.
+0      log campaign start
++5000  snap k05
++5000  snap k10
++10000 snap k20
++10000 snap k30
++15000 snap k45
++15000 snap k60
++15000 snap k75
++15000 snap k90
++500   quit

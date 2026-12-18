@@ -1,0 +1,34 @@
+# GRAW 2: PC vs console (Stage A, 1:1)
+
+Owner, 2026-12-17: no title update; match public Xbox 360 footage; PC first (Deck later).
+
+References (YouTube, frames grabbed by seeking in the browser pane; NOTES boot log 15):
+- **360 capture** "Ghost Recon Advanced Warfighter 2 (Xbox 360) part 1" (NGXzM08jxxk, 720p60): mission 1 from the
+  gunship ride on. Used for the frame rate.
+- **One X backward compatibility** "Xbox One X Walkthrough Part 1: Battle Simulator" (M8rePe5v_Og, 1080p60): runs the
+  360 code; the New Campaign opening (Humvee ride, Fort Bliss load, simulator fly-in, training). Load times on it
+  may be shorter than a real 360 (faster storage).
+- **360** "Ghost Recon Advanced Warfighter 2 - Intro - Xbox 360" (4XWNq6IDoSg): title screen, then (edited) the
+  Humvee ride.
+
+| Part | PC (2026-12-17) | Console reference | Status |
+|---|---|---|---|
+| Title screen (framed soldier, Press START) | matches | 4XWNq6IDoSg 0-7 s | **matches** |
+| Front-end main menu | 30.0 fps steady | no footage found yet | to compare |
+| Campaign relaunch (front end -> YETI program) | separate exe, launch data passed | console reboots into the title | works |
+| Campaign menus (Single player, Campaign, Difficulty) | right | no footage yet | looks right |
+| System keyboard (campaign name) | SDK dialog (imgui), not the Guide keyboard | console keyboard | differs (system UI, Stage B) |
+| "Saving content" warning | shown | One X 105 s | **matches** |
+| First load (black + skull) -> Humvee ride | ~5 s | 360 ~5 s (8-13 s) | **matches** |
+| Humvee ride (route, news/map insets, order) | matches | One X 5-105 s | **matches** |
+| Fort Bliss -> simulator load | **~4 s** (was ~22 s before SDK 0792b2db) | One X ~3.5 s | **matches (fixed)** |
+| Simulator fly-in (boot texts, sunset fly-over, "Initializing") | matches | One X 112-140 s | **matches** |
+| Training gameplay (HUD, texts, lighting) | 60.0 fps on the 4090 | One X 140-240 s | looks the same |
+| Campaign frame rate | 60 steady (vsync) | **360: 39-55 fps, vsync, uncapped** (same target; the console drops under load) | matches the game's target |
+| Streamed level audio (4 mono XMA streams) | decodes clean (was ~350 errors/s, looping one packet) | - | **fixed** (SDK 0792b2db) |
+| Audio overall | levels sensible, 0 decoder errors | not compared by ear | owner listen test |
+
+Still open:
+- Front-end main menu and campaign menus against footage (none found yet with these screens).
+- Mission 1 proper (gunship ride) against the 360 capture: our scripted runs stop in the training.
+- Audio by ear (I cannot listen; the checker finds no dropouts beyond two short gaps in the menus, at 8 and 10 s).

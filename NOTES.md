@@ -1,0 +1,142 @@
+# GRAW 2 PC port (ReXGlue recompilation): notes
+
+Plan and rules: [PLAN.md](PLAN.md). Disc facts: [docs/ANALYSIS.md](docs/ANALYSIS.md). Stage A (1:1) in progress.
+
+## SDK changes (local branch `graw2` in third_party/rexglue-sdk, from `fifastreet3` b529aec1; nothing pushed)
+
+1. `2e6f6bbd` ppc: an FPSCR never set up (`fpu_csr`/`vmx_csr` 0) no longer unmasks host FP exceptions. The flush-mode
+   switches loaded those words into MXCSR as they were; 0 unmasks every exception. Front end died 3 s after boot with
+   0xC000008F (STATUS_FLOAT_INEXACT_RESULT). Shared in `_shared/SDK-FIXES.md`.
+2. `badf0042` merge of the local `forza3` branch (Forza 3's debug tools, `readback_resolve_force_size`,
+   `--input_record`, 16-bit formats, NVIDIA texture-view sampling fix, exp_adjust fix). **This fixed the green
+   movies** (boot log 4).
+3. Title relaunch: `ReXApp::OnTitleLaunchRequest` hook called when the title ends with a launch path in XAM;
+   `--launch_data_file` loads the launch data at start. Tested (boot log 7).
+4. `XamEnumerate` item count zeroed when the handle is bad (was left uninitialized; boot log 8).
+5. Codegen template: a guest DLL module's `<project>_register.cpp` is in its `sources.cmake` (the DLL had no
+   `ReXModule_Register` export; boot log 9).
+6. `XamShowKeyboardUI` headless / no-UI path copies the default text without byte-swapping it (boot log 11).
+7. Diagnostics, all off unless asked: unhandled guest access violations log the host pc (module + rva) and the guest
+   registers / back chain; `--debug_log_wait_reg_mem` (GPU waits by target every 5 s); a one-time warning for a
+   WAIT_REG_MEM stalled over 3 s; `--log_kernel_calls=<prefixes>` (every matching export call with r3-r6, caller,
+   result).
+
+## Codegen
+
+Front end (`graw2_manifest.toml`, ~10 s): `config/graw2_functions.toml` (setjmp/longjmp, 11 leaf functions, 32
+funclet parents pinned to their .pdata size), `config/graw2_scanned.toml` (196 pointer-only functions).
+Campaign (`campaign/graw2_campaign_manifest.toml`, ~8 s per image): `campaign/config/*_functions.toml`.
+Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `tools/fix_unresolved.py <log>`
+(proposes entries; `GRAW2_IMAGE=front|yeti|ai|rel|auth` picks the image for every tool that imports `tools/image.py`).
+
+- Funclets: Red Storm's C++ catch funclets (`addi r31,r12,-0xE0` at their start, own .pdata) end in a rethrow call that
+  never returns. The analyzer ran on from the parent function into the funclet. Pinning the parent to its .pdata size
+  fixes it.
+- Pointer scan: `scan_code_ptrs.py` now skips byte-offset jump-table labels (`lis/addi r12`, `add r12,r12,r0`,
+  `mtctr r12`): 28 such labels had been picked as functions and would have split real ones.
+- Campaign (YETI) pointer scans, 4 passes (`campaign/config/yeti_scanned.toml`, `ai_scanned.toml`): YETI's engine
+  hands the AI DLL a table of ~hundreds of small tail-call wrappers with no .pdata. They are built in huge functions
+  (0x822D3xxx-0x822D6xxx) that hoist the `lis` of r14-r31 far ahead of the `addi`, across calls. `scan_code_ptrs.py`
+  now tracks lis values over each whole .pdata function (callee-saved registers survive `bl`).
+  `tools/scan_gap_targets.py` lists `b`/`bl` targets outside every .pdata function (more wrappers).
+- `GRAW's check_switches.py`: front end 256 switches, Yeti 440, AI 820: 0 wrong (one AI "bound" warning at
+  0x8805A994 is the checker reading the previous function's cmplwi; all 8 cases are right).
+
+## Boot log
+
+1. 2026-12-17, front end (`graw2.exe`): links, starts, D3DX compiles the Red Storm HLSL in guest code. **Exits after
+   ~3 s with 0xC000008F** (no log line). Cause: FPSCR / MXCSR (SDK change 1).
+2. After SDK change 1: runs 60 s with no crash. 53 failed opens of bare names (`HDRToneMap.h`, `PSEffect.h`, ...):
+   **normal probes**, the game's include handler retries with `game:\data\` and succeeds (`--filesystem_log_opens`,
+   run boot4). One `game:\mods\origmiss\` probe (a mods folder that doesn't exist).
+3. Movies (`data\ubilogo.bik`, then `data\graw_attract.bik`, Bink 1, 1280x720 at 25 fps) showed **solid green**
+   (0,123,0). Planes checked with `--debug_log_texture_loads_size`: Y 1280x720 and both 640x360 chroma planes non-zero
+   and changing every frame (runs mtex1/2), so the decoder was fine. RenderDoc (rdm1): the game's YUV->RGB draw (event
+   135) and the presenter's input were correct, and under RenderDoc the snaps were right too.
+4. **Movies fixed by the forza3 merge** (SDK change 2): same script before the merge green (boot3), after it correct
+   (mtex1, mtex2, mv_fresh, mv_sync, boot5). Most likely the NVIDIA texture-view workaround (80c45906).
+5. **2026-12-17: boot to the main menu.** Run boot5: Ubisoft logo movie (b05, b10), ESRB notice (b15), title screen
+   with Press START (b20-b40), attract movie (b50, b60). Run menu1: START at 19.5 s -> **MAIN MENU** (Campaign,
+   Multiplayer, Xbox Live logo, A Accept / Y Marketplace) at 23 s. Sheets: `work/snaps/boot5_snaps.png`,
+   `menu1_snaps.png`.
+6. Campaign (A on the main menu, run camp1): the front end ends its title ("Execution complete") = the relaunch into
+   `Yeti_Final_Xenon.xex`. The SDK did nothing more, so the program just closed. -> SDK change 3 and
+   `src/graw2_relaunch.h`.
+
+7. **Relaunch works** (run camp3): front end -> Campaign -> `XamLoaderLaunchTitle('Yeti_Final_Xenon.xex', 14 bytes
+   "-ActiveCtrl:0")` -> `graw2_campaign.exe` starts with the launch data. The campaign program alone:
+   `-Program campaign` (gets `tests/input/launch_campaign.bin`).
+8. Campaign program: unregistered pointer-only functions (scans, see Codegen), then an access violation reading
+   0x70490008 (just above a thread stack). The Massive in-game-ads lookup ("X360 LSP", looks for "MASSIVE") calls
+   XTitleServerCreateEnumerator, which fails in the SDK, but tests the result as an HRESULT (0x57 >= 0), then
+   XamEnumerate(bad handle): the SDK left the item count uninitialized, the game walked that many 208-byte entries
+   off its stack buffer. SDK change 4.
+9. AI DLL loaded but "ReXModule_Register not found": the DLL had no exports (codegen template, SDK change 5).
+10. **Campaign boots to its menus** (run cmp11): Single player menu (Campaign mode, Quick mission mode, Statistics &
+    scores, Ghosts' Headquarters, Bonuses, Options, Credits) at 5 s, Campaign menu (New / Load Campaign). Pictures
+    look right.
+11. New Campaign -> the system keyboard ("Game name selection", default "GRAW2"). The SDK's imgui dialog waits for
+    the player, so scripted runs use `--headless=true`. Headless returned a byte-swapped name and the game went back
+    to the Campaign menu (SDK change 6; found with `--log_kernel_calls`).
+12. **First mission starts** (run cmp22): Difficulty setting (Low / Guarded / Elevated risk), "Saving content"
+    warning, loading, then the in-engine intro of mission 1 (Humvee ride, cross-com news video feed) from ~37 s,
+    rendering correctly at first sight. Sheet `work/snaps/cmp22_sheet.png`.
+13. **Mission 1 gameplay** (runs cmp23, cmp24): briefing video, "Simulation settings completed", then live play in
+    the training area with the full HUD at ~180 s from campaign start. Left stick walks, right trigger fires (ammo
+    30 -> 27). **60.0 fps steady, worst frame 18 ms** on the 4090 (`log_frame_stats`, perf lock held). Front end:
+    30.0 fps steady (run ffps1). Script `tests/input/campaign_play.txt`.
+14. First Deck estimate from the PC (run cmp25, mission 1 training area, `tools/sample_threads.py`, 4090 PC):
+    main game thread 94% of a core, but ~60% of it is D3D's spin-wait for the GPU (`sub_8258FF50`/`sub_825A6420`),
+    so ~35% real work; a second thread 81% walking an allocator free list (`sub_82742DD0`: first block >= size with
+    a tag); GPU command processor thread 61%. A Deck core is ~2.5-3x slower: main thread ~1 core (borderline for 60),
+    the command processor ~1.5-1.8 cores' worth on one thread (would hold the Deck near 35-40 fps unless the SDK's
+    CP cost drops). Not measured on the Deck yet.
+15. **Console comparison (owner, 2026-12-17: no title update, match public Xbox 360 footage, PC first).**
+    References: "GRAW 2 (Xbox 360) part 1" (YouTube NGXzM08jxxk, 720p60 capture, mission 1 from the gunship),
+    "GRAW 2 Xbox One X Walkthrough Part 1: Battle Simulator" (M8rePe5v_Og, backward-compatible 360 code: the
+    New Campaign opening), "GRAW 2 Intro - Xbox 360" (4XWNq6IDoSg). Frames grabbed in the browser pane by seeking.
+    - **Console frame rate:** counting changed pictures per 1/60 s in the 360 capture (2 s windows at 5 points):
+      39-55 fps. The campaign runs vsync'd, uncapped up to 60, and drops under load. Our steady 60 is the same
+      target; no 30 cap is right.
+    - Humvee ride: same route, the same news/map insets in the same order. (The driver shots in the One X video
+      are the player looking left; the view is free.) Simulator fly-in: same texts and sunset fly-over.
+    - **Found: streamed audio bug, which also made the simulator load ~22 s (console ~4 s).** Every campaign run
+      had 50-80k FFmpeg errors from mission load on. `debug_log_xma_errors` (new SDK cvar) named 4 mono contexts,
+      1 packet per input buffer, loop 32..~4.6M bits, count 255 (the level's streamed ambience/music). The old
+      decoder looped at every buffer end, replaying the same packet. SDK 0792b2db (`xma_loop_end_in_buffer_only`,
+      default on): errors 47k -> 0 over the intro, the load now 4 s (run load1). Stack samples had blamed the
+      game's heap free (loop 0x824CCED8 walking the size-sorted list at heap+0x180); a hook
+      (`graw2_log_heap_free`, campaign/src/graw2_campaign_hooks.cpp) showed that list stays under 200 entries
+      after the fix. `tools/hot_blocks.py` maps sampler hits to guest blocks.
+    - The SDK's new XMA decoder (`--xma_use_old_decoder=false`) outputs no audio at all in GRAW 2: not used.
+    - The framed soldier picture at the start of the 4XWNq6IDoSg video is the front end's title screen (the video
+      cuts from it to the campaign). Ours matches.
+
+## Test loop
+
+- `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Timeout s] [-Program front|campaign] [-GameArgs @(...)]`
+  as in FIFA Street 3 / Forza 3: own user-data folder per run (`work/userdata/<n>`), shared shader cache
+  (`work/cache`), `snap <name>` frames in `work/snaps/<n>/`, log in `work/runs/<n>.log`, exit code printed.
+  Front-end runs stage the campaign exe and its AI DLL next to `graw2.exe`, as a release would have them.
+- `python tools/snapsheet.py <run>` makes a contact sheet.
+- Scripts: `boot_watch.txt` (60 s, no input), `to_main_menu.txt` (START at 19.5 s), `campaign_launch.txt`,
+  `movie_tex.txt`, `rd_movie.txt` (RenderDoc). Campaign program (`-Program campaign -GameArgs '--headless=true'`):
+  `campaign_watch.txt` (menu, 90 s), `campaign_new.txt` (New Campaign -> mission intro, 150 s),
+  `campaign_mission.txt` (same, snaps to 360 s), `campaign_hang.txt`.
+- A run that seems hung: `python tools/host_stack.py [--all]` (host call stack = guest call chain, via dbghelp) and
+  `python tools/sample_threads.py` (hot functions). `--present_capture_interval_ms=3000` takes pictures from the
+  presenter even when the game's own thread is stuck (input-script snaps can't).
+- RenderDoc: `-RenderDoc` + `set renderdoc_capture_guest_frame true`; scripts in `tools/rd/` (from Forza 3). Their
+  `RD_OUT` is a file for inputs/drawio and a folder for stages; a folder given to drawio hangs qrenderdoc.
+- Timing: the title screen accepts START from ~19 s.
+
+## Tried and wrong
+- 2026-12-17: "the simulator fly-in renders black" (one snap of a black screen behind the radio inset): that
+  moment is black on the console too ("boot sequence" text). Snap every 2 s before calling a scene missing.
+- 2026-12-17: "the slow load is the game's heap": the heap was busy because of the audio loop bug above.
+
+- Reading the New Campaign stall as a GPU deadlock (CPU in D3D's block-on-fence, GPU in WAIT_REG_MEM loops): it was
+  the SDK's keyboard dialog waiting for the player (seen with `--present_capture_interval_ms`).
+
+- Treating the green movies as a Bink/VMX codegen bug: the decoded planes were right all along (boot log 3).
+- `tools/rd/drawio.py` with `RD_OUT` set to a folder: qrenderdoc waits forever (stopped by task id).

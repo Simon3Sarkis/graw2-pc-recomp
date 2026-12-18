@@ -1,0 +1,111 @@
+# Ghost Recon Advanced Warfighter 2 (Xbox 360) PC port: plan
+
+Written 2026-12-17. Shared brief for the four ports: `F:\Xbox 360 Recomps\RECOMP_BRIEF.md` (its rules and the Forza 3
+brief's rules apply word for word). Disc facts: [docs/ANALYSIS.md](docs/ANALYSIS.md). Running log: [NOTES.md](NOTES.md).
+
+Three stages, in order, never mixed:
+
+1. **Stage A: 1:1 on Windows.** The game runs as on an Xbox 360 at 1280x720: picture, frame rate, game speed, audio,
+   menus, saves, every offline mode. Only fixes that make the PC match the console, each with evidence. The owner
+   signs Stage A off.
+2. **Stage B: native PC port.** Every default reproduces the console; every feature is an option.
+3. **Stage C: Steam Deck, locked 60 at 1280x800/720** in every mode, after Windows is right.
+
+Method: static recompilation of the game's PowerPC code to C++ with the owner's ReXGlue fork (submodule
+`third_party/rexglue-sdk`, local branch **`graw2`** from `fifastreet3` b529aec1; nothing pushed).
+
+---
+
+## 1. What is different about GRAW 2
+
+| | Effect on the port |
+|---|---|
+| **Two engines, separate programs.** Front end + multiplayer + co-op: Red Storm engine (`default.xex`). Campaign: Ubisoft Paris YETI engine (`Yeti_Final_Xenon.xex`) + its AI DLL (`AI_X360_F.xex`, base 0x88000000). The console relaunches between them (`XamLoaderLaunchTitle`). | Two host exes: `graw2.exe` (front end) and `graw2_campaign.exe` (`campaign/`, with the AI DLL as a host DLL). The host has to perform the relaunch: start the other exe with the launch data and the `-ActiveCtrl` controller, then exit. Later (Stage B) this could become one window that never closes. |
+| The Red Storm side **compiles its HLSL at run time** (D3DX9 compiler inside the XEX; `data/*.hlsl`, `*.h`). | Slow first loads are probably original behaviour (measure on Xenia before "fixing"). For Stage B shader preparation, the compiled microcode has to be captured (every variant the game asks for), or the compiler run ahead of play. |
+| The YETI side ships **precompiled shaders** (`newYetiShadersX360.sdf`, 5,566-entry `.sat` index). | Stage B: every campaign shader can be read straight from the file and translated before play. |
+| Bink video, in a separate code section (`BINK`). | Codegen covers it (both executable sections). Watch for video colour bugs like Skate's `vpkuwus`. |
+| Heavy for 2007: big open maps (39-105 MB each), HDR post chain. | Measure Steam Deck cost early (Stage C risk). Console frame rate to establish first (likely 30 in the campaign). |
+| GRAW 1 is ported at the same time in `..\GRAW` (same engines). | Engine findings go to `..\_shared\GRAW-ENGINE.md`; read it before solving anything engine-level. |
+
+## 2. What I need from the owner
+
+1. ~~A title update~~: **owner, 2026-12-17: no title update.** Stage A targets the disc as it is.
+2. ~~Console footage of their own~~: **owner, 2026-12-17: match public Xbox 360 footage found online.**
+   Owner also said: **PC first**; Steam Deck (Stage C) waits until the PC port is right.
+3. Play tests later (real controller), as with FIFA Street 3.
+
+Nothing to install: the toolchain is complete.
+
+## 3. Stage A phases
+
+### Phase 0: setup (done 2026-12-17)
+Project from the FIFA Street 3 / Forza 3 layout; SDK branch `graw2`; `rexglue` builds and runs.
+
+### Phase 1: know the game (done 2026-12-17)
+Disc extracted, hashes in `config/supported-discs.json`, imports audited, CRT found, data listed:
+[docs/ANALYSIS.md](docs/ANALYSIS.md). Open: title update (owner), save format, what the second Red Storm build and
+the authentication program are for (watch the relaunch calls at run time).
+
+### Phase 2: clean codegen
+Front end: **done** (0 unresolved, 0 seal failures, links). Campaign exe + AI DLL: **done 2026-12-17** (4 pointer-scan
+passes, 0 unresolved, switch check 0 wrong, rescans find nothing new). Done when both link with zero unresolved calls and zero fatal stubs, and a second pointer scan
+finds nothing new.
+
+### Phase 3: boot
+- Front end: splash, legal screens, intro movies, PRESS START, main menu. Numbered boot log in NOTES.md.
+- **Relaunch between programs** (SDK change): after `XamLoaderLaunchTitle`, start the target program's exe with the
+  launch data (file in the user-data folder, `--launch_data_file`) and the same settings, then quit. Map: `default.xex`
+  and `GRAW2Xbox 360_Release.xex` -> `graw2.exe`/its build, `Yeti_Final_Xenon.xex` -> `graw2_campaign.exe`.
+- Campaign: boots from the front end's "campaign" choice (and directly, for tests, with recorded launch data).
+- Scripted loop from day one: `tools/run_script.ps1 -Program front|campaign`, `snap` in scripts, log per run.
+- **Done when** the main menu shows and choosing the campaign starts `graw2_campaign.exe` into its first loading screen.
+  **Done 2026-12-17**, and further: mission 1 is playable (NOTES boot log 7-13).
+
+### Phase 4: everything works
+Status 2026-12-17: front-end menus and campaign menus work; mission 1 starts and plays (walk, fire, HUD). Not yet:
+audio check, the return campaign -> front end (`-returnfromgame`), the multiplayer program, saves across runs.
+In order: front-end menus; campaign mission 1 start to finish; audio (music, speech, effects; XACT and the .SS4
+streams); all movies; controller and rumble; profile and saves (campaign checkpoints); every offline mode (campaign,
+co-op and multiplayer modes offline/split screen if the console offers it, quick missions); the return from the
+campaign to the front end. Online is gone: menus must fail as on a console without Xbox Live.
+**Done when** every row in `docs/PARITY.md` works and two hours of play have no crash.
+
+### Phase 5: prove 1:1
+Same-spot pictures vs the reference at 1280x720, frame rate and game speed (stopwatch vs footage), audio, input
+latency. Reference: a copy of Xenia Canary in `work/xenia` set for accuracy (vsync on, scale 1, readback off), plus
+real console footage. The owner signs off.
+
+### Phase 6: package
+Portable folder (both exes, the AI DLL, runtime DLLs, settings, README, licences, `recomplauncher.json`), no game
+files; tested from a clean folder.
+
+## 4. Stage B: native PC port (after the owner's Stage A sign-off)
+
+Same recipe as FIFA Street 3 (setting in `graw2.user.toml` with the console default, a row in PC SETTINGS, the same
+row in `packaging/recomplauncher.json`, an A/B test that "off" equals the console pixel for pixel, a release-notes line).
+
+| Feature | Plan for GRAW 2 |
+|---|---|
+| 4K / 8K | Render scale; if the game's memory has no room for big targets, fewer lines at a larger draw scale (FIFA Street 3). |
+| Ultra-wide 16:10 / 21:9 / 32:9 | Field of view from the game's camera code (two engines: two hooks), HUD anchored to the edges, menus and movies placed sensibly, world filled. Super Odyssey is the bar. |
+| Stutter-free from the first minute | Campaign: translate every shader in `newYetiShadersX360.sdf` ahead of play. Front end/MP: collect the run-time-compiled shaders (or run their compiler ahead), then the Super Odyssey seed + merge of recorded pipeline states from scripted tours. Measured as pipeline builds during play on a cold driver cache, target zero. |
+| PC SETTINGS in the game's menus | Built from the game's own menu files at run time (Red Storm front end; YETI pause menu), FIFA Street 3 / Super Odyssey #292 method. |
+| EXIT GAME | Main menu and pause menu, with the game's own Yes/No popup. |
+| Icon | Made at first start from the player's own files. |
+| Above 60 FPS | Only at real game speed, option, never default. |
+| Controllers, keyboard + mouse, updater, RecompLauncher | As FIFA Street 3 / Forza 3. RecompLauncher manifest needs two programs: check the schema. |
+
+## 5. Stage C: Steam Deck
+
+Measure the cost early (a campaign mission and a multiplayer map at 1280x720 on the Deck, `_shared\locks\deck.lock`)
+and tell the owner honestly what a locked 60 will take. If the console ran the campaign at 30, say so and ask before
+making 60 the Deck default. Decisions only by interleaved A/B (`deck-ab-method`).
+
+## 6. Risks
+
+- **The relaunch** is new for this SDK fork: no earlier port had two programs. Launch data and the controller index
+  must survive the switch, or the campaign may refuse to start or come back to the wrong place.
+- **Run-time HLSL compiler** in guest code: slow, and include files are opened by bare name (first boot: 53 failed
+  opens of `data\*.h` files; to check whether the console finds them some other way).
+- **SDK gaps** in an unusually heavy title (the first boot hit an SDK FPSCR bug: SDK-FIXES).
+- **Deck performance** may not reach 60 in the campaign without lowering something (that would be a Stage C option).

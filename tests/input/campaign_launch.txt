@@ -1,0 +1,9 @@
+# Main menu -> Campaign (A): the front end relaunches into the campaign program.
+0      log boot
++19500 press START 150
++6000  snap c25
++500   press A 150
++3000  snap c29
++3000  snap c32
++5000  snap c37
++500   quit

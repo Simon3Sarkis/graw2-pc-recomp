@@ -1,0 +1,17 @@
+# Campaign: New Campaign opening and the Humvee intro, quit at ~112 s (audio checks).
+0      log campaign start
++6000  snap m06
++300   press A 150
++2500  snap m09
++300   press A 150
++2500  snap m12
++300   press A 150
++2500  snap m15
++300   press A 150
++2500  snap m18
++300   press A 150
++3000  snap m21
++9000  snap g30
++40000 snap g70
++40000 snap g110
++1000  quit

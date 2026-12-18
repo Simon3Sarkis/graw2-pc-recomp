@@ -1,0 +1,4 @@
+# Front end: frame stats on the title screen and main menu, quit at 32 s.
+0      set log_frame_stats true
++19500 press START 150
++12000 quit

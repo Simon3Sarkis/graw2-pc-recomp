@@ -1,0 +1,9 @@
+# Campaign: Campaign mode (A), New Campaign (A), name prompt (headless default), wait, quit at 30 s.
+0      log campaign start
++6000  press A 150
++3000  press A 150
++3000  snap n12
++3000  snap n15
++3000  press A 150
++3000  snap n21
++9000  quit

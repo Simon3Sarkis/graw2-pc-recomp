@@ -1,0 +1,6 @@
+# The Ubisoft logo movie (first 10 s of boot): snaps only, for texture-load logging runs.
+0      log boot
++4000  snap m04
++3000  snap m07
++3000  snap m10
++500   quit

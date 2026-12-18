@@ -1,0 +1,23 @@
+# Function boundary overrides for GRAW 2's campaign program (Yeti_Final_Xenon.xex, Ubisoft Paris YETI engine;
+# SHA-1 67A3D13A...; see ../config/supported-discs.json, ../docs/ANALYSIS.md). Every entry says why it is here.
+
+# The title imports __C_specific_handler / RtlUnwind / RtlCaptureContext, so generate the SEH exception wrappers.
+generate_exception_handlers = true
+
+# CRT setjmp/longjmp, redirected to native versions (tools/find_crt.py, 2026-12-17): setjmp has the hook check
+# (lis r4 / lwz r0 / bnectr) then saves LR, CR, f14-f31 to 0(r3), no .pdata; longjmp restores f14-f31 from 0(r7).
+setjmp_address = 0x82792780
+longjmp_address = 0x82792530
+
+[functions]
+0x82792780 = { size = 0xCC }  # setjmp
+0x82792530 = { size = 0x114 }  # longjmp
+
+# Codegen pass 1 (2026-12-17): 5 unresolved tail branches, leaf functions without .pdata (tools/fix_unresolved.py,
+# each checked in tools/ppcdis.py: vector math leaf, b-thunks, a vtable forwarder).
+0x82146FA8 = { end = 0x821470B0 }  # leaf, no .pdata, tail-branch target
+0x82322E58 = { end = 0x82322E5C }  # leaf, no .pdata, tail-branch target
+0x8271CF88 = { end = 0x8271CF98 }  # leaf, no .pdata, tail-branch target
+0x8271CF98 = { end = 0x8271CFA8 }  # leaf, no .pdata, tail-branch target
+0x827707E8 = { end = 0x82770800 }  # leaf, no .pdata, tail-branch target
+0x82770800 = { end = 0x82770808 }  # leaf (lwz/blr), no .pdata, tail-branch target of 0x82761168

@@ -1,0 +1,6 @@
+# Campaign: Campaign mode, New Campaign, then wait (for sampling a hang); quit at 120 s.
+0      log campaign start
++6000  press A 150
++3000  press A 150
++3000  snap h12
++108000 quit

@@ -1,0 +1,16 @@
+# Campaign program: Campaign mode (A), then A on each following screen, snaps between, gameplay CPU sampling: idle in mission 1 from ~200 s, quit at 240 s.
+0      log campaign start
++6000  snap m06
++300   press A 150
++2500  snap m09
++300   press A 150
++2500  snap m12
++300   press A 150
++2500  snap m15
++300   press A 150
++2500  snap m18
++300   press A 150
++3000  snap m21
++178000 snap s200
++1000  set log_frame_stats true
++40000 quit

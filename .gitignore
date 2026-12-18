@@ -1,0 +1,16 @@
+# Game files and everything derived from them: never committed
+/game/
+/generated/
+/work/
+/out/
+/dist/
+/Xenia Canary/
+*.iso
+*.xex
+*.xexp
+*.log
+/src/*.ico
+__pycache__/
+tools/unlzx.exe
+/campaign/generated/
+/campaign/out/

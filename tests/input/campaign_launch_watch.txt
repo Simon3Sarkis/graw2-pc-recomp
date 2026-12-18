@@ -1,0 +1,22 @@
+# Main menu -> Campaign (A), snaps every 0.5 s until the front end hands over.
+0      log boot
++19500 press START 150
++6000  snap c25
++500   press A 150
++500   snap c1
++500   snap c2
++500   snap c3
++500   snap c4
++500   snap c5
++500   snap c6
++500   snap c7
++500   snap c8
++500   snap c9
++500   snap c10
++500   snap c11
++500   snap c12
++500   snap c13
++500   snap c14
++500   snap c15
++500   snap c16
++500   quit

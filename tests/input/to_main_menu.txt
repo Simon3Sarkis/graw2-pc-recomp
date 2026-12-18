@@ -1,0 +1,10 @@
+# Boot to the title screen, press START, then watch what follows (profile/save prompts, main menu).
+0      log boot
++19000 snap t19
++500   press START 150
++3000  snap t23
++3000  snap t26
++3000  snap t29
++4000  snap t33
++5000  snap t38
++500   quit
