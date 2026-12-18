@@ -23,6 +23,9 @@ Inputs:
   game/                          the extracted disc
   <stores>...                    folders searched for 555307F0.xsh / 555307F0.*.vk.xpso
 Usage: python tools/make_shader_prep.py work/cache [more store folders...]
+       python tools/make_shader_prep.py --file-shaders
+           rewrite only the last section: every other shader in the game files (containers in the program
+           images and the loose .sdf), for the offline shader mode (graw2_prepare_all_shaders)
 
 Stencil variants: the game draws the same shaders and states with a few stencil settings (stencil test on,
 3 sets of ops), and which of them a scene asks for depends on play. Every recorded pipeline with the stencil
@@ -48,6 +51,57 @@ RAW_MAX_PATCHED_FRACTION = 0.5  # runtime-made shaders: most words must still co
 # Program images: (program id used in the .inc, dump file prefix, guest base). 0 front end, 1 YETI exe, 2 AI DLL.
 IMAGES = [(0, 'default_', 0x82000000), (1, 'Yeti_Final_Xenon_', 0x82000000), (2, 'AI_X360_F_', 0x88000000)]
 LOOSE_FILES = ['newYetiShadersX360.sdf']
+
+
+def file_shader_section(sources, blobs, used_hashes):
+    """Every shader container in the program images and loose files that no recorded run used, for the SDK's
+    offline pipeline mode (vulkan_offline_pipelines), which gives each stored shader its pipeline libraries
+    at start. Same PrepShader rows (no patches: the SDK reads vertex fetch words at the draw)."""
+    rows, seen = [], set(used_hashes)
+    for si, d in enumerate(blobs):
+        for o, t, u in containers(d):
+            h = xxhash.xxh3_64_intdigest(u)
+            if h in seen:
+                continue
+            seen.add(h)
+            rows.append((h, t, si, o, len(u) // 4))
+    rows.sort()
+    lines = [f'// Every other shader in the game files ({len(rows)}): graw2_prepare_all_shaders.',
+             'constexpr PrepShader kPrepFileShaders[] = {']
+    lines += [f'    {{0x{h:016X}ull, {t}, {si}, {o}, {n}, 0, 0}},' for h, t, si, o, n in rows]
+    if not rows:
+        lines.append('    {0, 0, 0, 0, 0, 0, 0},')
+    lines += ['};', f'constexpr size_t kPrepFileShaderCount = {len(rows)};']
+    return lines
+
+
+def load_sources():
+    sources, blobs = [], []
+    for prog, prefix, base in IMAGES:
+        found = glob.glob(os.path.join(ROOT, 'work', 'xexdump', prefix + '*.bin'))
+        if not found:
+            sys.exit(f'missing work/xexdump/{prefix}*.bin (rexgluerd dump-xex)')
+        sources.append((0, prog, base))
+        blobs.append(open(found[0], 'rb').read())
+    for rel in LOOSE_FILES:
+        sources.append((1, rel, 0))
+        blobs.append(open(os.path.join(ROOT, 'game', rel), 'rb').read())
+    return sources, blobs
+
+
+def update_file_shaders_only():
+    """--file-shaders: rewrite only the kPrepFileShaders section of the existing .inc."""
+    import re
+    path = os.path.join(ROOT, 'src', 'graw2_shader_prep.inc')
+    text = open(path).read()
+    m = re.search(r'constexpr PrepShader kPrepShaders\[\] = \{(.*?)\};', text, re.S)
+    used = {int(x, 16) for x in re.findall(r'\{0x([0-9A-F]{16})ull', m.group(1))}
+    sources, blobs = load_sources()
+    section = '\n'.join(file_shader_section(sources, blobs, used)) + '\n'
+    text = re.sub(r'// Every other shader in the game files.*?kPrepFileShaderCount = \d+;\n', '', text, flags=re.S)
+    with open(path, 'w', newline='\n') as f:
+        f.write(text + section)
+    print(section.splitlines()[0])
 
 
 def main():
@@ -105,16 +159,7 @@ def main():
         sys.exit('no shader store found')
 
     # Sources: (kind 0 image / 1 loose file, program id or game path).
-    sources, blobs = [], []
-    for prog, prefix, base in IMAGES:
-        found = glob.glob(os.path.join(ROOT, 'work', 'xexdump', prefix + '*.bin'))
-        if not found:
-            sys.exit(f'missing work/xexdump/{prefix}*.bin (rexgluerd dump-xex)')
-        sources.append((0, prog, base))
-        blobs.append(open(found[0], 'rb').read())
-    for rel in LOOSE_FILES:
-        sources.append((1, rel, 0))
-        blobs.append(open(os.path.join(ROOT, 'game', rel), 'rb').read())
+    sources, blobs = load_sources()
     by_shape = {}  # (type, dwords) -> [(source, byte offset, words)]
     for si, d in enumerate(blobs):
         for o, t, u in containers(d):
@@ -245,6 +290,7 @@ def main():
         lines.append(f'constexpr size_t kPrepPipelineCount{cap} = {len(out_pipelines[kind])};')
     byte_array('kPrepPipelinesFboVariants', b''.join(variants) or b'\0')
     lines.append(f'constexpr size_t kPrepPipelineCountFboVariants = {len(variants)};')
+    lines += file_shader_section(sources, blobs, recipes.keys())
     out = os.path.join(ROOT, 'src', 'graw2_shader_prep.inc')
     with open(out, 'w', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
@@ -257,4 +303,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if sys.argv[1:] == ['--file-shaders']:
+        update_file_shaders_only()
+    else:
+        main()

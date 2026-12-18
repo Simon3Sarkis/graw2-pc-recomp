@@ -1,0 +1,10 @@
+# Front end to the main menu (anchored on the title's Press START and the main menu's Campaign row), snap, quit.
+0      log front main start
++0     waitpixel 300 590 199 68 12 30 90000
++1500  waitpixel 300 590 199 68 12 30 30000
++300   press START 150
++0     waitpixel 200 173 252 251 251 30 30000
++1000  snap f01_main
++500   press DOWN 150
++1000  snap f02_down
++500   quit

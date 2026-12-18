@@ -2,6 +2,9 @@
 
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
+
 namespace rex {
 class Runtime;
 }
@@ -15,5 +18,10 @@ enum class Program { kFrontEnd, kCampaign };
 // this program's image) to the shader store, before the SDK builds the stored pipelines. Call from
 // OnPreLaunchModule (the image is loaded, no frame drawn yet).
 void PrepareShaders(rex::Runtime* runtime, Program program);
+
+// A shader the game has just created (type 0 vertex, 1 pixel; microcode as in guest memory): with
+// graw2_prepare_created_shaders, handed to the GPU at once (each once), before any draw uses it.
+// Called by the hooks on D3D's shader creation in each program.
+void OnShaderCreated(uint32_t type, const uint8_t* ucode, size_t size);
 
 }  // namespace graw2

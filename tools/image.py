@@ -8,7 +8,8 @@ _DIRS = {"front": "work/xexdump", "rel": "work/xexdump_rel", "yeti": "work/xexdu
          "ai": "work/xexdump_ai", "auth": "work/xexdump_auth"}
 NAME = os.environ.get("GRAW2_IMAGE", "front")
 _root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-BIN = glob.glob(os.path.join(_root, _DIRS[NAME], "*.bin"))[0]
+_PREFIX = {"front": "default_", "yeti": "Yeti_", "ai": "AI_", "rel": "GRAW2", "auth": ""}
+BIN = sorted(glob.glob(os.path.join(_root, _DIRS[NAME], _PREFIX[NAME] + "*.bin")))[0]  # work/xexdump holds several images
 BASE = int(re.search(r"_([0-9A-Fa-f]{8})_[0-9A-Fa-f]{8}\.bin$", BIN).group(1), 16)
 
 _d = open(BIN, "rb").read(0x2000)

@@ -2,7 +2,7 @@
 
 Plan and rules: [PLAN.md](PLAN.md). Disc facts: [docs/ANALYSIS.md](docs/ANALYSIS.md). Stage A (1:1) in progress.
 
-## SDK changes (local branch `graw2` in third_party/rexglue-sdk, from `fifastreet3` b529aec1; nothing pushed)
+## SDK changes (branch `graw2` in third_party/rexglue-sdk, from `fifastreet3` b529aec1; pushed to the fork)
 
 1. `2e6f6bbd` ppc: an FPSCR never set up (`fpu_csr`/`vmx_csr` 0) no longer unmasks host FP exceptions. The flush-mode
    switches loaded those words into MXCSR as they were; 0 unmasks every exception. Front end died 3 s after boot with
@@ -219,6 +219,73 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     still shows the stock message and reaches the Single player menu. PC settings: row only (no page yet).
     Also found: the tours of missions 1, 7 and 11 never left the loadout (more loadout pages), so their
     gameplay was never recorded; the tour now presses A 3 more times.
+
+20. **Internal resolution 2x/3x/4x (owner's item 4 and the 4K check; 2026-12-18 afternoon, GRAW 2 ACTIVE, no other
+    game running).** The console draws the scene at 1280x720 with 4x MSAA in 3 predicated tiles (256+256+208 lines,
+    resolved to one texture by address; run rz1), so 2x = 2560x1440, 3x = 3840x2160 (4K), 4x = 5120x2880.
+    Script `tests/input/res_m00.txt` (mission 0 to the first gameplay frames, 104 s); seams checked by row means
+    around the tile ends (host rows 256*s-1 and 512*s-1), the last row and the last column.
+    - **Edges: fixed with `draw_resolution_scaled_half_pixel_offset = false`** (now in the config). With the SDK's
+      default half-host-pixel offset the last host row/column of each full-screen pass stays uncovered: black
+      tile-end rows, black bottom row, dark right column at 3x (rs3_m00 01_intro: rows 767/1535/2159 = 0). Off (the
+      console's half-guest-pixel offset), the bottom row, right column, top and left match their neighbours at 2x
+      and 3x (rs3n_m00 full tour, rs3nf_m00, rs2n_m00, rs3fsi_m00). `resolve_resolution_scale_fill_half_pixel_offset`
+      on or off: no difference (rs3n vs rs3nf). `half_pixel_offset = false` is worse (rows 1534/1535 black,
+      rs3nohpo_m00).
+    - **Still open: one faint dark host row at the end of the first two tiles** (2x rows 511/1023, 3x 767/1535; 1x
+      none), in 3D scenes only (menus and briefings clean): row 1535 about 20% darker than its neighbours, row 767
+      about 5%. Same on the FSI path (rs3fsi_m00). Visible as a thin line across the ground at 2/3 height when
+      looked for (crop of rs3nf_m00 10_play0). RenderDoc (rdres3, `tools/rd/rowscan.py`, `savesamples.py`): the
+      tile's render target already has it after the first scene draws (all 4 samples, ratio 0.83 from the first
+      terrain draw on), and every scene draw samples a screen-sized texture (3840x2160, ResourceId 7630,
+      resolved from the EDRAM target 7619) whose rows 767/1535 are already dark (117.5 vs 121.6, 102.8 vs 124):
+      the game's screen-space shadow/light mask. The pass that writes the mask was outside the captured frame;
+      its input (probably the per-tile depth) is the next thing to look at. Not fixed yet.
+    - **Vulkan device lost also with no other game running**: rs3nohpo_m00 (3x) at 58 s, nvlddmkm event 153 at
+      the same second (14:52:53). Every event 153 since 04:07 is a GRAW 2 run (1 at 1x, 5 at 2-4x); rs3n (full
+      tour), rs3nf, rs3fsi, rs2n ran through. So load makes it likelier but isn't the cause. Earlier: rs2b_m00
+      (2x, 7 other games) lost it at 104 s; rs2f_m00 was cut by the pause. Next: VK_EXT_device_fault or NVIDIA
+      checkpoints to find the faulting submission.
+    - **The game's 1080p mode draws 1280x720** (r1080_m00: frontbuffer 1280x720, snaps 1280x720), so
+      `game_has_1080p_mode = false` (SDK launcher switch from Top Spin 3) hides 1920x1080; 1x stays the default.
+
+21. **Shaders: the SDK's offline mode, on by default (2026-12-18, owner's item 1).** SDK `offline-shaders`
+    (0e12f8d6) merged into `graw2` as d463d8be (conflicts: `RequestContextReset` and `PrepareGuestShader` both kept;
+    the background-creation loop got offline's early-return block before graw2's "[first use]" log). Also picked
+    from `knightscontract`: XEnumerate failure code, message box by controller, `game_has_1080p_mode`,
+    `game_frame_rate_choice`, launcher hints / `game_menus_note`. Config: `vulkan_offline_pipelines`,
+    `graw2_prepare_all_shaders` (adds the 1942 other shaders of the game files, `make_shader_prep.py
+    --file-shaders`), `graw2_prepare_created_shaders` (hooks the D3D shader creation, front end `sub_822EE998`,
+    campaign `sub_824F0030`, and hands each new shader to the SDK's `PrepareGuestShader`) = true. All three
+    false = the stock pipeline cache with the recipe (NOTES 17).
+    - **GRAW 2 sets centroid sampling per interpolator** (SQ_INTERPOLATOR_CNTL "centers and centroids": the
+      first 4, 6 or 7 interpolators at the pixel centre, the rest at the centroid; first 2 or 3 rarely). The SDK
+      predicted only "none" / "all at the centroid", so the first offline run (offl1_m00) made 83 pixel shader
+      libraries while playing (5.4 s in all, up to 260 ms). New SDK option `vulkan_offline_centroid_patterns`
+      (18d83cbc, list of hex centre masks; each pixel shader gets the extra libraries where a mask makes a
+      centroid set of its own); config `'F,3F,7F,3,7'`. offl2_m00: 4 left (then 0x7 found in oc1, added).
+      Cost: 27,572 libraries instead of 11,228 for 2,814 shaders.
+    - **Run-time shaders in the recipe.** Six small vertex shaders only offline runs record (D3D's own rectangle
+      list / clear shaders and their vertex-fetch templates, 24-39 words, raw in the program images with 4-9 words
+      set at run time) were missing from the recipe; `tools/rebuild_recipe_store.py` rebuilds a store from the
+      current recipe plus chosen shaders, so the recipe is now 1138 shaders (1132 + 6), pipelines unchanged.
+    - Warm driver cache, recipe store (oA1-oA3, oB1-oB3, mission 0 to first play, 1x): 27,568 libraries in
+      2.05-2.14 s at start; while playing only 8 fragment-output libraries (no shader, 0.00-0.01 ms); 0 pipelines
+      built, 0 frames held.
+    - **Truly cold** (`tools/proof_cold.ps1 -DriverCache`: each run gets an empty NVIDIA cache of its own through
+      `__GL_SHADER_DISK_CACHE_PATH`, which the Vulkan driver honours; `__GL_SHADER_DISK_CACHE=0` it ignores):
+      oc1_m00, full mission 0 tour, empty store, setup step in stock mode by mistake (the script didn't copy the
+      config for it; fixed): 27,572 libraries in 131.6 s at the game's start (driver compiling), then 0
+      pipelines built, 0 frames held, 9 fragment-output libraries and 2 pixel shader libraries (37 and 33 ms,
+      centre mask 0x7, now predicted). Worst frame 250 ms at the mission load (not shaders).
+    - **Vulkan device losses: VK_EXT_device_fault** (SDK 6de7d611, `vulkan_device_fault_report`, on): the
+      driver's report after a loss. offl2_m00 (cold driver, offline): "instruction pointer invalid at
+      0x22D79E410" (a shader address the GPU can't execute: code freed or never valid), 40 s after the cold
+      library preparation. Since then with nothing else running: 4 of 4 stock runs at 3x (bA1/bA2 hook off,
+      bB1/bB2 hook on), 6 of 6 offline runs with a warm driver (oA1-3 hook off, oB1-3 hook on) and the cold
+      oc1_m00 tour ran through. The created-shader hook is not the cause. All losses since 04:07 were runs right
+      after a big driver compile (new build, cold driver, or several games compiling at once). Not reproduced
+      on demand; the report stays on so the next one says more.
 
 ## Test loop
 

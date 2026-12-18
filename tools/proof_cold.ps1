@@ -1,12 +1,15 @@
-# Shader proof on a cold start: every tour starts from an EMPTY shader store (only what the game's own
+﻿# Shader proof on a cold start: every tour starts from an EMPTY shader store (only what the game's own
 # shader preparation adds) and with the NVIDIA driver's disk cache off, as on a fresh install.
 # Counts pipeline builds during play ([first use] lines) and slow frames per run.
-# usage: tools\proof_cold.ps1 -Prefix pc1 [-Missions 0..12] [-NoFront] [-Setup]
+# usage: tools\proof_cold.ps1 -Prefix pc1 [-Missions 0..12] [-NoFront] [-Setup] [-DriverCache]
 # -Setup: each empty store first gets the setup's shader step (graw2.exe --build_shaders, which runs the
 #         campaign's first), as a fresh install does before its first start. Without it a run only has what
 #         its own program can rebuild from its own code image.
+# -DriverCache: instead of turning the NVIDIA driver's disk cache off (which its Vulkan driver ignores), give each
+#         run (setup step and game) an empty driver cache of its own (__GL_SHADER_DISK_CACHE_PATH =
+#         work\nvcache\<run>): the driver compiles everything as on a fresh driver install.
 # Takes _shared\locks\perf.lock for the whole run (waits while another game holds it, up to 1 hour old).
-param([string]$Prefix = 'pc', [int[]]$Missions = (0..12), [switch]$NoFront, [switch]$Setup)
+param([string]$Prefix = 'pc', [int[]]$Missions = (0..12), [switch]$NoFront, [switch]$Setup, [switch]$DriverCache)
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
 $lock = Join-Path (Split-Path $root -Parent) '_shared\locks\perf.lock'
@@ -26,7 +29,14 @@ function Save-Others([string]$name) {
   $text | Set-Content "work\runs\$name.others.txt"
   "$(Get-Date -Format HH:mm:ss) $name other games: $($text -replace "`n", '; ')"
 }
-$env:__GL_SHADER_DISK_CACHE = '0'   # NVIDIA: no driver-side shader/pipeline cache
+$env:__GL_SHADER_DISK_CACHE = if ($DriverCache) { '1' } else { '0' }   # NVIDIA: no driver-side shader/pipeline cache
+function Use-DriverCache([string]$name) {
+  if (-not $DriverCache) { return }
+  $dir = [IO.Path]::GetFullPath((Join-Path $root "work\nvcache\$name"))
+  if (Test-Path $dir) { throw "$dir exists" }
+  New-Item -ItemType Directory -Force $dir | Out-Null
+  $env:__GL_SHADER_DISK_CACHE_PATH = $dir
+}
 try {
   $runs = @()
   function Invoke-Setup([string]$name, [string]$cache) {
@@ -35,6 +45,10 @@ try {
     $cbin = Join-Path $root 'campaign\out\build\win-amd64-relwithdebinfo'
     foreach ($f in @('graw2_campaign.exe', 'graw2_campaign.pdb', 'graw2_campaign_AI_X360_F.dll', 'graw2_campaign_AI_X360_F.pdb')) {
       Copy-Item (Join-Path $cbin $f) $bin -Force
+    }
+    # The current settings, as run_script.ps1 copies them for the game runs.
+    foreach ($t in @('graw2.toml', 'graw2_campaign.toml')) {
+      Copy-Item (Join-Path $root 'config\graw2.runtime.toml') (Join-Path $bin $t) -Force
     }
     $full = [IO.Path]::GetFullPath((Join-Path $root $cache)); New-Item -ItemType Directory -Force $full | Out-Null
     $ud = Join-Path $root "work\userdata\${name}_setup"; New-Item -ItemType Directory -Force $ud | Out-Null
@@ -51,6 +65,7 @@ try {
     Wait-NoGame
     $name = "${Prefix}_front"; $cache = "work\cache_cold\$name"
     if (Test-Path $cache) { throw "$cache exists" }
+    Use-DriverCache $name
     Invoke-Setup $name $cache
     Save-Others $name
     "$(Get-Date -Format HH:mm:ss) $name"
@@ -62,6 +77,7 @@ try {
     Wait-NoGame
     $name = '{0}_m{1:D2}' -f $Prefix, $m; $cache = "work\cache_cold\$name"
     if (Test-Path $cache) { throw "$cache exists" }
+    Use-DriverCache $name
     Invoke-Setup $name $cache
     Save-Others $name
     "$(Get-Date -Format HH:mm:ss) $name"
@@ -73,5 +89,6 @@ try {
 } finally {
   if ((Test-Path $lock) -and (Get-Content $lock -Raw) -like 'GRAW 2*') { Remove-Item $lock }
   Remove-Item Env:\__GL_SHADER_DISK_CACHE -ErrorAction SilentlyContinue
+  Remove-Item Env:\__GL_SHADER_DISK_CACHE_PATH -ErrorAction SilentlyContinue
 }
 python tools\proof_summary.py @($runs | ForEach-Object { "work\runs\$_.log" })

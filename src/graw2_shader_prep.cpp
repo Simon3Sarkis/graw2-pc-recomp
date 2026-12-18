@@ -24,6 +24,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <mutex>
 #include <set>
 #include <span>
 #include <string>
@@ -36,6 +37,7 @@
 #include <rex/filesystem/vfs.h>
 #include <rex/logging.h>
 #include <rex/runtime.h>
+#include <rex/system/interfaces/graphics.h>
 #include <rex/system/xmemory.h>
 
 #define XXH_INLINE_ALL
@@ -47,6 +49,16 @@ REXCVAR_DEFINE_BOOL(graw2_prep_stencil_variants, true, "GRAW 2",
 REXCVAR_DEFINE_BOOL(graw2_prepare_shaders, true, "GRAW 2",
                     "Build the game's shaders from its files before the first frame (no stutter "
                     "while each is first used). Off: each builds the first time a scene shows it")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+REXCVAR_DEFINE_BOOL(graw2_prepare_all_shaders, false, "GRAW 2",
+                    "With graw2_prepare_shaders: also add every other shader in the game's files (about "
+                    "1,900 no recorded run used), for the SDK's vulkan_offline_pipelines. Off: only the "
+                    "shaders recorded in play")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+REXCVAR_DEFINE_BOOL(graw2_prepare_created_shaders, false, "GRAW 2",
+                    "Hand every shader the game creates (its HLSL-compiled ones included) to the GPU at "
+                    "once (IGraphicsSystem::PrepareGuestShader), before its first draw; for the SDK's "
+                    "vulkan_offline_pipelines. Off: each is prepared at its first draw")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
 namespace graw2 {
@@ -77,6 +89,11 @@ struct PrepPatch {
 constexpr size_t kPipelineRecordSize = 68;  // description hash + PipelineDescription
 constexpr uint32_t kGenericRead = 0x80000000;
 constexpr char kTitle[] = "555307F0";
+
+// OnShaderCreated's state (set by PrepareShaders).
+std::mutex g_created_mutex;
+rex::system::IGraphicsSystem* g_graphics = nullptr;
+std::set<uint64_t> g_created_sent;
 
 bool ReadGameFile(rex::filesystem::VirtualFileSystem* vfs, const char* path,
                   std::vector<uint8_t>& out) {
@@ -141,6 +158,10 @@ size_t ShaderRecordSize(std::span<const uint8_t> d) {
 }  // namespace
 
 void PrepareShaders(rex::Runtime* runtime, Program program) {
+  if (runtime) {
+    std::lock_guard<std::mutex> lock(g_created_mutex);
+    g_graphics = runtime->graphics_system();  // for OnShaderCreated, whatever happens below
+  }
   if (!REXCVAR_GET(graw2_prepare_shaders) || !runtime || !runtime->file_system() ||
       runtime->cache_root().empty()) {
     return;
@@ -174,6 +195,12 @@ void PrepareShaders(rex::Runtime* runtime, Program program) {
   std::map<uint32_t, std::vector<const PrepShader*>> by_source;
   for (const PrepShader& s : kPrepShaders) {
     if (!have.count(s.hash)) by_source[s.source].push_back(&s);
+  }
+  if (REXCVAR_GET(graw2_prepare_all_shaders)) {
+    for (size_t i = 0; i < kPrepFileShaderCount; ++i) {
+      const PrepShader& s = kPrepFileShaders[i];
+      if (!have.count(s.hash)) by_source[s.source].push_back(&s);
+    }
   }
   size_t added_shaders = 0, failed_shaders = 0, other_program = 0, files_read = 0;
   std::vector<uint8_t> blob, ucode;
@@ -264,6 +291,16 @@ void PrepareShaders(rex::Runtime* runtime, Program program) {
   REXLOG_INFO("graw2: shader preparation: {} shaders and {} pipelines added from the game ({} files "
               "read, {} left for the other program, {} not matching this game version), {:.0f} ms",
               added_shaders, added_pipelines, files_read, other_program, failed_shaders, ms);
+}
+
+void OnShaderCreated(uint32_t type, const uint8_t* ucode, size_t size) {
+  if (!REXCVAR_GET(graw2_prepare_created_shaders) || !size || size % 4) return;
+  const uint64_t hash = XXH3_64bits(ucode, size);
+  std::lock_guard<std::mutex> lock(g_created_mutex);
+  if (!g_graphics || !g_created_sent.insert(hash).second) return;
+  std::vector<uint32_t> words(size / 4);
+  std::memcpy(words.data(), ucode, size);
+  g_graphics->PrepareGuestShader(type, words.data(), uint32_t(size / 4));
 }
 
 }  // namespace graw2

@@ -17,5 +17,30 @@ resolution = '720p'
 draw_resolution_scale_x = 1
 draw_resolution_scale_y = 1
 
+# Higher internal resolutions (2x = 2560x1440, 3x = 3840x2160, 4x = 5120x2880; the game draws 1280x720 with 4x MSAA in
+# 3 tiles of 256/256/208 lines). The SDK's default half-HOST-pixel offset leaves the last host row and column of every
+# full-screen pass uncovered: black rows at the end of each tile and a dark bottom row / right column at 3x (runs
+# rs3_m00 vs rz1). Off = the console's half-GUEST-pixel offset: the edges match their neighbours (rs3n_m00, rs3nf_m00,
+# rs2n_m00, NOTES 20). No effect at 1x.
+draw_resolution_scaled_half_pixel_offset = false
+
+# The game's 1080p video mode draws 1280x720 too (run r1080_m00: frontbuffer 1280x720, snaps 1280x720; the console's
+# scaler did the rest), so the setup window doesn't offer 1920x1080; sharper pictures come from the render scale.
+game_has_1080p_mode = false
+
 # Renderer: Vulkan, as FIFA Street 3 and Forza 3 ended on. Host render targets vs FSI not yet compared for GRAW 2.
 gpu_backend = 'vulkan'
+
+# Shaders prepared ahead of time (owner's item 1), the SDK's offline pipeline mode (fork branch offline-shaders,
+# merged as SDK d463d8be): every stored shader gets its pipeline libraries at start on all cores, a draw only
+# fast-links them (no compile while playing). graw2_prepare_all_shaders puts every shader of the game's files in
+# the store (not only the ones recorded in play); graw2_prepare_created_shaders hands each shader the game creates
+# (its HLSL-compiled ones too) to the GPU at once. All three false = the stock pipeline cache with the recorded
+# preparation (NOTES 17). Needs Vulkan 1.3 with graphics pipeline libraries; without them the SDK falls back.
+vulkan_offline_pipelines = true
+graw2_prepare_all_shaders = true
+graw2_prepare_created_shaders = true
+# The game sets per-interpolator centroid patterns (SQ_INTERPOLATOR_CNTL: interpolators 0-3, 0-5 or 0-6 at the pixel
+# center, the rest at the centroid; 0-1 and 0-2 rarely). The SDK predicts only none / all at the centroid; without these, 83
+# pixel shader libraries were made while playing mission 0 (run offl1_m00, 5.4 s in all).
+vulkan_offline_centroid_patterns = 'F,3F,7F,3,7'

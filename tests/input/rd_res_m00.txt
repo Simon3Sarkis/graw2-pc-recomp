@@ -1,0 +1,28 @@
+# RenderDoc capture of one gameplay frame of mission 0 (res_m00.txt, run with run_script.ps1 -RenderDoc).
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++800   snap 00_list
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 snap 01_intro
++10000 snap 02_intro
++10000 snap 03_intro
++10000 snap 04_intro
++10000 snap 05_intro
++10000 snap 06_intro
++10000 snap 07_intro
++500   press A 150
++4000  snap 08_loadout
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  snap 09_play_a
++200   set renderdoc_capture_guest_frame true
++3000  snap 10_after
++500   quit

@@ -16,6 +16,7 @@
 #include <rex/hook.h>
 #include <rex/logging.h>
 
+#include "../../src/graw2_shader_prep.h"
 #include "generated/default/graw2_campaign_init.h"
 
 REXCVAR_DEFINE_BOOL(graw2_log_heap_free, false, "GRAW2/Debug",
@@ -419,4 +420,29 @@ REX_HOOK_RAW(sub_826F75D8) {
     REXLOG_INFO("[graw2] magma pools after parse:{}", line);
   }
   __imp__sub_826F75D8(ctx, base);
+}
+
+// --- The game's shader creation ------------------------------------------------------------------------
+// Every shader container the game creates a shader from (its files' shaders and the ones it compiles from
+// HLSL) passes D3D's create function, sub_824F0030 (container in r4; found by the code that tests the container
+// magic 0x102A1100/0x102A1101, same function in both programs). The hook hands the microcode to
+// graw2::OnShaderCreated (graw2_prepare_created_shaders). The original always runs unchanged.
+namespace {
+void ShaderContainerCreated(uint32_t c, uint8_t* base) {
+  if (c < 0x10000 || c >= 0xE0000000u) return;
+  const uint32_t magic = REX_LOAD_U32(c);
+  if ((magic & 0xFFFFFFFEu) != 0x102A1100u) return;
+  const uint32_t vsize = REX_LOAD_U32(c + 4), so = REX_LOAD_U32(c + 24);
+  if (so < 0x24 || so >= vsize || vsize > 0x100000) return;
+  const uint32_t po = REX_LOAD_U32(c + so), size = REX_LOAD_U32(c + so + 4);
+  if (!size || size % 4 || size > 0x100000) return;
+  std::vector<uint8_t> ucode(size);
+  for (uint32_t k = 0; k < size; ++k) ucode[k] = REX_LOAD_U8(c + vsize + po + k);
+  graw2::OnShaderCreated((magic & 1) ? 0u : 1u, ucode.data(), ucode.size());  // store bit: 0 vertex
+}
+}  // namespace
+
+REX_HOOK_RAW(sub_824F0030) {
+  ShaderContainerCreated(ctx.r4.u32, base);
+  __imp__sub_824F0030(ctx, base);
 }
