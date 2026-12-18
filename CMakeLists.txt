@@ -33,6 +33,7 @@ endif()
 set(GRAW2_SOURCES
     src/main.cpp
     src/graw2_shader_prep.cpp
+    src/graw2_launcher.cpp
 )
 
 if(WIN32)
@@ -58,3 +59,9 @@ endif()
 
 # xxHash (header only, inlined) for the shader preparation's checks.
 target_include_directories(graw2 PRIVATE ${REXSDK_DIR}/thirdparty/xxHash)
+
+# The disc check (setup) reads supported-discs.json next to the exe.
+add_custom_command(TARGET graw2 POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/config/supported-discs.json $<TARGET_FILE_DIR:graw2>
+    VERBATIM)

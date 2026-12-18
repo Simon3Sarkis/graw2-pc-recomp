@@ -11,6 +11,7 @@
 #include <rex/filesystem.h>
 #include <rex/rex_app.h>
 
+#include "../../src/graw2_launcher.h"
 #include "../../src/graw2_relaunch.h"
 #include "../../src/graw2_shader_prep.h"
 
@@ -25,17 +26,20 @@ class Graw2CampaignApp : public rex::ReXApp {
   // This program is the campaign exe on the disc; the front end (default.xex) launches it.
   void OnLoadXexImage(std::string& xex_image) override { xex_image = "game:\\Yeti_Final_Xenon.xex"; }
 
-  // A relative game folder resolves next to the exe; with none given, the extracted disc in game\ beside it.
+  // The player's settings (graw2.user.toml, shared with the front end, which ran the setup) on top of
+  // the shipped settings; scripted runs leave them out. The game: as the front end found it.
   void OnConfigurePaths(rex::PathConfig& paths) override {
     const auto exe_dir = rex::filesystem::GetExecutableFolder();
-    if (paths.game_data_root.is_relative()) {
-      paths.game_data_root = exe_dir / paths.game_data_root;
+    if (!graw2::IsScriptedRun()) {
+      paths.config_path = graw2::UserSettingsPath();
+      rex::cvar::LoadConfig(paths.config_path);
     }
-    if (!std::filesystem::exists(paths.game_data_root / "default.xex") &&
-        std::filesystem::exists(exe_dir / "game" / "default.xex")) {
-      paths.game_data_root = exe_dir / "game";
-    }
+    if (const auto found = graw2::FindGame(exe_dir); !found.empty()) paths.game_data_root = found;
     user_data_root_ = paths.user_data_root;
+  }
+
+  void OnPostSetup() override {
+    if (auto* w = window()) graw2::ApplyWindowIcon(w->GetNativeWindowHandle());
   }
 
   // Shaders and pipelines from the recipe, before the SDK builds the stored ones (no first-use stutter).

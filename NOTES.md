@@ -121,6 +121,25 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     vertex fetch words from the mesh's vertex declaration); 7 small ones (one ps, six vs, 15-30 dwords) are found
     nowhere: made at run time. The front end has a run-time HLSL fragment linker with its own
     `game:\shader_cache\` (`shaderCacheEnable`).
+17. **Shader preparation, setup window, mission tours (2026-12-18).**
+    - `tools/make_shader_prep.py` (from Forza 3's) writes `src/graw2_shader_prep.inc`: for each stored shader, where
+      it is in the player's files (program image or the .sdf, offset, the vertex fetch words to rewrite). At start
+      each program rebuilds its own shaders from the player's disc and appends them and their pipelines to the
+      store before the SDK builds the store's pipelines (`graw2_prepare_shaders`, default on). Run qm1, empty
+      store: "291 shaders and 320 pipelines added ... 3 ms", then "Created 320 graphics pipelines from Vulkan
+      storage in 305 ms".
+    - Setup window (`src/graw2_launcher.*`, the SDK launcher): game check (SHA-1 of the 3 program files against
+      `config/supported-discs.json`), Build shaders (both programs), icon from the disc's XContentThumbnail.png +
+      a desktop shortcut, settings in `graw2.user.toml` (shared by both programs). Later starts skip it
+      (`launcher=true` shows it again). Not tested end to end yet.
+    - Quick missions are locked on a new profile. GRAW 1's map code (LT+RT+BACK, Y RB Y RB X) does nothing here.
+      `graw2_test_all_missions` (testing only) hooks the AI DLL's "QM unlocked" test `sub_880950B8`.
+      `tools/make_tours.py` + `tools/run_tours.ps1`: one scripted tour per mission (intro, loadout, look around,
+      walk, aim, fire, switch, reload, d-pad, map, pause) into one store.
+18. **Menus (owner's priority 3), research only.** Both programs use MAGMA pages. Campaign pause menu: builder
+    `sub_88277188`, pick handler `sub_88289A48`, Yes/No popup `sub_8827EE08` / `sub_8827AB28` (AI DLL); rows are
+    fixed widgets in `Menus_SP_InGame` inside Yeti.big, found by key. Front-end pages are packed `.mgb` files in
+    `data\magma*.glb` (packer unknown). Details in `_shared/GRAW-ENGINE.md` ("Menu systems").
 
 ## Test loop
 

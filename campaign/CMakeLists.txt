@@ -34,6 +34,7 @@ set(CAMPAIGN_SOURCES
     src/main.cpp
     src/graw2_campaign_hooks.cpp
     ../src/graw2_shader_prep.cpp
+    ../src/graw2_launcher.cpp
 )
 
 if(WIN32)
@@ -59,3 +60,14 @@ endif()
 
 # xxHash (header only, inlined) for the shader preparation's checks.
 target_include_directories(graw2_campaign PRIVATE ${REXSDK_DIR}/thirdparty/xxHash)
+
+# Hooks in the AI DLL (campaign rules and menus): built into the DLL so they override its functions.
+if(TARGET graw2_campaign_AI_X360_F)
+    target_sources(graw2_campaign_AI_X360_F PRIVATE src/graw2_ai_hooks.cpp)
+endif()
+
+# The disc check reads supported-discs.json next to the exe.
+add_custom_command(TARGET graw2_campaign POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/../config/supported-discs.json $<TARGET_FILE_DIR:graw2_campaign>
+    VERBATIM)

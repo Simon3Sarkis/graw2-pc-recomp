@@ -133,4 +133,35 @@ inline bool LaunchProgram(const std::string& guest_path, uint32_t flags, const s
 #endif
 }
 
+// Shader build (--build_shaders, from the setup): runs the other program (exe name without .exe) with
+// this one's arguments and waits for it, so one build covers both programs' shaders (they share the
+// title's shader store; each can rebuild only its own image's shaders).
+inline void BuildOtherProgramShaders(const std::string& exe_name) {
+#if defined(_WIN32)
+  const auto exe = rex::filesystem::GetExecutableFolder() / (exe_name + ".exe");
+  if (!std::filesystem::exists(exe)) return;
+  std::wstring cmd = QuoteArgument(exe.wstring());
+  for (const auto& a : OwnArguments()) cmd += L" " + QuoteArgument(a);
+  STARTUPINFOW si{};
+  si.cb = sizeof(si);
+  PROCESS_INFORMATION pi{};
+  std::vector<wchar_t> buf(cmd.begin(), cmd.end());
+  buf.push_back(0);
+  const auto dir = exe.parent_path().wstring();
+  if (!CreateProcessW(exe.wstring().c_str(), buf.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
+                      nullptr, dir.c_str(), &si, &pi)) {
+    REXLOG_ERROR("graw2: shader build: could not start {} (error {})", exe.string(), GetLastError());
+    return;
+  }
+  WaitForSingleObject(pi.hProcess, INFINITE);
+  DWORD code = 0;
+  GetExitCodeProcess(pi.hProcess, &code);
+  CloseHandle(pi.hThread);
+  CloseHandle(pi.hProcess);
+  REXLOG_INFO("graw2: shader build: {} finished (exit code {})", exe.filename().string(), code);
+#else
+  (void)exe_name;
+#endif
+}
+
 }  // namespace graw2

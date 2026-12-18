@@ -1,0 +1,74 @@
+# Tour of Quick mission 3 (mission 3), made by tools/make_tours.py. Needs --graw2_test_all_missions=true.
+0      log tour start
++6000  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++500   press DOWN 150
++500   press DOWN 150
++800   snap 00_list
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 snap 01_intro
++10000 snap 02_intro
++10000 snap 03_intro
++10000 snap 04_intro
++10000 snap 05_intro
++10000 snap 06_intro
++10000 snap 07_intro
++500   press A 150
++4000  snap 08_loadout
++300   press A 150
++4000  press A 150
++3000  snap 09_play_a
++500   snap 10_play0
++500   log play
++300   stick R 1 0 2500
++2600  snap 11_look
++300   stick R -1 0 2500
++2600  snap 12_look
++300   stick R 0 0.6 2500
++2600  snap 13_look
++300   stick R 0 -0.6 2500
++2600  snap 14_look
++300   stick L 0 1 4000
++0     stick R 0.4 0 4000
++4200  snap 15_walk
++300   stick L 0 -1 3000
++3200  snap 16_back
++300   trigger L 1 2500
++1200  snap 17_aim
++0     trigger R 1 1000
++1400  snap 18_fire
++300   trigger R 1 1500
++1700  press Y 150
++1500  snap 19_switch
++300   press X 150
++2000  snap 20_reload
++500   press UP 150
++1500  snap 21_dpad_up
++500   press UP 150
++500   press DOWN 150
++1500  snap 22_dpad_down
++500   press DOWN 150
++500   press LEFT 150
++1500  snap 23_dpad_left
++500   press LEFT 150
++500   press RIGHT 150
++1500  snap 24_dpad_right
++500   press RIGHT 150
++500   press BACK 150
++2000  snap 25_back_screen
++500   press BACK 150
++1000  press LB 150
++1500  snap 26_lb
++500   press LB 150
++1000  press START 150
++2000  snap 27_pause
++300   press DOWN 150
++800   snap 28_pause2
++300   press START 150
++2000  stick R 1 0 3000
++3200  snap 29_end
++1000  quit

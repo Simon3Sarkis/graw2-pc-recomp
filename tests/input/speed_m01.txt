@@ -1,0 +1,36 @@
+# Game speed at any frame rate: Quick mission 1's intro (helicopter ride, scripted, same every time)
+# snapped every 2 s from the moment it is chosen. Same picture at the same second = same game speed.
+# Needs --graw2_test_all_missions=true. Frame stats in the log (--log_frame_stats=true).
+0      log speed start
++6000  press DOWN 150
++800   press A 150
++3000  press DOWN 150
++800   press A 150
++3000  press A 150
++0     log intro chosen
+# Anchor: the first intro shot (sky top left), so the load time doesn't shift the snaps.
++0     waitpixel 200 100 150 158 145 30 90000
++0     log intro first shot
++2000  snap s02
++2000  snap s04
++2000  snap s06
++2000  snap s08
++2000  snap s10
++2000  snap s12
++2000  snap s14
++2000  snap s16
++2000  snap s18
++2000  snap s20
++2000  snap s22
++2000  snap s24
++2000  snap s26
++2000  snap s28
++2000  snap s30
++2000  snap s32
++2000  snap s34
++2000  snap s36
++2000  snap s38
++2000  snap s40
++2000  snap s42
++2000  snap s44
++1000  quit

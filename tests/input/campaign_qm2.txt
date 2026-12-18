@@ -1,0 +1,19 @@
+# Campaign: Quick mission mode with --graw2_test_all_missions=true: the list, then mission 2 starts.
+0      log campaign start
++6000  snap q06
++300   press DOWN 150
++800   press A 150
++3000  snap q10
++300   press DOWN 150
++800   snap q11
++300   press A 150
++3000  snap q14
++300   press A 150
++3000  snap q17
++300   press A 150
++3000  snap q20
++10000 snap q30
++15000 snap q45
++15000 snap q60
++15000 snap q75
++1000  quit
