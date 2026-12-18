@@ -10,11 +10,22 @@ param([string]$Prefix = 'pc', [int[]]$Missions = (0..12), [switch]$NoFront, [swi
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
 $lock = Join-Path (Split-Path $root -Parent) '_shared\locks\perf.lock'
-while ((Test-Path $lock) -and ((Get-Date) - (Get-Item $lock).LastWriteTime).TotalMinutes -lt 60) {
-  "$(Get-Date -Format HH:mm:ss) perf lock held: $(Get-Content $lock -Raw)"; Start-Sleep 30
-}
+# Owner 2026-12-18: games run side by side, no waiting; perf.lock is only a note of who is measuring.
+# Every run records which other games were running (`<name>.others.txt`); only the final proof shown to the
+# owner must run with none.
+if (Test-Path $lock) { "$(Get-Date -Format HH:mm:ss) note: perf.lock says: $(Get-Content $lock -Raw)" }
+# Write the note only when nobody else's is there (never overwrite another session's).
 New-Item -ItemType Directory -Force (Split-Path $lock) | Out-Null
-"GRAW 2 (cold shader proof) $(Get-Date -Format s)" | Set-Content $lock
+if (-not (Test-Path $lock)) { "GRAW 2 (cold shader proof) $(Get-Date -Format s)" | Set-Content $lock }
+function Save-Others([string]$name) {
+  # Other recomp games: any running exe under the recomps folder that is not GRAW 2's.
+  $recomps = Split-Path $root -Parent
+  $o = Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($recomps, 'OrdinalIgnoreCase') -and
+        -not $_.Path.StartsWith($root, 'OrdinalIgnoreCase') } | ForEach-Object { "$($_.Name) $($_.Path)" } | Sort-Object -Unique
+  $text = if ($o) { $o -join "`n" } else { 'none' }
+  $text | Set-Content "work\runs\$name.others.txt"
+  "$(Get-Date -Format HH:mm:ss) $name other games: $($text -replace "`n", '; ')"
+}
 $env:__GL_SHADER_DISK_CACHE = '0'   # NVIDIA: no driver-side shader/pipeline cache
 try {
   $runs = @()
@@ -41,6 +52,7 @@ try {
     $name = "${Prefix}_front"; $cache = "work\cache_cold\$name"
     if (Test-Path $cache) { throw "$cache exists" }
     Invoke-Setup $name $cache
+    Save-Others $name
     "$(Get-Date -Format HH:mm:ss) $name"
     & .\tools\run_script.ps1 -Script tests\input\front_tour.txt -Name $name -Program front -Cache $cache -Timeout 330 `
         -AfterLaunch tests\input\tour_m00.txt -GameArgs @('--graw2_test_all_missions=true', '--log_frame_stats=true') *> "work\runs\$name.out"
@@ -51,6 +63,7 @@ try {
     $name = '{0}_m{1:D2}' -f $Prefix, $m; $cache = "work\cache_cold\$name"
     if (Test-Path $cache) { throw "$cache exists" }
     Invoke-Setup $name $cache
+    Save-Others $name
     "$(Get-Date -Format HH:mm:ss) $name"
     & .\tools\run_script.ps1 -Script ('tests\input\tour_m{0:D2}.txt' -f $m) -Name $name -Program campaign -Cache $cache `
         -Timeout 330 -GameArgs @('--graw2_test_all_missions=true', '--log_frame_stats=true') *> "work\runs\$name.out"
@@ -58,7 +71,7 @@ try {
   }
   Wait-NoGame
 } finally {
-  Remove-Item $lock -ErrorAction SilentlyContinue
+  if ((Test-Path $lock) -and (Get-Content $lock -Raw) -like 'GRAW 2*') { Remove-Item $lock }
   Remove-Item Env:\__GL_SHADER_DISK_CACHE -ErrorAction SilentlyContinue
 }
 python tools\proof_summary.py @($runs | ForEach-Object { "work\runs\$_.log" })

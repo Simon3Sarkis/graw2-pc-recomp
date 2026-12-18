@@ -41,3 +41,10 @@ for name, r in rows:
     print(f"{name:34} {c['held']:5} {c['gpu-thread']:5} {c['translate']:5} {c['background']:4}  {created:18} "
           f"{worst:8.1f} {over:6}")
 print(f"{'total':34} {tot['held']:5} {tot['gpu-thread']:5} {tot['translate']:5} {tot['background']:4}")
+# Other games running at each run's start (proof_cold.ps1 writes <run>.others.txt).
+for name, _ in rows:
+    base = re.sub(r'(_graw2_campaign)?\.log$', '', name)
+    f = os.path.join('work', 'runs', base + '.others.txt')
+    if os.path.exists(f) and not name.endswith('_graw2_campaign.log'):
+        others = '; '.join(l.split(' ')[0] for l in open(f, encoding='utf-8-sig').read().split('\n') if l.strip())
+        print(f'{base:34} other games: {others}')
