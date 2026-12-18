@@ -136,6 +136,19 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       `graw2_test_all_missions` (testing only) hooks the AI DLL's "QM unlocked" test `sub_880950B8`.
       `tools/make_tours.py` + `tools/run_tours.ps1`: one scripted tour per mission (intro, loadout, look around,
       walk, aim, fire, switch, reload, d-pad, map, pause) into one store.
+    - **Cold proof (2026-12-18, `tools/proof_cold.ps1`, perf lock held):** every tour from an empty store, NVIDIA
+      driver cache off (`__GL_SHADER_DISK_CACHE=0`), recipe from the 13 recorded tours (1080 shaders, 2175
+      pipelines). At start: "Created 2143 graphics pipelines from Vulkan storage in 450-900 ms" (front end 2132
+      in 474 ms). Over front end + 13 mission tours (~38 min of play): **15 pipelines built during play** (was 988
+      with the store the tours started from) and **147 held frames** (was 394). Per mission 8-17 held frames:
+      3 in the first second of the menu (pipelines of the 2 shaders the game makes at run time), the rest at
+      mission load and in play (1-15 pipeline combinations per mission the recording runs never met, and 9 new
+      shaders in missions 6 and 12).
+      Next round: recipe now takes every store incl. the cold runs and the 2 run-time shaders (rebuilt from the
+      player's files with up to half their words rewritten): **1091 of 1091 shaders, 2232 of 2232 pipelines**.
+      SDK: every background build is now logged with its pipeline/VS/PS hashes. Proof round 2 pending.
+    - Tour scripts wait for their first menu (`waitpixel`): a cold start builds pipelines for 0.5-5 s before the
+      first frame and script time counts from process start (round 1's first attempt pressed buttons too early).
 18. **Menus (owner's priority 3), research only.** Both programs use MAGMA pages. Campaign pause menu: builder
     `sub_88277188`, pick handler `sub_88289A48`, Yes/No popup `sub_8827EE08` / `sub_8827AB28` (AI DLL); rows are
     fixed widgets in `Menus_SP_InGame` inside Yeti.big, found by key. Front-end pages are packed `.mgb` files in

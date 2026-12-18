@@ -39,7 +39,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TITLE = '555307F0'
 PIPELINE_RECORD = 68  # PipelineStoredDescription: description hash (8) + PipelineDescription (60)
 MAX_PATCHED_FRACTION = 0.25  # more rewritten words than this: not the same shader
-RAW_MAX_PATCHED_FRACTION = 1 / 3  # runtime-made shaders found as raw microcode in an image
+RAW_MAX_PATCHED_FRACTION = 0.5  # runtime-made shaders: most words must still come from the player's files
 # Program images: (program id used in the .inc, dump file prefix, guest base). 0 front end, 1 YETI exe, 2 AI DLL.
 IMAGES = [(0, 'default_', 0x82000000), (1, 'Yeti_Final_Xenon_', 0x82000000), (2, 'AI_X360_F_', 0x88000000)]
 LOOSE_FILES = ['newYetiShadersX360.sdf']

@@ -1,10 +1,12 @@
-# Front-end tour for the shader proof: logos, title, main menu (both rows), then Campaign: the front end
+# Front-end tour for the shader proof (anchored on the title's Press START and the main menu's Campaign row): logos, title, main menu (both rows), then Campaign: the front end
 # relaunches into the campaign program (give it -AfterLaunch tests\input\tour_m00.txt or similar).
 0      set log_frame_stats true
 +0     log front tour start
-+19500 snap f00_title
++0     waitpixel 300 590 199 68 12 30 90000
++1000  snap f00_title
 +300   press START 150
-+5000  snap f01_main
++0     waitpixel 200 173 252 251 251 30 30000
++1000  snap f01_main
 +500   press DOWN 150
 +1500  snap f02_multiplayer
 +500   press UP 150

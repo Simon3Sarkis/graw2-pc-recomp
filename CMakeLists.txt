@@ -34,6 +34,7 @@ set(GRAW2_SOURCES
     src/main.cpp
     src/graw2_shader_prep.cpp
     src/graw2_launcher.cpp
+    src/graw2_hooks.cpp
 )
 
 if(WIN32)

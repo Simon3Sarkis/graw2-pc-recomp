@@ -16,7 +16,10 @@ NAMES = ['Battle Simulator'] + [f'mission {i}' for i in range(1, 13)]
 def tour(n):
     s = [f'# Tour of Quick mission {n} ({NAMES[n]}), made by tools/make_tours.py. Needs --graw2_test_all_missions=true.',
          '0      log tour start',
-         '+6000  press DOWN 150',
+         # Wait for the Single player menu (its highlighted first row): a cold start spends seconds
+         # building pipelines before the first frame, and script time counts from process start.
+         '+0     waitpixel 300 196 184 92 65 45 90000',
+         '+1500  press DOWN 150',
          '+800   press A 150',
          '+3000  log mission list']
     s += ['+500   press DOWN 150'] * n

@@ -107,8 +107,17 @@ they share one shader store.
    shader locations + rewritten words + recorded pipeline states (Forza 3's `make_shader_prep.py` method), built at
    setup from the player's own files; recorded states from scripted tours of every menu, mission, cutscene and movie
    at every resolution option. Proof: cold driver cache, fresh install, pipeline builds during play = 0, hitches = 0.
+   Status 2026-12-18: recipe from 13 mission tours + menus (1080 of 1082 shaders, 2175 of 2187 pipelines; the
+   2 left are made by the game while running). Cold proof: `tools/proof_cold.ps1` (empty store, NVIDIA driver
+   cache off, perf lock), numbers in NOTES boot log 17. Tours are anchored with `waitpixel` (a cold start
+   builds pipelines for seconds before the first frame).
 2. **Setup window**: ISO -> check -> extract -> shaders with progress -> icon from the player's files -> Launch.
+   Status: written (`src/graw2_launcher.*`, SDK launcher), builds in both programs; end-to-end test pending.
 3. **PC SETTINGS + EXIT GAME** in the Red Storm main menu and pause menu, and the YETI pause menu.
+   Status: research. Both programs use the same MAGMA UI library; rows are fixed widgets in the page data
+   (`_shared/GRAW-ENGINE.md`, "Menu systems"). Plan: patch the page as the game reads it (stream-level hook:
+   clone a row record, relink prev/next, raise the header's class counts), set the row text through the
+   text-by-ID hook, handle the pick in the menu's pick handler, reuse the game's Yes/No popup for EXIT GAME.
 4. **Settings**: display (window mode, output resolution, refresh rate, 16:9), internal resolution (console native,
    1080p, 1440p, 4K, artifact-free), frame rate (console default, caps 30/60/120/144/display/unlimited at true
    game speed).

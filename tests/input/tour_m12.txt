@@ -1,6 +1,7 @@
 # Tour of Quick mission 12 (mission 12), made by tools/make_tours.py. Needs --graw2_test_all_missions=true.
 0      log tour start
-+6000  press DOWN 150
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
 +800   press A 150
 +3000  log mission list
 +500   press DOWN 150
