@@ -146,7 +146,11 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       shaders in missions 6 and 12).
       Next round: recipe now takes every store incl. the cold runs and the 2 run-time shaders (rebuilt from the
       player's files with up to half their words rewritten): **1091 of 1091 shaders, 2232 of 2232 pipelines**.
-      SDK: every background build is now logged with its pipeline/VS/PS hashes. Proof round 2 pending.
+      SDK: every background build is now logged with its pipeline/VS/PS hashes.
+      Round 2 (pc3, 02:18) was stopped after the front end and mission 0 and is not counted: its leftover
+      builds were recipe pipelines whose shaders live in the other program's image (each program rebuilds only
+      its own), which the setup's shader step covers; and Top Spin 3 and Forza 3 ran during it (from 02:15 and
+      02:25). Round 3 runs `proof_cold.ps1 -Setup`, from the perf-lock queue (`_shared\locks\queue.txt`).
     - Tour scripts wait for their first menu (`waitpixel`): a cold start builds pipelines for 0.5-5 s before the
       first frame and script time counts from process start (round 1's first attempt pressed buttons too early).
 18. **Menus (owner's priority 3), research only.** Both programs use MAGMA pages. Campaign pause menu: builder
