@@ -178,6 +178,14 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       (only pairs already seen with 2+ sets) covered 5-6; cull variants +4147 for 2. So the recipe now
       carries the stencil variants as a second list (`graw2_prep_stencil_variants`, on; off = recorded
       pipelines only): 1130 shaders, 2495 recorded + 2871 variants. Round 5 (pc6) measures them.
+    - **Cold proof round 5 (pc6, 05:10-05:50, stencil variants on):** **4 held frames, 6 builds during play**
+      over the front end (through to the campaign start) + 13 missions; 12 of 15 runs at 0 held (m08 1, m10 1,
+      m12 2). Of the 6 builds, 3 use shaders not yet recorded and 3 are new pairings. Start: all 5366
+      pipelines created in 53-84 ms (front end 683 ms); setup shader step 6.1 s (was 5-6 s without variants).
+      Front-end title check matched at 19 s. Other games: Knights Contract in 14 runs, Top Spin 3 in 13,
+      GRAW 1 in 6. Recipe after round 5: 1132 shaders, 2501 recorded + 2879 variants (`make_shader_prep.py`
+      keeps store records that match the current variant list as variants, so the switch still means
+      "recorded only").
     - Tour scripts wait for their first menu (`waitpixel`): a cold start builds pipelines for 0.5-5 s before the
       first frame and script time counts from process start (round 1's first attempt pressed buttons too early).
 18. **Menus (owner's priority 3), research only.** Both programs use MAGMA pages. Campaign pause menu: builder

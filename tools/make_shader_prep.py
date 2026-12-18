@@ -55,6 +55,18 @@ def main():
     if not stores:
         sys.exit(__doc__)
 
+    # Stores made with the stencil variants on hold them too: those stay variants (the switch must still mean
+    # "recorded pipelines only"), so read the current variant list before anything is overwritten.
+    known_variants = set()
+    old = os.path.join(ROOT, 'src', 'graw2_shader_prep.inc')
+    if os.path.exists(old):
+        import re
+        m = re.search(r'kPrepPipelinesFboVariants\[\] = \{(.*?)\};', open(old).read(), re.S)
+        if m:
+            data = bytes(int(x, 16) for x in re.findall(r'0x([0-9A-F]{2})', m.group(1)))
+            known_variants = {data[i:i + PIPELINE_RECORD] for i in range(0, len(data) - PIPELINE_RECORD + 1,
+                                                                         PIPELINE_RECORD)}
+
     shaders, xsh_header = {}, None
     pipelines, xpso_headers = {'fbo': {}, 'fsi': {}}, {}
     for src in stores:
@@ -86,6 +98,8 @@ def main():
                 continue
             for i in range(12, len(d) - PIPELINE_RECORD + 1, PIPELINE_RECORD):
                 record = d[i:i + PIPELINE_RECORD]
+                if kind == 'fbo' and record in known_variants:
+                    continue
                 pipelines[kind][record[:8]] = record
     if xsh_header is None:
         sys.exit('no shader store found')
