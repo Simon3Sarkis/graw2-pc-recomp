@@ -24,6 +24,12 @@ draw_resolution_scale_y = 1
 # rs2n_m00, NOTES 20). No effect at 1x.
 draw_resolution_scaled_half_pixel_offset = false
 
+# Pixel position (VPOS) at higher internal resolutions: the host pixel's centre in guest units. The SDK's stock
+# host/scale is up to one host row lower, so the game's screen-space lighting pass (fetch at VPOS + 0.5) read the next
+# tile's first row at the last host row of each tile: a dark line across the screen at 2x rows 511/1023 and 4K rows
+# 767/1535 (rs3nf_m00 row 1535 at 0.78 of its neighbours; rs3pc_m00 1.00). No effect at 1x. NOTES 26.
+draw_resolution_scaled_pixel_position_center = true
+
 # The game's 1080p video mode draws 1280x720 too (run r1080_m00: frontbuffer 1280x720, snaps 1280x720; the console's
 # scaler did the rest), so the setup window doesn't offer 1920x1080; sharper pictures come from the render scale.
 game_has_1080p_mode = false

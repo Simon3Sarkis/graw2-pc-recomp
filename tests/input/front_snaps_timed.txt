@@ -1,0 +1,6 @@
+# Front end with timed snaps only (no pixel waits): title, main menu. For render-scale checks of the front end.
+0      log front timed start
++40000 snap 00_title
++1000  press START 150
++6000  snap 01_menu
++3000  quit

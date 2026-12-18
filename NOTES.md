@@ -249,10 +249,9 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       Row means at event 15190: the scene colour 7452 has the dark tile-end rows too (767: 107 vs 117; 1535: 102
       vs 135), and in **depth, colour and 7630 the first host row of tiles 2 and 3 is a copy of the one after it**
       (768 = 769, 1536 = 1537; depth rises smoothly otherwise: 764-767 +0.00005 a row, 767 -> 768 +0.00011,
-      768 -> 769 0). So tiles 2 and 3 are placed one host row off at scaled resolution (their window offset of
-      -256 / -512 guest rows with the half-guest-pixel offset), and the last row of the tile above is left with
-      what the next tile's resolve or clear puts there. Next: the SDK's scaled window offset / resolve rectangle
-      for a tile whose y offset isn't 0 (render_target_cache resolve, draw_util GetHostViewportInfo).
+      768 -> 769 0). ~~So tiles 2 and 3 are placed one host row off~~ - wrong: the copied first row is the
+      resolve's half-pixel fill (on in that capture); with it off (rdres4) depth is smooth and the line stays.
+      **Fixed, NOTES 26** (the pixel position given to shaders at scaled resolution).
     - **Vulkan device lost also with no other game running**: rs3nohpo_m00 (3x) at 58 s, nvlddmkm event 153 at
       the same second (14:52:53). Every event 153 since 04:07 is a GRAW 2 run (1 at 1x, 5 at 2-4x); rs3n (full
       tour), rs3nf, rs3fsi, rs2n ran through. So load makes it likelier but isn't the cause. Earlier: rs2b_m00
@@ -389,6 +388,32 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     files) and a shortcut `Ghost Recon Advanced Warfighter 2.lnk` next to the exe (test files removed after).
     The footer's "In the game: PC SETTINGS in the main menu and the pause menu." is now true (NOTES 22).
 
+26. **4K tile-edge line fixed: pixel position at scaled resolution (2026-12-18 evening, owner's item 4).** The dark
+    host row at the end of tiles 1 and 2 (2x rows 511/1023, 3x 767/1535, 4x 1023/2047) came from the pixel
+    position the SDK gives pixel shaders (Xenos ps_param_gen, D3D VPOS): `floor(FragCoord) / scale`, the guest
+    position of the host pixel's top-left corner. The console gives whole pixels, and the game's screen-space
+    lighting pass fetches its screen textures at VPOS + 0.5; at 3x the last host row of a tile (1535 -> 511.67 +
+    0.5 = guest 512.17 = host 1536.5) then reads the next tile's first row, which this frame hasn't drawn yet
+    (half a row at 2x). Inside a tile it's a harmless one-row shift. SDK `cd38a5e8`: with
+    `draw_resolution_scaled_pixel_position_center = true` (config/graw2.runtime.toml), VPOS = max((floor(FragCoord)
+    + 0.5) / scale - 0.5, 0), the guest position whose centre is the host pixel's centre; 1x unchanged; both the
+    normal and the offline-pipelines translation.
+    - How it was found (RenderDoc rdres3/rdres4, `tools/rd/rowdiff.py`, `screenrows.py`, `actions.py`): ruled out
+      the resolve fill (`resolve_resolution_scale_fill_half_pixel_offset = false`: same line, rs3fill0_m00; depth
+      then smooth across the tile end, rdres4), the scaled texture-fetch offsets
+      (`draw_resolution_scaled_texture_offsets = false`: same line, rs3to0_m00) and the tile placement. The mask
+      texture 7630 is fed back frame to frame (passes at events 15064 and 15190 build it from the scene colour;
+      the tiled scene draws read it), so the line grew over the first seconds (snap 01 0.95 -> 0.78) and the
+      source had to be in the tiled draws. Row 1535 was darkened unevenly (5% of pixels 0.6, 5% unchanged, blue
+      more than red), as from a lighting term reading the wrong data.
+    - Results, mission 0 (`tests/input/res_m00.txt`, row at the tile end / mean of the rows 4 above and 3 below,
+      `tools/seam_rows.py`): 3x before 0.95 / 0.78 (rs3nf_m00), after 0.99-1.00 / 0.99-1.00 (rs3pc_m00); 2x after
+      0.99 / 0.98-1.00 (rs2pc_m00); 4x (5120x2880) after 0.99-1.00 / 0.99-1.00 (rs4pc_m00). Same-spot pictures
+      against 1x (`tools/res_compare.py`, work/compare/pc2x, pc3x, pc4x): same scene, shadows, HUD and edges; the
+      differences are the player's pose (play differs between runs); 3x mean difference to 1x down from 8-18 to
+      6-11. Front end at 3x with it on: title and main menu right (fr3t_true, `tests/input/front_snaps_timed.txt`).
+    - The 00_list snap (mission list, 2D) is the only one with uneven rows there: menu text lines, same before.
+
 ## Test loop
 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Timeout s] [-Program front|campaign] [-GameArgs @(...)]`
@@ -408,6 +433,8 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
 - Timing: the title screen accepts START from ~19 s.
 
 ## Tried and wrong
+- 2026-12-18: "tiles 2 and 3 are placed one host row off at 4K" (from a RenderDoc capture where the first row of
+  tiles 2/3 equalled the next): that was the resolve's half-pixel fill. The line was the pixel position (NOTES 26).
 - 2026-12-17: "the simulator fly-in renders black" (one snap of a black screen behind the radio inset): that
   moment is black on the console too ("boot sequence" text). Snap every 2 s before calling a scene missing.
 - 2026-12-17: "the slow load is the game's heap": the heap was busy because of the audio loop bug above.

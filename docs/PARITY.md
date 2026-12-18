@@ -33,6 +33,7 @@ References (YouTube, frames grabbed by seeking in the browser pane; NOTES boot l
 | Campaign pause > PC settings | the WARNING Yes/No with "close and open the PC settings"; Yes opens the setup window | - | **PC addition** (same switch) |
 | Front-end main menu | + PC Settings, + Exit Game rows (4 rows, own descriptions) | 2 rows | **PC addition** (same switch) |
 | Front-end Exit Game / PC Settings popups | the page's own popup (ACCEPT / CANCEL) with our title and message | - | **PC addition** (same switch) |
+| Internal resolution 2x / 3x / 4x (1440p, 4K, 5120x2880) | same picture as 1x at the same spots; tile-end line fixed (NOTES 20, 26) | 1280x720 | **PC option**, default 1x (`draw_resolution_scaled_half_pixel_offset = false`, `draw_resolution_scaled_pixel_position_center = true`) |
 
 Still open:
 - Front-end main menu and campaign menus against footage (none found yet with these screens).

@@ -128,8 +128,9 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
    1080p, 1440p, 4K, artifact-free), frame rate (console default, caps 30/60/120/144/display/unlimited at true
    game speed).
    Status 2026-12-18: frame rate done: the campaign keeps its speed at any rate (time-based, NOTES 24), the
-   setup window's Frame rate row is on, 60 stays the default. Internal resolution: 1x-4x run; dark rows at the
-   2x-4x tile edges (shadow mask, NOTES 20) still open. The game's 1080p mode draws 720p: hidden.
+   setup window's Frame rate row is on, 60 stays the default. Internal resolution: 1x-4x run; the dark line at
+   the 2x-4x tile edges is fixed (pixel position at scaled resolution, SDK cd38a5e8, NOTES 26): 1440p, 4K and
+   5120x2880 match 1x at the same spots. The game's 1080p mode draws 720p: hidden.
 5. Owner play checks when eyes are needed.
 
 ## 5. Stage C: Steam Deck
