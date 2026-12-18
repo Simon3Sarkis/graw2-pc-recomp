@@ -242,6 +242,17 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       resolved from the EDRAM target 7619) whose rows 767/1535 are already dark (117.5 vs 121.6, 102.8 vs 124):
       the game's screen-space shadow/light mask. The pass that writes the mask was outside the captured frame;
       its input (probably the per-tile depth) is the next thing to look at. Not fixed yet.
+    - **Later the same day (rdres3, `tools/rd/usage.py`, `tools/rd/rowmeans.py`):** 7630 is not a shadow mask
+      made elsewhere but a feedback texture: the end-of-frame pass at event 15190 reads last frame's 7630, the
+      scene depth 7273 (R32F 3840x2160) and a 768x600 texture, draws into 7619 (3840x6144, the render target the
+      EDRAM tiles live in), and the resolve (dispatch 15198) becomes next frame's 7630 (buffer copy, event 3678).
+      Row means at event 15190: the scene colour 7452 has the dark tile-end rows too (767: 107 vs 117; 1535: 102
+      vs 135), and in **depth, colour and 7630 the first host row of tiles 2 and 3 is a copy of the one after it**
+      (768 = 769, 1536 = 1537; depth rises smoothly otherwise: 764-767 +0.00005 a row, 767 -> 768 +0.00011,
+      768 -> 769 0). So tiles 2 and 3 are placed one host row off at scaled resolution (their window offset of
+      -256 / -512 guest rows with the half-guest-pixel offset), and the last row of the tile above is left with
+      what the next tile's resolve or clear puts there. Next: the SDK's scaled window offset / resolve rectangle
+      for a tile whose y offset isn't 0 (render_target_cache resolve, draw_util GetHostViewportInfo).
     - **Vulkan device lost also with no other game running**: rs3nohpo_m00 (3x) at 58 s, nvlddmkm event 153 at
       the same second (14:52:53). Every event 153 since 04:07 is a GRAW 2 run (1 at 1x, 5 at 2-4x); rs3n (full
       tour), rs3nf, rs3fsi, rs2n ran through. So load makes it likelier but isn't the cause. Earlier: rs2b_m00
