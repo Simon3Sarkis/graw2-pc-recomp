@@ -163,18 +163,21 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
       camera object's state on the heap (`*(r3 + 4)` of the AI DLL's camera update `sub_88222070`): FOV at +0,
       view matrix +4, the pitch angle at +0xD0 (written by `sub_8821F350` from the aimed object's matrix), that
       matrix copied to +0x1F0 from (aimed object) + 0x380 each update (NOTES 33 / 37; 0x828BADE0 is the sound
-      listener's copy). Next: the writer of the aimed object's matrix (armwatch.py `source`, run pitchwatch5), then a
-      hook there adding `TakeMouseLook` deltas, `graw2_test_mouse_look` for scripts (tests/input/camp_mouse_look.txt).
-   4. Mouse in the menus: the YETI pause menu and its pages (NOTES 36), the Missions list and Team mates / Weapons
-      pages (NOTES 37, the play tick) done. Open: the Red Storm front end (needs a menu signal: multiplayer play runs
-      in the same program; the MAGMA key dispatch is being found), keyboard prompts in the game's style.
+      listener's copy). That matrix is a YETI scene node's, copied node to node (`sub_824900B0`, pitchwatch6), so the
+      stick's state is further up. Next, either the copy chain up to a writer that isn't a copy, or (simpler) the
+      game's turn rate per stick deflection measured and the mouse given as the deflection that turns by its delta
+      (NOTES 37); `graw2_test_mouse_look` for scripts (tests/input/camp_mouse_look.txt).
+   4. Mouse in the menus: done in the campaign (pause menu and pages, Missions list, Team mates / Weapons; NOTES 36 /
+      37) and the front end (fmouse1; always menu mode there: no multiplayer match is reached in the port, the MAGMA
+      dispatch `sub_823EF478` is where a match signal would come from). Open: keyboard prompts in the game's style.
    5. Render scale: owner's choice (2026-12-19), a restart: the Apply question says the game restarts, ACCEPT / Yes
-      restarts it with the setting (NOTES 37; front end proven, restart2; campaign run camprestart1 queued).
+      restarts it with the setting. Done, both programs (NOTES 37: restart2 / restart3, camprestart2).
    6. **Ultra-wide (night list item 8, day list).** Done: a window of another shape keeps the 16:9 picture with bars
-      (`video_mode_follows_window = false`). Doing: campaign Hor+ (`graw2_wide_aspect`, test switch: the camera's FOV
-      at +0 widened after `sub_88222070`, SDK `draw_resolution_scale_x_factor` / `present_display_aspect` from Top
-      Spin 3's wide pieces, run wide1_m00). Then the 2D layer (`ui_squeeze_vs`, HUD to the edges with `ui_wide_hud`),
-      menus in the middle, the front end and multiplayer, an `aspect_ratio` row.
+      (`video_mode_follows_window = false`). Test switch `graw2_wide_aspect` (off): SDK `draw_resolution_scale_x_factor`
+      / `present_display_aspect` (Top Spin 3's pieces), the HUD and text at their own shape with the corners to the
+      sides (`graw2_wide_hud`, wide3_m00). Open: the world's Hor+. The projection is Vert- (y = cot(fov / 4), x from
+      a fixed 16:9, NOTES 37) and has no heap copy, so its builder is found from the GPU-side constants' writer.
+      Then menus in the middle, the front end and multiplayer, an `aspect_ratio` row.
 8. **Performance overlay in GRAW 2's style (owner, 2026-12-19; RECOMP_BRIEF "Owner's additions (2026-12-19)").**
    Done (NOTES 35): SDK perf-overlay on `graw2`, `src/graw2_perf_overlay.cpp` (font media\Ike.ttf, theme, HUD areas),
    the Display page's Overlay row. Open: the front end's multiplayer HUD areas, a cutscene signal. Asked for: a HUD map (ammo, map, Cross-Com, squad, prompts, subtitles as rectangles in fractions of the output, per

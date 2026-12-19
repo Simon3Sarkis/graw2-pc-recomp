@@ -790,6 +790,17 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       (00700766, their stencil masks). Set for wide pictures (`graw2_wide_hud`, on with `graw2_wide_aspect`):
       `ui_squeeze_vs` = both, mode t, `ui_squeeze_x` = (16/9) / aspect, `ui_wide_hud`, not depth-off only (run
       wide3_m00).
+    - **wide3_m00 (HUD squeeze on, 2520 x 1080, aspect 2.3333):** "2D layer drawn at 0.762 of its width, HUD to the
+      sides true"; the objective text keeps its own shape and the HUD's boxes move out towards the sides
+      (present_196836). The world is still the stretched 16:9 view, so the markers drawn with the HUD's shader
+      (the objective's yellow square) are squeezed while the world is not: they line up only once the world is Hor+.
+      **projwatch2:** the pair x 1.33044 / y 2.36522 is in no heap block at all (only GPU-side), so the game writes
+      the projection straight into the constant path (no heap copy to watch). It matches D3DX's
+      PerspectiveFovLH(fovy = camera + 0 / 2, aspect 16/9, near 0.1, far ~2000). The two exe functions that make a
+      projection with vector stores, `sub_82722630` / `sub_827224F0`, build angle-based ones (pi / a count:
+      lights' or shadows'), not the view's. **Next for Hor+:** a write watch on the GPU-side constant copy
+      (physical 0xBF0... addresses, armwatch with the image ranges included) names the code that writes c4-c7
+      each frame; one step up from it is the aspect. Until then `graw2_wide_aspect` stays a test switch (off).
     - The static yaw / pitch at 0x828BADE0 (NOTES 33) is the **sound listener**, not the renderer: the vtable at
       0x820A9740 whose method 0 (`sub_827231D0`) copies it holds "Invalid reverb effect Id" and "Dynamic Pitch is too
       high or too low". The camera object of NOTES 33 (AI DLL) stands.
