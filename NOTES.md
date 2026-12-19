@@ -714,6 +714,16 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       title on; wheel down x4 moved the Missions list to "This place is an infierno" (snap n00), LMB picked it, LMB on
       the loadout pages (Weapons n08), RMB went back to Team mates (n09), LMB x3 to play: "play" at 14:33:53, START:
       "menu". Also "play" for 21 s during the mission's intro (its camera moves; LMB is fire there, as a pad's RT).
+    - **Front end restart (run restart3, RTX 4090):** Apply's question > Yes: "restarting for the settings that need
+      it", "restart: started graw2.exe (pid 28788)", the new one "internal resolution 2x", main menu snap in the run's
+      own folder, the run's own log. **Campaign (camprestart1):** the question reads the same in the pause menu's
+      Graphics page (r12), but the test pressed A on the popup's first row, No (the game's default), so it answered no;
+      camp_pc_restart.txt now presses UP first (camprestart2).
+    - **Front end menu dispatch** (for a front-end menu signal): the main menu's key handler `sub_82239818` is called
+      from 823EF584 in `sub_823EF478(manager, event)`, which walks the screen list at manager + 0x24 from the top and
+      calls each active screen's method + 0x20 (screen, manager, event) until one takes it: MAGMA's input path. In a
+      multiplayer match the HUD would be one of these screens; no match is reached in the port yet, so the front end's
+      menu mouse is always in menu mode (campaign/src/graw2_menu_mouse.cpp built with GRAW2_FRONT_END, proof fmouse1).
     - **Ultra-wide, campaign Hor+ (first try, run wide1_m00).** SDK `graw2`: Top Spin 3's wide pieces (a0ec58c8,
       63c23da0, bd6906c5, 7f4a3c28, 646d939c, a8c33837: `draw_resolution_scale_x_factor`, `present_display_aspect`,
       `ui_squeeze_vs` / `ui_wide_hud` / `ui_wide_fill`, picture draws) and perf-overlay 40129b55. Test switch

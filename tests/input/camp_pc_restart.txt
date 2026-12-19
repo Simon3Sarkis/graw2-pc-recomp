@@ -41,6 +41,8 @@
 +800   snap r11_scale_pending
 +300   press X 150
 +1500  snap r12_apply_question
++300   press UP 150
++600   snap r13_yes
 +300   press A 150
 +20000 log not closed
 +1000  quit
