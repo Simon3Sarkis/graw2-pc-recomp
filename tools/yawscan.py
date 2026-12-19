@@ -4,10 +4,10 @@ yawscan.py LOG [--out DIR] [--watch GUESTADDR ...]  (--watch: 0x400 bytes around
 Waits for LOG (the run's log, as tools/run_script.ps1 names it, or a folder: its newest graw2_campaign_*.log),
 reads the guest memory base from its "Guest memory arena mapped" line and the pid from the process that writes it,
 then reads the committed guest memory (virtual 4 GB view) each time the log shows "memsnap X" (tests/input/
-yaw_scan.txt), keeping only the floats still in the running:
-  turn:  A->B changes by d, B->C still, C->D changes, D->E comes back (E ~ B), E->G any; "angle" when C->D ~ d too
-  pitch: A..E still, E->F changes by p, F->G back (G ~ E)
-Prints the candidates with their seven values (and writes them to DIR/candidates.txt with --out).
+yaw_scan.txt, A..J). Every float that moved in the first two steps (look up, turn right) is followed through all
+snaps; at the end each one's nine steps are fitted to the moves the script made (YAW, PITCH below: unit steps) and
+the best fits are printed (relative error, size of one unit step, values A..J). With --out DIR: DIR/track.npz
+(addresses, values) and DIR/candidates.txt.
 Opens the process with PROCESS_VM_READ | PROCESS_QUERY_INFORMATION only; never writes."""
 import ctypes, ctypes.wintypes as wt, glob, os, re, sys, time
 import numpy as np
@@ -20,6 +20,7 @@ while '--watch' in a:
 if '--out' in a:
     i = a.index('--out'); out = a[i + 1]; del a[i:i + 2]
 target = a[0]
+if out: os.makedirs(out, exist_ok=True)
 t0 = time.time()
 
 def find_log():
@@ -64,71 +65,50 @@ def read_snap(h):
             lo = max(addr, base); hi = min(addr + size, base + 0x100000000)
             buf = (ctypes.c_char * (hi - lo))(); got = ctypes.c_size_t()
             if k.ReadProcessMemory(h, lo, buf, hi - lo, ctypes.byref(got)) and got.value == hi - lo:
-                regions[lo - base] = np.frombuffer(bytes(buf), dtype='>f4').astype(np.float32)
+                arr = np.frombuffer(bytes(buf), dtype='>f4').astype(np.float32)
+                # 64 KiB chunks keyed by guest address: stable from snap to snap even when regions merge or split
+                for off in range(0, len(arr), 0x4000):
+                    regions[lo - base + 4 * off] = arr[off:off + 0x4000]
         addr += size
     return regions
 
-class Cand:
-    """Candidates per region: idx (float index) and the values so far (one row per snap)."""
-    def __init__(self): self.r = {}   # region -> (idx, [vals...])
-    def count(self): return sum(len(i) for i, _ in self.r.values())
-    def add_snap(self, snap):
-        for ga in list(self.r):
-            idx, vals = self.r[ga]; arr = snap.get(ga)
-            if arr is None or len(arr) <= (idx.max() if len(idx) else 0): del self.r[ga]; continue
-            vals.append(arr[idx].astype(np.float64))
-    def keep(self, fn):
-        for ga in list(self.r):
-            idx, vals = self.r[ga]
-            v = np.array(vals)
-            with np.errstate(invalid='ignore', over='ignore'):
-                m = np.all(np.isfinite(v), axis=0) & fn(v)
-            if not m.any(): del self.r[ga]; continue
-            self.r[ga] = (idx[m], [x[m] for x in vals])
-    def rows(self):
-        for ga, (idx, vals) in self.r.items():
-            v = np.array(vals)
-            for k_, i in enumerate(idx):
-                yield ga + 4 * int(i), list(v[:, k_])
+YAW = np.array([0, 1, 0, 2, -1, 0, -2, 0, 0], float)     # expected steps A->B ... I->J (tests/input/yaw_scan.txt)
+PITCH = np.array([1, 0, 0, 0, 0, -1, 0, 1, 0], float)
+track = {}       # region -> (float indices, [values per snap])
 
-turnc = Cand(); pitchc = Cand()
-still_mask = {}
+def moved(a, b):
+    with np.errstate(invalid='ignore', over='ignore'):
+        d = np.abs(b - a)
+        return np.nonzero(np.isfinite(d) & (d > 0.005) & (d < 10.0) & (np.abs(a) < 1e5))[0]
 
 def step(name, snap):
-    n = len(names) - 1   # B = 1 ... G = 6
-    if n == 1:
+    n = len(names) - 1
+    if n == 1:   # B: what moved looking up
         for ga, b in snap.items():
             a = prev.get(ga)
             if a is None or len(a) != len(b): continue
-            with np.errstate(invalid='ignore', over='ignore'):
-                d = np.abs(b - a)
-                sel = np.isfinite(d) & (d > 0.02) & (d < 7.0) & (np.abs(a) < 1e5)
-                still_mask[ga] = np.isfinite(b) & (np.abs(b - a) < 2e-3) & (np.abs(b) < 1e5)
-            idx = np.nonzero(sel)[0]
-            if len(idx): turnc.r[ga] = (idx, [a[idx].astype(np.float64), b[idx].astype(np.float64)])
+            idx = moved(a, b)
+            if len(idx): track[ga] = [idx, [a[idx], b[idx]]]
         return
-    turnc.add_snap(snap)
-    if n == 2: turnc.keep(lambda v: np.abs(v[2] - v[1]) < 1e-4)
-    if n == 3: turnc.keep(lambda v: np.abs(v[3] - v[2]) > 0.3 * np.abs(v[1] - v[0]))
-    if n == 4: turnc.keep(lambda v: np.abs(v[4] - v[1]) < 0.35 * np.abs(v[1] - v[0]))
-    if 2 <= n <= 4:
-        for ga in list(still_mask):
-            b = snap.get(ga); a = prev.get(ga)
-            if b is None or a is None or len(b) != len(still_mask[ga]): del still_mask[ga]; continue
-            with np.errstate(invalid='ignore', over='ignore'):
-                still_mask[ga] &= (np.abs(b - a) < 2e-3)
-    if n == 5:
-        for ga, m in still_mask.items():
-            b = snap.get(ga); a = prev.get(ga)
-            if b is None or a is None or len(b) != len(m): continue
-            with np.errstate(invalid='ignore', over='ignore'):
-                d = np.abs(b - a); sel = m & (d > 0.02) & (d < 3.0)
-            idx = np.nonzero(sel)[0]
-            if len(idx): pitchc.r[ga] = (idx, [a[idx].astype(np.float64), b[idx].astype(np.float64)])
-        still_mask.clear()
-    if n == 6:
-        pitchc.add_snap(snap)
-        pitchc.keep(lambda v: (v[2] - v[1]) * (v[1] - v[0]) < 0)
+    if n == 2:   # C: and what moved turning right (it stood still A->B, so its A is its B)
+        for ga in list(track):
+            c = snap.get(ga)
+            if c is None or len(c) != len(prev.get(ga, ())): del track[ga]
+        for ga, c in snap.items():
+            b = prev.get(ga)
+            if b is None or len(b) != len(c): continue
+            idx1, vals = track.get(ga, [np.zeros(0, np.int64), [np.zeros(0, np.float32)] * 2])
+            new = np.setdiff1d(moved(b, c), idx1)
+            if len(idx1) == 0 and len(new) == 0: continue
+            allidx = np.concatenate([idx1, new])
+            track[ga] = [allidx, [np.concatenate([vals[0], b[new]]), np.concatenate([vals[1], b[new]]), c[allidx]]]
+        return
+    for ga in list(track):
+        idx, vals = track[ga]; arr = snap.get(ga)
+        if arr is None or len(arr) <= idx.max(): del track[ga]; continue
+        vals.append(arr[idx])
+
+def count(): return sum(len(t[0]) for t in track.values())
 
 while True:
     with open(log, 'r', encoding='utf-8', errors='replace') as f:
@@ -158,22 +138,34 @@ while True:
             if prev is not None: step(name, snap)
             prev = snap
             mb = sum(r.nbytes for r in snap.values()) / 2**20
-            print(f'snap {name}: {len(snap)} regions, {mb:.0f} MB in {time.time() - t:.1f} s; turn {turnc.count()}, '
-                  f'pitch {pitchc.count()}, still {sum(int(x.sum()) for x in still_mask.values())}', flush=True)
-    if len(names) >= 7 or re.search(r'input_script: .*: quit', chunk):
+            print(f'snap {name}: {len(snap)} regions, {mb:.0f} MB in {time.time() - t:.1f} s; tracked {count()}', flush=True)
+    if len(names) >= 10 or re.search(r'input_script: .*: quit', chunk):
         break
     time.sleep(0.05)
 
+addrs = []; mats = []
+for ga, (idx, vals) in track.items():
+    if len(vals) != len(names): continue
+    addrs.append(ga + 4 * idx.astype(np.int64)); mats.append(np.array(vals, np.float32))
+addrs = np.concatenate(addrs); V = np.concatenate(mats, axis=1)          # snaps x floats
+if out:
+    os.makedirs(out, exist_ok=True)
+    np.savez_compressed(os.path.join(out, 'track.npz'), addrs=addrs, values=V, names=np.array(names))
+D = np.diff(V.astype(np.float64), axis=0)                                  # steps x floats
 lines = []
-for kind, c in (('turn', turnc), ('pitch', pitchc)):
-    rows = sorted(c.rows())
-    print(f'{kind} candidates: {len(rows)}')
-    for addr, v in rows:
-        tag = ''
-        if kind == 'turn' and abs((v[3] - v[2]) - (v[1] - v[0])) < 0.35 * abs(v[1] - v[0]): tag = ' angle'
-        lines.append(f'{kind} {addr:08X} ' + ' '.join(f'{x:10.4f}' for x in v) + tag)
-for row in lines[:200]:
-    print(row)
+for kind, pat in (('yaw', YAW), ('pitch', PITCH)):
+    zero = pat == 0
+    with np.errstate(invalid='ignore', divide='ignore'):
+        scale = (D * pat[:, None]).sum(0) / (pat ** 2).sum()                 # least-squares size of one unit step
+        resid = D - scale[None, :] * pat[:, None]
+        err = np.sqrt((resid ** 2).sum(0)) / (np.abs(scale) * np.sqrt((pat ** 2).sum()))
+        ok = np.isfinite(err) & np.all(np.isfinite(V), axis=0) & (np.abs(scale) > 0.005)
+    order = np.argsort(np.where(ok, err, np.inf))[:40]
+    print(f'{kind}: best fits (relative error, unit step, values A..J)')
+    for i in order:
+        if not ok[i] or err[i] > 0.5: break
+        row = f'{kind} {int(addrs[i]):08X} err {err[i]:.3f} step {scale[i]:+.4f}  ' + ' '.join(f'{x:.4f}' for x in V[:, i])
+        lines.append(row); print(row)
 if out:
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, 'candidates.txt'), 'w').write('\n'.join(lines) + '\n')

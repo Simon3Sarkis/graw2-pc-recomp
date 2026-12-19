@@ -1,0 +1,62 @@
+# Campaign mission 0: yaw_scan.txt's steps, then more looks after J for a write watch armed at I by
+# tools/armwatch.py (pitch angle found at H -> I): look down, turn right, look up.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++800   snap 00_list
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 snap 01_intro
++10000 snap 02_intro
++10000 snap 03_intro
++10000 snap 04_intro
++10000 snap 05_intro
++10000 snap 06_intro
++10000 snap 07_intro
++500   press A 150
++4000  snap 08_loadout
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  snap 09_play_a
++500   snap 10_play0
++3000  snap ys_A
++300   log memsnap A
++6000  stick R 0 0.5 500
++3000  snap ys_B
++300   log memsnap B
++6000  stick R 0.5 0 800
++3000  snap ys_C
++300   log memsnap C
++3000  snap ys_D
++300   log memsnap D
++6000  stick R 1 0 800
++3000  snap ys_E
++300   log memsnap E
++6000  stick R -0.5 0 800
++3000  snap ys_F
++300   log memsnap F
++6000  stick R 0 -0.5 500
++3000  snap ys_G
++300   log memsnap G
++6000  stick R -1 0 800
++3000  snap ys_H
++300   log memsnap H
++6000  stick R 0 1 300
++3000  snap ys_I
++300   log memsnap I
++3000  snap ys_J
++300   log memsnap J
++20000 log watch armed: look down
++300   stick R 0 -1 300
++4000  log turn right
++300   stick R 0.5 0 800
++4000  log look up
++300   stick R 0 1 300
++4000  snap pw_end
++2000  quit

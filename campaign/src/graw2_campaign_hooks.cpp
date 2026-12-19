@@ -4,6 +4,8 @@
 // unless it is a written-down fix that makes the PC match the console (with its switch and evidence).
 
 #include <chrono>
+#include <cmath>
+#include <cstdio>
 #include <cstdint>
 #include <cstring>
 #include <algorithm>
@@ -479,4 +481,26 @@ void ShaderContainerCreated(uint32_t c, uint8_t* base) {
 REX_HOOK_RAW(sub_824F0030) {
   ShaderContainerCreated(ctx.r4.u32, base);
   __imp__sub_824F0030(ctx, base);
+}
+
+// Debug (PLAN 7.3, the raw mouse camera): sub_8233D4F0(control, f1 = stick value) sets a stick control (its value
+// after the dead zone at +16). With graw2_debug_stick_watch_file set, the first control that gets |value| > 0.3
+// has its +16 written to that file as "ADDR:4:rw"; the SDK's debug_watch_guest_file (the same file) then logs every
+// read and write of it, which leads to what turns the camera. Off by default; changes nothing else.
+REXCVAR_DEFINE_STRING(graw2_debug_stick_watch_file, "", "GRAW2/Debug",
+                      "Testing: file for the first moved stick control's value address (see debug_watch_guest_file)");
+REX_HOOK_RAW(sub_8233D4F0) {
+  const uint32_t control = ctx.r3.u32;
+  const float v = float(ctx.f1.f64);
+  __imp__sub_8233D4F0(ctx, base);
+  static bool done = false;
+  std::string file = REXCVAR_GET(graw2_debug_stick_watch_file);
+  file.erase(std::remove(file.begin(), file.end(), '"'), file.end());  // a quoted command-line path
+  if (done || file.empty() || std::fabs(v) < 0.3f || std::fabs(v) > 0.95f) return;  // a half-moved stick, not a button
+  done = true;
+  if (FILE* f = std::fopen(file.c_str(), "w")) {
+    std::fprintf(f, "%08X:4:rw\n", control + 16);
+    std::fclose(f);
+  }
+  REXLOG_INFO("graw2 debug: stick control {:08X} value {} -> watch {:08X}", control, v, control + 16);
 }

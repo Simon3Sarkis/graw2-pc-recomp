@@ -1,15 +1,12 @@
-# Yaw / pitch search (PLAN 7.3): quick mission 4 in play, then right-stick turns between still moments; at each
-# "memsnap X" log line tools/yawscan.py copies the guest memory (read-only). A-B turn right, B-C still, C-D turn
-# right, D-E turn left, E-F look up/down, F-G back. Needs --graw2_test_all_missions=true.
+# Yaw / pitch search (PLAN 7.3): quick mission 0 (the training town: no enemies) in play, then right-stick moves
+# of known size between still moments; at each "memsnap X" tools/yawscan.py reads the guest memory (read-only) and a
+# picture is taken. Expected yaw steps A..J: 0 (look up), +a, 0, +2a, -a, 0 (look down), -2a, 0 (look up), 0.
+# Needs --graw2_test_all_missions=true.
 0      log tour start
 +0     waitpixel 300 196 184 92 65 45 90000
 +1500  press DOWN 150
 +800   press A 150
 +3000  log mission list
-+500   press DOWN 150
-+500   press DOWN 150
-+500   press DOWN 150
-+500   press DOWN 150
 +800   snap 00_list
 +300   press A 150
 +3000  press A 150
@@ -29,16 +26,32 @@
 +3000  press A 150
 +3000  press A 150
 +3000  snap 09_play_a
-+3000  log memsnap A
-+12000 stick R 0.5 0 800
-+3000  log memsnap B
-+12000 log memsnap C
-+12000 stick R 0.5 0 800
-+3000  log memsnap D
-+12000 stick R -0.5 0 800
-+3000  log memsnap E
-+12000 stick R 0 0.5 500
-+3000  log memsnap F
-+12000 stick R 0 -0.5 500
-+3000  log memsnap G
-+5000  quit
++500   snap 10_play0
++3000  snap ys_A
++300   log memsnap A
++6000  stick R 0 0.5 500
++3000  snap ys_B
++300   log memsnap B
++6000  stick R 0.5 0 800
++3000  snap ys_C
++300   log memsnap C
++3000  snap ys_D
++300   log memsnap D
++6000  stick R 1 0 800
++3000  snap ys_E
++300   log memsnap E
++6000  stick R -0.5 0 800
++3000  snap ys_F
++300   log memsnap F
++6000  stick R 0 -0.5 500
++3000  snap ys_G
++300   log memsnap G
++6000  stick R -1 0 800
++3000  snap ys_H
++300   log memsnap H
++6000  stick R 0 1 300
++3000  snap ys_I
++300   log memsnap I
++3000  snap ys_J
++300   log memsnap J
++6000  quit
