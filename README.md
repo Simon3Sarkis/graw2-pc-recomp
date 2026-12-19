@@ -1,18 +1,46 @@
-# Ghost Recon Advanced Warfighter 2 PC port (Xbox 360 static recompilation)
+# Tom Clancy's Ghost Recon Advanced Warfighter 2: PC port
 
-Work in progress. This is a static recompilation of the Xbox 360 game Tom Clancy's Ghost Recon Advanced Warfighter 2
-(Red Storm / Ubisoft Paris, 2007) into native Windows programs, built with a fork of the ReXGlue SDK. It is not
-finished and may never be. There are no releases and no promises.
+A static recompilation of the Xbox 360 version of Ghost Recon Advanced Warfighter 2 (Red Storm / Ubisoft
+Paris, 2007) into native Windows programs, built with a fork of the
+[ReXGlue SDK](https://github.com/Simon3Sarkis/fifa-street-3-rexglue-sdk). It is made the same way as the
+[FIFA Street 3](https://github.com/Simon3Sarkis/fifa-street-3-pc-recomp) and
+[Forza Motorsport 3](https://github.com/Simon3Sarkis/forza-motorsport-3-pc-recomp) ports.
 
-No game files are included. Bring your own disc image: `config/supported-discs.json` lists the one this is built and
-tested against.
+**Work in progress.** There are no releases or downloads yet.
 
-The game is two programs on the 360, and the port builds both:
-- the front end (Red Storm engine, `default.xex`) becomes `graw2.exe`, built from the repository root;
-- the campaign (YETI engine, `Yeti_Final_Xenon.xex` with the DLL `AI_X360_F.xex`) becomes `graw2_campaign.exe`,
-  built from `campaign/`.
+## What it aims for
 
-See [PLAN.md](PLAN.md), [NOTES.md](NOTES.md), [docs/ANALYSIS.md](docs/ANALYSIS.md) and [docs/PARITY.md](docs/PARITY.md).
+- **The Xbox 360 game, 1:1:** it plays and looks like it does on the console before anything is added.
+- **A native PC install:** a small setup window checks your disc, installs the game, prepares the shaders
+  and makes shortcuts. After that it starts like any PC game, under the game's own name and icon.
+- **No shader stutter:** every shader is prepared at install, and again after a graphics driver update.
+- **High resolutions:** the display's own resolution, up to 4K and beyond.
+- **PC settings in the game's menus:** PC SETTINGS and EXIT GAME, applied without restarting.
+- **Mouse, keyboard and controllers:** the PC version's keys (WASD, mouse aim, R to reload).
+  Xbox, PlayStation, Switch and Steam controllers, with prompts that match the device in use.
+- **60 FPS by default**, and higher frame rates at the right game speed.
+- Later: ultra-wide screens and the Steam Deck.
+
+## Where it stands
+
+- The front end and the campaign both run. They are two programs on the console: `graw2.exe` and
+  `graw2_campaign.exe`.
+- The installer works.
+- Shaders are ready ahead of time, with no builds during play.
+- 4K renders without edge lines.
+- At 120 and 144 Hz the game keeps its speed.
+- Keyboard defaults are in, following GRIN's PC layout. Aiming with the raw mouse is still open.
+
+Details are in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md), [docs/PARITY.md](docs/PARITY.md) and
+[docs/CONTROLS.md](docs/CONTROLS.md).
+
+## Bring your own game
+
+**No game files are in this repository**, and nothing generated from them. You need your own copy of the
+game. [config/supported-discs.json](config/supported-discs.json) lists the version the port is built
+from.
+
+## Building
 
 ```powershell
 git clone --recurse-submodules https://github.com/Simon3Sarkis/graw2-pc-recomp
@@ -32,5 +60,5 @@ cd campaign
 ..\devenv.bat cmake --build out/build/win-amd64-relwithdebinfo
 ```
 
-License: GPL-3.0 (see [LICENSE](LICENSE)). Ghost Recon Advanced Warfighter 2 belongs to Ubisoft; this project is not
-affiliated with Ubisoft.
+License: GPL-3.0 (see [LICENSE](LICENSE)). Ghost Recon Advanced Warfighter 2 belongs to Ubisoft. This
+project is not affiliated with Ubisoft.
