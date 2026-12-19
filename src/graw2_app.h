@@ -34,6 +34,10 @@ REXCVAR_DECLARE(bool, graw2_open_pc_settings_now);
 REXCVAR_DECLARE(bool, graw2_capture_boot_shaders);
 REXCVAR_DECLARE(std::string, graw2_front_end_centroid_patterns);
 
+namespace graw2 {
+void AttachMenuMouse(rex::ui::Window* window);  // campaign/src/graw2_menu_mouse.cpp (GRAW2_FRONT_END)
+}
+
 class Graw2App : public rex::ReXApp {
  public:
   using rex::ReXApp::ReXApp;
@@ -101,6 +105,7 @@ class Graw2App : public rex::ReXApp {
   void OnPostSetup() override {
     graw2::LogDisplayDefaults();
     if (auto* w = window()) graw2::ApplyWindowIcon(w->GetNativeWindowHandle());
+    graw2::AttachMenuMouse(window());  // the mouse in the front end's menus (campaign/src/graw2_menu_mouse.cpp)
     if (REXCVAR_GET(graw2_capture_boot_shaders)) {
       StartBootCapture();
       return;

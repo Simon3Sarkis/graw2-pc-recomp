@@ -295,6 +295,11 @@ void PatchMenuRead(MagmaStream& s, uint32_t caller, uint8_t* p, uint32_t n) {
 REXCVAR_DEFINE_BOOL(graw2_exit_armed, false, "GRAW2/PC",
                     "Set by the pause menu's Exit game while its popup is up (not a setting): the Quit "
                     "popup shows the exit message, and its Yes closes the game");
+REXCVAR_DEFINE_DOUBLE(graw2_wide_aspect, 0.0, "GRAW 2",
+                      "Test (PLAN 7.5): the campaign drawn Hor+ at this picture shape (e.g. 2.3704 for 21:9): wider "
+                      "field of view, a wider render target (draw_resolution_scale_x_factor) and the picture shown at "
+                      "that shape (present_display_aspect). 0 = the console's 16:9 picture")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 REXCVAR_DEFINE_BOOL(graw2_exit_now, false, "GRAW2/PC",
                     "Set by Exit game > Yes (not a setting): the app closes");
 REXCVAR_DEFINE_BOOL(graw2_open_pc_settings_now, false, "GRAW2/PC",

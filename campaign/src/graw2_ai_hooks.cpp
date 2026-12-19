@@ -9,6 +9,8 @@
 
 #include "../generated/ai/graw2_campaign_init.h"
 
+#include <cmath>
+#include <cstring>
 #include <string>
 
 #include <rex/cvar.h>
@@ -49,10 +51,49 @@ void NotePerfOverlayMenuInput();  // graw2_perf_overlay.cpp
 
 // The camera's update in play (the caller of the pitch writer sub_8821F350, NOTES 33): bumps graw2_play_tick for
 // the menu mouse, whose menus without sub_8827EEF8 (Missions list, Team mates / Weapons) are "no play for a while".
+//
+// Hor+ (PLAN 7.5, test switch graw2_wide_aspect in the exe): the camera object (*(r3 + 4)) keeps its field of view
+// at +0 (1.6 rad in mission 0's dump: view matrix at +4, near 0.1 / far 2100 at +0x44 / +0x48, the pitch at +0xD0).
+// After the update it is widened so the picture's sides move k = aspect / (16/9) further out (2 atan(k tan(fov/2)),
+// if the 1.6 is the horizontal one, as GRAW's multiplayer cameras); the value written is remembered, so a camera
+// that keeps it from frame to frame isn't widened twice.
+namespace {
+float LoadF(uint8_t* base, uint32_t a) {
+  uint32_t b = REX_LOAD_U32(a);
+  float f;
+  std::memcpy(&f, &b, 4);
+  return f;
+}
+void StoreF(uint8_t* base, uint32_t a, float f) {
+  uint32_t b;
+  std::memcpy(&b, &f, 4);
+  REX_STORE_U32(a, b);
+}
+}  // namespace
+
 REX_HOOK_RAW(sub_88222070) {
+  const uint32_t self = ctx.r3.u32;
   __imp__sub_88222070(ctx, base);
   static int32_t tick = 0;
   rex::cvar::SetFlagByName("graw2_play_tick", std::to_string(++tick & 0x3FFFFFFF));
+  const double aspect = REXCVAR_QUERY(double, graw2_wide_aspect);  // defined in the campaign exe
+  const double k = aspect / (16.0 / 9.0);
+  if (k <= 1.001 || !self) return;
+  const uint32_t cam = REX_LOAD_U32(self + 4);
+  if (cam < 0x40000000u || cam >= 0x80000000u) return;
+  static uint32_t last_cam = 0;
+  static float last_written = 0.0f, last_game = 0.0f;
+  const float now = LoadF(base, cam);
+  const float game = (cam == last_cam && now == last_written) ? last_game : now;
+  if (!(game > 0.05f && game < 3.0f)) return;
+  const float wide = float(2.0 * std::atan(k * std::tan(0.5 * double(game))));
+  StoreF(base, cam, wide);
+  static int logged = 0;
+  if (logged < 8 && (game != last_game || cam != last_cam)) {
+    ++logged;
+    REXLOG_INFO("graw2 wide: camera {:08X} field of view {:.4f} -> {:.4f} (aspect {:.4f})", cam, game, wide, aspect);
+  }
+  last_cam = cam, last_written = wide, last_game = game;
 }
 
 REX_HOOK_RAW(sub_8827EEF8) {

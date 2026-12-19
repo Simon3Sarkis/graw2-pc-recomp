@@ -1,0 +1,22 @@
+# Front end: the mouse in the MAGMA menus (campaign/src/graw2_menu_mouse.cpp with GRAW2_FRONT_END). Title > START,
+# then only test mouse events: wheel down twice (Campaign > Multiplayer > PC settings), LMB opens PC SETTINGS, wheel
+# down to Graphics, LMB opens it, RMB back to the pages, RMB to the main menu. Needs --graw2_log_menu_input=true.
+0      log front mouse start
++0     waitpixel 300 590 199 68 12 30 300000
++1500  waitpixel 300 590 199 68 12 30 30000
++2500  press START 150
++0     waitpixel 200 173 252 251 251 30 30000
++1000  snap f00_main_menu
++300   set graw2_test_mouse wheel_down
++700   set graw2_test_mouse wheel_down
++900   snap f01_wheel_down2
++300   set graw2_test_mouse lmb
++1500  snap f02_pc_settings
++300   set graw2_test_mouse wheel_down
++900   set graw2_test_mouse lmb
++1500  snap f03_graphics
++300   set graw2_test_mouse rmb
++1500  snap f04_back_pages
++300   set graw2_test_mouse rmb
++1500  snap f05_main_menu
++1000  quit

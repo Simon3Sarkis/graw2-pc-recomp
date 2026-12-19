@@ -444,6 +444,11 @@ REX_HOOK_RAW(sub_8223A460) {
 // The list's key handler (listener method 8; r3 = the listener at page + 0x0C, r5 = the event, its key at
 // [0]): in PC mode Left / Right change the row, B goes up, X and Y (the main menu's own) do nothing.
 REX_HOOK_RAW(sub_82239818) {
+  static bool caller_logged = false;  // the MAGMA key dispatch that calls the pages' listeners (menu mouse research)
+  if (!caller_logged) {
+    caller_logged = true;
+    REXLOG_INFO("[graw2] main menu key handler called from lr {:08X}, stack {:08X}", uint32_t(ctx.lr), ctx.r1.u32);
+  }
   if (!g_fe.active) {
     __imp__sub_82239818(ctx, base);
     return;

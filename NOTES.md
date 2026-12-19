@@ -714,6 +714,18 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       title on; wheel down x4 moved the Missions list to "This place is an infierno" (snap n00), LMB picked it, LMB on
       the loadout pages (Weapons n08), RMB went back to Team mates (n09), LMB x3 to play: "play" at 14:33:53, START:
       "menu". Also "play" for 21 s during the mission's intro (its camera moves; LMB is fire there, as a pad's RT).
+    - **Ultra-wide, campaign Hor+ (first try, run wide1_m00).** SDK `graw2`: Top Spin 3's wide pieces (a0ec58c8,
+      63c23da0, bd6906c5, 7f4a3c28, 646d939c, a8c33837: `draw_resolution_scale_x_factor`, `present_display_aspect`,
+      `ui_squeeze_vs` / `ui_wide_hud` / `ui_wide_fill`, picture draws) and perf-overlay 40129b55. Test switch
+      `graw2_wide_aspect` (campaign exe; 0 = off): x factor = aspect / (16/9), the picture shown at the aspect, and
+      the AI DLL widens the camera object's +0 (1.50 rad in play, so not a constant: it moves 1.5001 -> 1.5007 in the
+      log) after `sub_88222070`. 2520 x 1080 window, aspect 2.3333: the guest frame is 2560 x 720 (the x scale is
+      rounded up to 2) and the presented one fills the window, but **the world is the 16:9 view stretched 1.3x**
+      (10_play0 against oA1_m00's at the same spot: same top and bottom, everything wider). So writing camera + 0
+      after the update reaches nothing that draws: the projection is made from it earlier or kept elsewhere.
+      armwatch.py now also lists every float equal to 1 / tan(fov / 2) (with and without 16/9) at snap I
+      (work/armwatch_proj.txt, run pitchwatch5): where the projection lives. The HUD is stretched too (expected
+      until `ui_squeeze_vs` gets its shaders).
     - The static yaw / pitch at 0x828BADE0 (NOTES 33) is the **sound listener**, not the renderer: the vtable at
       0x820A9740 whose method 0 (`sub_827231D0`) copies it holds "Invalid reverb effect Id" and "Dynamic Pitch is too
       high or too low". The camera object of NOTES 33 (AI DLL) stands.

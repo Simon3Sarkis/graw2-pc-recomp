@@ -39,7 +39,10 @@ set(GRAW2_SOURCES
     src/graw2_pc_settings.cpp
     src/graw2_perf_overlay.cpp
     src/graw2_install.cpp
+    campaign/src/graw2_menu_mouse.cpp
 )
+# The menu mouse is shared with the campaign program; here it hooks the front end's pad read.
+set_source_files_properties(campaign/src/graw2_menu_mouse.cpp PROPERTIES COMPILE_DEFINITIONS GRAW2_FRONT_END=1)
 
 if(WIN32)
     add_executable(graw2 WIN32 ${GRAW2_SOURCES})

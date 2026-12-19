@@ -56,6 +56,12 @@ class Graw2CampaignApp : public rex::ReXApp {
     }
     if (const auto found = graw2::FindGame(exe_dir); !found.empty()) paths.game_data_root = found;
     user_data_root_ = paths.user_data_root;
+    // Hor+ test (PLAN 7.5; the AI DLL widens the camera, graw2_ai_hooks.cpp): a wider render target and the picture
+    // shown at its shape. GPU plugin cvars, registered after this: given as command-line values, which wait for them.
+    if (const double wide = REXCVAR_QUERY(double, graw2_wide_aspect); wide > 16.0 / 9.0 + 0.01) {
+      rex::cvar::SetFlagFromCommandLine("draw_resolution_scale_x_factor", std::to_string(wide / (16.0 / 9.0)));
+      rex::cvar::SetFlagFromCommandLine("present_display_aspect", std::to_string(wide));
+    }
   }
 
   // Just the game's name: no version, build or other numbers.

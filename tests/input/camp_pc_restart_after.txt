@@ -1,0 +1,5 @@
+# The campaign process camp_pc_restart.txt restarted: its first menu, a picture at the new scale, then quit.
+0      log after restart
++0     waitpixel 300 196 184 92 65 45 120000
++2000  snap r20_campaign_menu_after_restart
++1000  quit

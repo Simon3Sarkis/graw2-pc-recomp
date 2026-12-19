@@ -105,10 +105,18 @@ while True:
                     copies = []
                     for ga, b in snaps['I'].items():
                         if 0x82000000 <= ga < 0xA0000000: continue
-                        for i in np.nonzero(b == m[0])[0]:
+                        # The source moves a little between frames (pitchwatch4: no exact copy): the same
+                        # rotation within 0.03 and position within 1.5, not the camera's own copies.
+                        with np.errstate(invalid='ignore'):
+                            near = np.nonzero(np.abs(b - m[0]) < 0.03)[0]
+                        for i in near:
                             i = int(i); at = ga + 4 * i
-                            if at == found[0] + 0x120 or i + 16 > len(b): continue
-                            if np.all(np.abs(b[i:i + 16] - m) < 1e-5): copies.append(at)
+                            if at in (found[0] + 0x120, found[0] - 0xCC) or i + 16 > len(b): continue
+                            w = b[i:i + 16]
+                            with np.errstate(invalid='ignore'):
+                                if np.all(np.abs(w[:12] - m[:12]) < 0.03) and np.all(np.abs(w[12:15] - m[12:15]) < 1.5) \
+                                        and abs(w[15] - 1.0) < 1e-6:
+                                    copies.append(at)
                     copies.sort()
                     print('copies', ' '.join(f'{x:08X}' for x in copies[:20]), flush=True)
                     target = copies[0] if copies else None
@@ -121,6 +129,22 @@ while True:
                             for n in range(0, 0x600, 16):
                                 vals = [value_at(snaps['I'], at + n + 4 * q) for q in range(4)]
                                 f.write(f'{at + n:08X} ' + ' '.join('None' if v is None else f'{v:12.5f}' for v in vals) + '\n')
+                if found:
+                    # Where the projection keeps the camera's field of view (PLAN 7.6: widening camera + 0 changed
+                    # nothing in wide1_m00): every float equal to 1 / tan(fov / 2) or that times / over 16/9.
+                    fov = value_at(snaps['I'], found[0] - 0xD0)
+                    if fov and 0.1 < fov < 3.0:
+                        c = 1.0 / math.tan(fov / 2)
+                        want = {'cot': c, 'cot*A': c * 16 / 9, 'cot/A': c * 9 / 16, 'tan': 1 / c, 'tan/A': 9 / 16 / c}
+                        with open(os.path.join('work', 'armwatch_proj.txt'), 'w') as f:
+                            f.write(f'fov {fov:.5f}\n')
+                            for ga, b in snaps['I'].items():
+                                for name, x in want.items():
+                                    with np.errstate(invalid='ignore'):
+                                        for i in np.nonzero(np.abs(np.abs(b) - x) < 2e-4)[0]:
+                                            i = int(i)
+                                            ctx = ' '.join(f'{v:.4f}' for v in b[max(0, i - 4):i + 8])
+                                            f.write(f'{ga + 4 * i:08X} {name} {float(b[i]):.5f} | {ctx}\n')
                 if target:
                     with open(watchfile, 'w') as f: f.write(f'{target:08X}:4\n')
                     print(f'armed {target:08X}', flush=True)

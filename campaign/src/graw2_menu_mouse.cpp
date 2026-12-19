@@ -13,6 +13,11 @@
 // another way, and loading screens. The presses go into the pad state the game reads
 // (its XInputGetState wrapper `sub_824CD8F8(user, state)`), so every menu sees them as its own buttons.
 // Switch: graw2_menu_mouse (off = the keys and mouse of mnk_mode only, as before).
+//
+// The front end (graw2.exe, Red Storm MAGMA menus; built with GRAW2_FRONT_END) uses the same code on its own pad read
+// `sub_8260CF98(user, state)`. Every screen of it reached in the port is a menu (a multiplayer match was never
+// reached: NOTES 23 / 37), so there it is always menu mode; a match signal is still to find (PLAN 7.4). Esc stays
+// START there (the title's "press START"), as in GRAW's front end.
 
 #include <atomic>
 #include <chrono>
@@ -30,7 +35,17 @@
 #include <rex/ui/window.h>
 #include <rex/ui/window_listener.h>
 
+#if defined(GRAW2_FRONT_END)
+#include "generated/default/graw2_init.h"
+#define GRAW2_PAD_READ sub_8260CF98
+#define GRAW2_PAD_READ_IMP __imp__sub_8260CF98
+#define GRAW2_ESC_IS_B false
+#else
 #include "generated/default/graw2_campaign_init.h"
+#define GRAW2_PAD_READ sub_824CD8F8
+#define GRAW2_PAD_READ_IMP __imp__sub_824CD8F8
+#define GRAW2_ESC_IS_B true
+#endif
 
 REXCVAR_DEFINE_BOOL(graw2_menu_mouse, true, "GRAW 2",
                     "Keyboard / mouse play: in the campaign's menus the cursor is free, LMB confirms, RMB and Esc "
@@ -106,7 +121,7 @@ class Listener : public rex::ui::WindowInputListener {
       g_in.x = true;
       return;
     }
-    if (e.virtual_key() != rex::ui::VirtualKey::kEscape) return;
+    if (e.virtual_key() != rex::ui::VirtualKey::kEscape || !GRAW2_ESC_IS_B) return;
     std::lock_guard lock(g_in.mutex);
     if (!g_in.esc && g_in.menu) g_in.queue.push_back(kB);
     g_in.esc = true;
@@ -158,16 +173,20 @@ void AttachMenuMouse(rex::ui::Window* window) {
 }  // namespace graw2
 
 // The game's XInputGetState(user, state): the mouse's and Esc's menu presses go into the pad it reads.
-REX_HOOK_RAW(sub_824CD8F8) {
+REX_HOOK_RAW(GRAW2_PAD_READ) {
   const uint32_t state = ctx.r4.u32;
-  __imp__sub_824CD8F8(ctx, base);
+  GRAW2_PAD_READ_IMP(ctx, base);
   if (!REXCVAR_GET(graw2_menu_mouse) || !REXCVAR_GET(mnk_mode)) return;
   const int64_t now = graw2::NowMs();
   const int32_t tick = REXCVAR_GET(graw2_menu_input_tick);
   if (tick != graw2::g_last_tick) graw2::g_last_tick = tick, graw2::g_tick_ms = now;
   const int32_t play = REXCVAR_GET(graw2_play_tick);
   if (play != graw2::g_last_play) graw2::g_last_play = play, graw2::g_play_ms = now;
+#if defined(GRAW2_FRONT_END)
+  const bool menu = true;
+#else
   const bool menu = now - graw2::g_tick_ms < 200 || now - graw2::g_play_ms > 300;
+#endif
   rex::input::mnk::SetMouseLookActive(!menu);
   graw2::TakeTestEvent();
   std::lock_guard lock(graw2::g_in.mutex);

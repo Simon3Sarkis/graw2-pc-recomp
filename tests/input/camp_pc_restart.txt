@@ -1,0 +1,46 @@
+# Campaign: render scale with a restart (NOTES 37). Quick mission 4 as pause_pc_pages.txt to the pause menu > PC settings >
+# Graphics > Resolution Right > X: the question says the game restarts > A (Yes): the campaign starts again (same
+# command line and launch data); camp_pc_restart_after.txt (input_script_after_launch) snaps its menu at the new scale.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++500   press DOWN 150
++500   press DOWN 150
++500   press DOWN 150
++800   snap 00_list
++300   press A 150
++3000  press A 150
++3000  log loading
++70000 press A 150
++4000  snap 08_loadout
++300   press A 150
++4000  press A 150
++3000  snap 09_play_a
++3000  press START 150
++2000  snap c00_pause
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++700   press UP 150
++300   press UP 150
++700   snap c01_pc_row
++300   press A 150
++1800  snap c02_pc_settings
++300   press DOWN 150
++500   press A 150
++1800  snap r10_graphics
++300   press RIGHT 150
++800   snap r11_scale_pending
++300   press X 150
++1500  snap r12_apply_question
++300   press A 150
++20000 log not closed
++1000  quit
