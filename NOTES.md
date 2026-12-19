@@ -740,6 +740,10 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       `submit` ~4.8 ms, swap ~3 ms: about 26 ms of the 33 at work, **~3.3 us a draw**, so 60 needs it under ~2 us
       a draw (or the draws spread). The 83 ms hitch (frame 2234) is a **39 ms `vkQueueSubmit`** (`submit_us`
       39148). Both are SDK costs, the same for every port with many draws: reported to the SDK session.
+    - **hitch1_m04 and Top Spin 3's build (coordinator, 18:5x):** Top Spin 3 built 13:38:44-13:38:59 while hitch1_m04
+      held both slots from 13:38:38. Its library prep (13:38:43, "32146 libraries in 2744 ms") overlapped the build,
+      so **that time is disturbed** (an upper bound). The mission-4 result is not: the mission list came at 13:39:07
+      and the start / intro at 13:39:23, after the build, and the 4 start libraries were gone (0 over 0.1 ms).
     - **Front end menu dispatch** (for a front-end menu signal): the main menu's key handler `sub_82239818` is called
       from 823EF584 in `sub_823EF478(manager, event)`, which walks the screen list at manager + 0x24 from the top and
       calls each active screen's method + 0x20 (screen, manager, event) until one takes it: MAGMA's input path. In a

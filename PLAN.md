@@ -1,5 +1,28 @@
 # Ghost Recon Advanced Warfighter 2 (Xbox 360) PC port: plan
 
+## Paused 2026-12-19: where I am (owner pauses GRAW 2 until after Dec 25)
+
+Main e9cdfce+ and SDK `graw2` 438acce7 pushed; no runs, wait files or slots held. Done today: render scale by restart
+(both programs), menu mouse in the front end, hitch measurements (NOTES 37). Open, with the next step:
+- **Hor+ world (7.6).** The projection is a pure one in VS constants **c4-c7** of every 3D draw (rows, z-up:
+  [1.33044 0 0 0 / 0 0 2.36522 0 / 0 1.00005 0 -0.1 / 0 1 0 0], fov at camera + 0 = 1.6; hud2_m00). Next: merge
+  the SDK's draw-time switch (branch `wide-projection`, 5a266e60, `wide_projection_vs` / `wide_projection_x`) into
+  `graw2`, set `wide_projection_vs=4`, `wide_projection_x=(16/9)/aspect` with `graw2_wide_aspect`, and run:
+  `powershell -File tools\run_script.ps1 -Script tests\input\wide_m00.txt -Name wide4_m00 -Program campaign -Timeout 480 -GameArgs @('--graw2_test_all_missions=true','--fullscreen=false','--window_width=2520','--window_height=1080','--graw2_wide_aspect=2.3333','--show_fps_counter=true','--present_capture_interval_ms=5000','--debug_log_wide_projection=20')`.
+  Check: more street at the sides, the objective marker on its spot, the FPS (the SDK saw 44-51 on GRAW).
+- **Wide HUD (7.6):** done for the campaign (`graw2_wide_hud`, VS BC85A072 / 5E866387 mode t). Then menus centred,
+  the front end and multiplayer, an `aspect_ratio` row in PC SETTINGS.
+- **Mouse look (7.3):** the aim is a YETI scene-node copy (`sub_824900B0`, NOTES 37). Next: measure the turn rate
+  per stick deflection (camera object from the log line "graw2: camera object at", its matrix at + 0x1F0 per frame)
+  and give the mouse as the deflection that turns by its delta; prove with tests/input/camp_mouse_look.txt.
+- **30 fps stretches in mission 4 (hitches):** SDK command processor ~3.3 us a draw at ~7800 draws, a 39 ms
+  vkQueueSubmit (NOTES 37); the SDK session has it. Re-measure with tests/input/tour_m04.txt `-Timing` and
+  `--debug_log_frame_timing=100000 --vulkan_gpu_timestamp_buckets=true` after its fix; sampling: work/samp_wait.sh.
+- **SDK offline switches** (`vulkan_offline_ps_inputs_from_vs`, `vulkan_offline_param_gen_variants`,
+  `vulkan_offline_vertex_fetch_baked`, SDK-FIXES "~18:10"): GRAW 2 uses the offline pipelines, so try them (an A/B
+  timing pair) once the offline-shaders branch is merged.
+- Front-end match signal (for the multiplayer HUD and the menu mouse in play): MAGMA dispatch `sub_823EF478`.
+
 Written 2026-12-17. Shared brief for the four ports: `F:\Xbox 360 Recomps\RECOMP_BRIEF.md` (its rules and the Forza 3
 brief's rules apply word for word). Disc facts: [docs/ANALYSIS.md](docs/ANALYSIS.md). Running log: [NOTES.md](NOTES.md).
 Every test (game runs, shader builds, tours, measurements) uses the RTX 4090 only, never the integrated 780M
