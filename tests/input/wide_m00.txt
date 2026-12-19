@@ -1,6 +1,6 @@
 # Hor+ check (PLAN 7.6): tour_m00.txt to its first looks, then quit. Run at a 21:9 window with --graw2_wide_aspect
 # and --present_capture_interval_ms (the presented frames show the shape). With --debug_log_draws_ps=* and
-# without --debug_log_draws_depth_off (the HUD may draw with a depth test) 1500 draws of play are logged from
+# without --debug_log_draws_depth_off (the HUD may draw with a depth test) 8000 draws (a whole frame: ~3000-7700) of play are logged from
 # 10_play0 on: their shaders and depth state, for ui_squeeze_vs.
 0      log tour start
 +0     waitpixel 300 196 184 92 65 45 90000
@@ -27,7 +27,7 @@
 +3000  press A 150
 +3000  snap 09_play_a
 +500   snap 10_play0
-+0     set debug_log_draws_remaining 1500
++0     set debug_log_draws_remaining 8000
 +500   log play
 +300   stick R 1 0 2500
 +2600  snap 11_look

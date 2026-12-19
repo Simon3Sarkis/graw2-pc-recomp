@@ -1,6 +1,9 @@
 """Arm the SDK's guest write watch on the campaign camera's pitch angle while a run goes on (PLAN 7.3). Read-only.
 
-armwatch.py LOGDIR WATCHFILE [source]
+armwatch.py LOGDIR WATCHFILE [source | proj]
+With "proj": the watch goes on the first matrix shaped as a projection (x 0 0 0 / 0 y 0 0 / 0 0 z +-1 / 0 0 w 0, x / y
+or y / x = 16/9; all are listed in work/armwatch_projshape.txt), to find who builds the view's projection (PLAN 7.6).
+The camera object comes from the AI hook's log line "graw2: camera object at ..." when there is one.
 With "source": the watch goes on the matrix the pitch is worked out from instead. The AI DLL's sub_88222070 copies
 0x40 bytes from (the aimed object) + 0x380 to (camera) + 0x1F0, i.e. the pitch's address + 0x120, before it calls the
 pitch writer sub_8821F350 (NOTES 33): the other heap copy of those 16 floats is the source; its first float is watched.
@@ -16,7 +19,8 @@ import ctypes, ctypes.wintypes as wt, glob, math, os, re, subprocess, sys, time
 import numpy as np
 
 logdir, watchfile = sys.argv[1], sys.argv[2]
-source = len(sys.argv) > 3 and sys.argv[3] == 'source'
+mode = sys.argv[3] if len(sys.argv) > 3 else ''  # source: the aim matrix's copies; proj: a projection
+source = mode in ('source', 'proj')
 t0 = time.time()
 FORWARD_Z = 0x40281F88
 
@@ -164,6 +168,13 @@ while True:
                             i = int(i); m = b[i:i + 16]
                             if not (m[8] == 0 and m[9] == 0 and m[12] == 0 and m[13] == 0): continue
                             f.write(f'{ga + 4 * i:08X} ' + ' '.join(f'{v:.5f}' for v in m) + '\n')
+                projs = []
+                for line in open(os.path.join('work', 'armwatch_projshape.txt')):
+                    ga = int(line.split()[0], 16)
+                    if ga < 0x82000000: projs.append(ga)  # not the image or the physical mirrors
+                print('projection-shaped', ' '.join(f'{x:08X}' for x in projs[:20]), flush=True)
+                if mode == 'proj':  # watch the first projection-shaped matrix instead (who builds the projection)
+                    target = projs[0] if projs else None
                 if target:
                     with open(watchfile, 'w') as f: f.write(f'{target:08X}:4\n')
                     print(f'armed {target:08X}', flush=True)
