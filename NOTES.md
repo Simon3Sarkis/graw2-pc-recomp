@@ -650,6 +650,11 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       (`video_mode_follows_window = false`), the boxes on the header, rows and emblem, description bar and footer, and
       the overlay as Advanced's full column in the right-hand bar ("30 FPS 33.3 ms", the front end's console rate),
       on none of them. Not yet seen: 16:10, the campaign at 21:9, multiplayer.
+    - SDK `graw2` 6336db2d (13:00): perf-overlay da0c6063 (ef4d58e8: no thousands of FPS from the frames after a
+      stall, `guest_frame_rate_bounded`) and offline-shaders 05aba247 (6336db2d: the offline preparation takes the
+      centroid masks of each pixel shader's stored pipelines, `vulkan_offline_stored_centroid_masks`; Top Spin 3's
+      in-play libraries 39 -> 5). Built into both programs; **not measured here yet** (no slot before the night's
+      end): next cold mission 4 tour should show whether item 5's four fragment shader libraries at mission start go.
 36. **Mouse in the campaign's menus (2026-12-19, night list item 4, first part).** `campaign/src/graw2_menu_mouse.cpp`
     (Knights Contract's design): while a YETI menu reads its input (`sub_8827EEF8` in the AI DLL bumps
     `graw2_menu_input_tick`), the cursor is free, LMB = A, RMB = B, wheel = D-pad up / down, Esc = B, the X key = X,
