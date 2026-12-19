@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
@@ -156,6 +157,33 @@ std::filesystem::path IconPath() { return rex::filesystem::GetExecutableFolder()
 
 }  // namespace
 
+void ApplyDisplayDefaults(const std::filesystem::path& user_settings) {
+#if defined(_WIN32)
+  // A scale the player chose (PC SETTINGS writes it) or one given on the command line stays.
+  if (rex::cvar::HasNonDefaultValue("draw_resolution_scale_x")) return;
+  if (FILE* f = rex::filesystem::OpenFile(user_settings, "rb")) {
+    std::string text;
+    char buffer[4096];
+    for (size_t n; (n = fread(buffer, 1, sizeof(buffer), f)) > 0;) text.append(buffer, n);
+    fclose(f);
+    if (text.find("draw_resolution_scale_x") != std::string::npos) return;
+  }
+  // The primary display's mode in pixels (not DPI-scaled). The game draws 1280x720: the exact multiple, or the
+  // next one above (downsampled): 1080p and 1440p -> 2x, 4K -> 3x, 5K -> 4x, 800p (Steam Deck) and 720p -> 1x.
+  DEVMODEW mode{};
+  mode.dmSize = sizeof(mode);
+  if (!EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &mode) || !mode.dmPelsHeight) return;
+  const double ratio = double(mode.dmPelsHeight) / 720.0;
+  const int scale = std::clamp(int(std::ceil(ratio - 0.15)), 1, 4);
+  REXLOG_INFO("graw2: internal resolution {}x for the {}x{} display (not chosen in PC SETTINGS yet)", scale,
+              mode.dmPelsWidth, mode.dmPelsHeight);
+  rex::cvar::SetFlagByName("draw_resolution_scale_x", std::to_string(scale));
+  rex::cvar::SetFlagByName("draw_resolution_scale_y", std::to_string(scale));
+#else
+  (void)user_settings;
+#endif
+}
+
 void ApplyPortablePaths(rex::PathConfig& paths) {
   const auto exe_dir = rex::filesystem::GetExecutableFolder();
   std::error_code ec;
@@ -223,9 +251,9 @@ rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path) 
       const uint32_t title_id = be32(be32(0x18 + i * 8 + 4) + 12);
       if (title_id && title_id != kTitleId) {
         REXLOG_WARN("Game check: default.xex has title ID {:08X}, not GRAW 2's {:08X}", title_id, kTitleId);
-        return {false, fmt::format("This is another game (title ID {:08X}), not Ghost Recon Advanced Warfighter 2 "
-                                   "for Xbox 360. Nothing was copied.",
-                                   title_id)};
+        return {false, fmt::format("This isn't {} for Xbox 360 (title ID {:08X} is another game). It can't be "
+                                   "installed.",
+                                   kGameName, title_id)};
       }
       break;
     }
@@ -234,15 +262,16 @@ rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path) 
   static const char* kExecutables[] = {"default.xex", "Yeti_Final_Xenon.xex", "AI_X360_F.xex"};
   for (const char* name : kExecutables) {
     if (!game.Read(name, data) || data.size() < 4 || std::memcmp(data.data(), "XEX2", 4) != 0) {
-      return {false, fmt::format("This isn't GRAW 2 for Xbox 360: {} is missing.", name)};
+      return {false, fmt::format("This isn't {} for Xbox 360: {} is missing. It can't be installed.", kGameName,
+                                 name)};
     }
     const std::string hash = Sha1Hex(data);
     if (!supported.count(hash)) {
       REXLOG_WARN("Game check: {} has SHA-1 {}, not in supported-discs.json", name, hash);
       return {false,
-              fmt::format("This version of GRAW 2 isn't supported: {} differs from the release this "
-                          "port was made from (see supported-discs.json). Nothing was copied.",
-                          name)};
+              fmt::format("This isn't {} in the version this port was made from (the original disc release, "
+                          "XEX version 0.0.0.1): its {} differs. It can't be installed.",
+                          kGameName, name)};
     }
   }
   return {true, "Ready: Ghost Recon Advanced Warfighter 2 (Xbox 360), the release this port was "

@@ -33,6 +33,10 @@ rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path);
 // Returns an error message or "".
 std::string MakeIconFromGame(const std::filesystem::path& game_path, const std::filesystem::path& ico);
 
+// First start: the internal resolution (draw_resolution_scale) that matches the primary display, until the
+// player chooses one in PC SETTINGS (user_settings has it) or the command line gives one.
+void ApplyDisplayDefaults(const std::filesystem::path& user_settings);
+
 // portable.txt next to the exe (the setup writes it): saves, settings, logs and caches stay in the install
 // folder (userdata\, userdata\cache\), unless user_data_root / cache_root are given.
 void ApplyPortablePaths(rex::PathConfig& paths);

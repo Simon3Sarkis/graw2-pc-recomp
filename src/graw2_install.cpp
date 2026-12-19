@@ -203,6 +203,11 @@ std::vector<setup::Step> MakeSteps(const setup::Choices& c, const fs::path& exe_
                        return std::string();
                      }});
     steps.push_back({"Installing the game", 6.0, [=](setup::StepContext& ctx) {
+                       std::error_code ec;
+                       // An extracted game folder is copied as it is; a disc image is extracted.
+                       if (fs::is_directory(disc, ec)) {
+                         return setup::CopyFolder(disc, install / "game", {"*"}, {}, ctx);
+                       }
                        return setup::ExtractDiscImage(disc, install / "game", ctx);
                      }});
   }
@@ -228,6 +233,35 @@ std::vector<setup::Step> MakeSteps(const setup::Choices& c, const fs::path& exe_
                      return WriteMarker(install);
                    }});
   return steps;
+}
+
+// Bytes of the game: a disc image's files, or an extracted folder's.
+uint64_t GameBytes(const fs::path& game) {
+  std::error_code ec;
+  if (!fs::is_directory(game, ec)) return setup::DiscImageBytes(game);
+  uint64_t bytes = 0;
+  for (const auto& entry : fs::recursive_directory_iterator(game, ec)) {
+    if (entry.is_regular_file(ec)) bytes += entry.file_size(ec);
+  }
+  return bytes;
+}
+
+// The disc check of the setup window: the game's three programs must be the version this port was recompiled
+// from (CheckGame). The dump this port was tested with is told by its size (the owner's ISO); any other dump of
+// the same version is accepted with a short note.
+setup::DiscCheck CheckDisc(const fs::path& path) {
+  const auto c = CheckGame(path);
+  if (!c.ok) return {false, c.message, false};
+  std::error_code ec;
+  const bool folder = fs::is_directory(path, ec);
+  const bool tested = !folder && fs::file_size(path, ec) == kDiscSize;
+  if (tested) return {true, c.message, false};
+  return {true,
+          folder ? "A game folder: the game's programs are the version this port was made from. Its other files "
+                   "weren't compared with the tested dump."
+                 : "Not the dump this port was tested with, but the game's programs are the version it was made "
+                   "from: it should work.",
+          true};
 }
 
 bool StartInstalled(const fs::path& install) {
@@ -272,6 +306,7 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
     update.run_at_once = true;
     update.play_when_done = true;
     update.preset.install_dir = exe_dir;
+    update.window_icon = exe_dir / kIcon;
     update.make_steps = [exe_dir](const setup::Choices&) {
       return std::vector<setup::Step>{ShaderStep(exe_dir, false)};
     };
@@ -283,15 +318,21 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
 
   setup::Options options;
   options.game_name = kGameName;
-  options.intro = "Installs the game from your own disc image. The disc image is only read.";
-  options.discs.push_back({"Game disc", kDiscName, kDiscSize, kDiscSha1, false, ""});
-  options.check_disc = [](size_t, const fs::path& p) {
-    const auto c = CheckGame(p);
-    return setup::DiscCheck{c.ok, c.message};
+  options.intro = "Installs the game from your own disc image or extracted game folder. They are only read.";
+  setup::DiscSlot slot{"Game disc", kDiscName, kDiscSize, kDiscSha1, false, ""};
+  slot.allow_folder = true;  // a disc image, or a folder already extracted from one
+  options.discs.push_back(slot);
+  options.check_disc = [](size_t, const fs::path& p) { return CheckDisc(p); };
+  options.disc_icon = [](size_t, const fs::path& p) -> fs::path {
+    wchar_t temp[MAX_PATH] = {};
+    if (!GetTempPathW(MAX_PATH, temp)) return {};
+    const fs::path ico = fs::path(temp) / L"graw2_setup.ico";
+    return MakeIconFromGame(p, ico).empty() ? ico : fs::path();
   };
+  options.window_icon = exe_dir / kIcon;
   options.space_needed = [](const setup::Choices& c) {
     uint64_t bytes = uint64_t(1536) << 20;  // the programs, shaders, saves, logs
-    if (!c.discs.empty() && !c.discs[0].empty()) bytes += setup::DiscImageBytes(c.discs[0]);
+    if (!c.discs.empty() && !c.discs[0].empty()) bytes += GameBytes(c.discs[0]);
     return bytes;
   };
   options.make_steps = [exe_dir, update](const setup::Choices& c) { return MakeSteps(c, exe_dir, update); };

@@ -51,6 +51,7 @@ class Graw2App : public rex::ReXApp {
     if (!graw2::IsScriptedRun() && !REXCVAR_GET(graw2_capture_boot_shaders)) {
       paths.config_path = graw2::UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
+      graw2::ApplyDisplayDefaults(paths.config_path);
     }
     // game_data_root (command line or settings), else game\ or a .iso next to the exe.
     if (const auto found = graw2::FindGame(exe_dir); !found.empty()) paths.game_data_root = found;

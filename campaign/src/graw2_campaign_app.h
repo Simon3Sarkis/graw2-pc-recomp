@@ -40,6 +40,7 @@ class Graw2CampaignApp : public rex::ReXApp {
     if (!graw2::IsScriptedRun()) {
       paths.config_path = graw2::UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
+      graw2::ApplyDisplayDefaults(paths.config_path);
     }
     if (const auto found = graw2::FindGame(exe_dir); !found.empty()) paths.game_data_root = found;
     user_data_root_ = paths.user_data_root;
