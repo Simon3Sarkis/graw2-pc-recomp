@@ -724,6 +724,12 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       calls each active screen's method + 0x20 (screen, manager, event) until one takes it: MAGMA's input path. In a
       multiplayer match the HUD would be one of these screens; no match is reached in the port yet, so the front end's
       menu mouse is always in menu mode (campaign/src/graw2_menu_mouse.cpp built with GRAW2_FRONT_END, proof fmouse1).
+      **Proof fmouse1** (RTX 4090, tests/input/front_menu_mouse.txt, only test mouse events after START): wheel down
+      x2 moved Campaign > PC Settings (f01), LMB opened PC SETTINGS (f02), wheel down + LMB opened Graphics (f03), RMB
+      back to PC SETTINGS on Graphics (f04), RMB back to the main menu on PC Settings (f05).
+    - **pitchwatch5:** the search found no camera this time (the pitch at snap H was not near 0, which the search
+      needs), so no source and no projection list. The AI hook now logs "graw2: camera object at ..." and armwatch.py
+      takes the camera from it (pitchwatch6).
     - **Ultra-wide, campaign Hor+ (first try, run wide1_m00).** SDK `graw2`: Top Spin 3's wide pieces (a0ec58c8,
       63c23da0, bd6906c5, 7f4a3c28, 646d939c, a8c33837: `draw_resolution_scale_x_factor`, `present_display_aspect`,
       `ui_squeeze_vs` / `ui_wide_hud` / `ui_wide_fill`, picture draws) and perf-overlay 40129b55. Test switch

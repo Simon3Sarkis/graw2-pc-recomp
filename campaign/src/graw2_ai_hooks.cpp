@@ -52,7 +52,16 @@ void NotePerfOverlayMenuInput();  // graw2_perf_overlay.cpp
 // The camera's update in play (the caller of the pitch writer sub_8821F350, NOTES 33): bumps graw2_play_tick for
 // the menu mouse, whose menus without sub_8827EEF8 (Missions list, Team mates / Weapons) are "no play for a while".
 REX_HOOK_RAW(sub_88222070) {
+  const uint32_t self = ctx.r3.u32;
   __imp__sub_88222070(ctx, base);
+  static uint32_t logged_cam = 0;  // the camera object (pitch at + 0xD0, aim matrix at + 0x1F0), for tools/armwatch.py
+  if (self) {
+    const uint32_t cam = REX_LOAD_U32(self + 4);
+    if (cam && cam != logged_cam) {
+      logged_cam = cam;
+      REXLOG_INFO("graw2: camera object at {:08X}", cam);
+    }
+  }
   static int32_t tick = 0;
   rex::cvar::SetFlagByName("graw2_play_tick", std::to_string(++tick & 0x3FFFFFFF));
 }

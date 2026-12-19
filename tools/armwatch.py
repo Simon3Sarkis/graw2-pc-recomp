@@ -67,7 +67,7 @@ log = None
 while not log:
     log = find_log(); time.sleep(0.5)
 print('log', log, flush=True)
-base = pid = None; pos = 0; snaps = {}
+base = pid = None; pos = 0; snaps = {}; logged_cam = 0
 while True:
     with open(log, 'r', encoding='utf-8', errors='replace') as f:
         f.seek(pos); chunk = f.read(); pos = f.tell()
@@ -75,6 +75,8 @@ while True:
         m = re.search(r'Guest memory arena mapped: virtual base 0x([0-9A-Fa-f]+)', line)
         if m:
             base = int(m.group(1), 16); pid = campaign_pid(); print(f'base {base:X} pid {pid}', flush=True)
+        m = re.search(r'graw2: camera object at ([0-9A-Fa-f]{8})', line)
+        if m: logged_cam = int(m.group(1), 16); print(f'camera {logged_cam:08X} (logged)', flush=True)
         m = re.search(r'input_script: .*: memsnap (\w+)', line)
         if m and pid and m.group(1) in ('H', 'I'):
             snaps[m.group(1)] = read_snap(pid, base); print('snap', m.group(1), flush=True)
@@ -97,6 +99,8 @@ while True:
                         if j + 1 < len(b) and abs(b[j] - sy) < 3e-3 and abs(b[j + 1] + cy) < 3e-3:
                             found.append(ga + 4 * int(i))
                 found.sort()
+                if logged_cam:  # the AI hook logs the camera object (graw2: camera object at ...): pitch at + 0xD0
+                    found = [logged_cam + 0xD0] + [x for x in found if x != logged_cam + 0xD0]
                 print('candidates', ' '.join(f'{x:08X}' for x in found[:20]), flush=True)
                 target = found[0] if found else None
                 if found and source:
