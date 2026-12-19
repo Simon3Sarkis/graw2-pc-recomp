@@ -15,6 +15,7 @@
 #include <set>
 #include <span>
 #include <sstream>
+#include <string_view>
 #include <vector>
 
 #include <fmt/format.h>
@@ -188,10 +189,13 @@ void ApplyDisplayDefaults(const std::filesystem::path& user_settings) {
   if (!EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &mode) || !mode.dmPelsHeight) return;
   const double ratio = double(mode.dmPelsHeight) / 720.0;
   const int scale = std::clamp(int(std::ceil(ratio - 0.15)), 1, 4);
+  // A GPU plugin cvar, registered after this: a plain set is lost (GRAW run inst1, SDK-FIXES "~23:00, GRAW").
+  // Given as a command-line value, which waits for the plugin; a scale on the real command line wins.
+  if (std::wstring_view(GetCommandLineW()).find(L"draw_resolution_scale") != std::wstring_view::npos) return;
   g_display_defaults_note = fmt::format("matches the {}x{} display; not chosen in PC SETTINGS yet",
                                         mode.dmPelsWidth, mode.dmPelsHeight);
-  rex::cvar::SetFlagByName("draw_resolution_scale_x", std::to_string(scale));
-  rex::cvar::SetFlagByName("draw_resolution_scale_y", std::to_string(scale));
+  rex::cvar::SetFlagFromCommandLine("draw_resolution_scale_x", std::to_string(scale));
+  rex::cvar::SetFlagFromCommandLine("draw_resolution_scale_y", std::to_string(scale));
 #else
   (void)user_settings;
 #endif

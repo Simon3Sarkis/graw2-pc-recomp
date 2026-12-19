@@ -24,7 +24,12 @@
 // sub_82239550). Clear the list: sub_823E8040; focus a row: sub_823E0B20(list, row, 1, 1). Keys reach the list
 // listener's method 8 (sub_82239818, event id at r5[0]: 0x25-0x28 left/up/right/down). A or Right = next choice,
 // Left = previous, A on a key row waits for the key, B (or the last row, Back) goes up a level, then back to the
-// main menu. Testing only (graw2_test_overlay_settings, off): the SDK's overlay pages instead.
+// main menu. Changes are held until Apply (graw2_pc_settings.h): X asks "Apply these settings?" (with what still
+// needs a restart, and why) in the page's ACCEPT / CANCEL popup; leaving PC SETTINGS with changes asks the same,
+// CANCEL then puts the old settings back; Default settings asks its own question. The popup's listener gets
+// method 0 for ACCEPT (sub_823E9B78, li r3,0) and method 1 for CANCEL (sub_825CB908, blr), each with r4 = the
+// dialog id; both hooks act only for our listener. Testing only (graw2_test_overlay_settings, off): the SDK's
+// overlay pages instead.
 // Switch: graw2_pc_menu_rows (on). Texts are English for now.
 
 #include <algorithm>
@@ -134,9 +139,28 @@ uint32_t CallGuest(PPCContext& ctx, uint8_t* base, void (*fn)(PPCContext&, uint8
 // Text ids of our own (past the end of the front end's string table 0x760): sub_82233088 serves them below.
 constexpr uint32_t kIdExitTitle = 0x07600FF2, kIdExitMessage = 0x07600FF3;
 constexpr uint32_t kIdDefaultsTitle = 0x07600FF4, kIdDefaultsMessage = 0x07600FF5;
+constexpr uint32_t kIdApplyTitle = 0x07600FF6, kIdApplyMessage = 0x07600FF7, kIdApplyButton = 0x07600FF8;
+
+// Texts made while the game runs ({length, characters}, as PutText; each kept, the game may still read it).
+std::map<std::u16string, uint32_t> g_text_objects;
+std::u16string Utf16Of(const std::string& s);
+uint32_t TextObject(uint8_t* base, const std::string& s) {
+  const std::u16string w = Utf16Of(s);
+  auto [it, fresh] = g_text_objects.emplace(w, 0);
+  if (fresh) {
+    uint32_t at = rex::Runtime::instance()->memory()->SystemHeapAlloc(uint32_t(16 + w.size() * 2));
+    it->second = PutText(base, at, w);
+  }
+  return it->second;
+}
+std::string g_question;  // the Apply popup's message
+uint8_t* g_base = nullptr;
 
 uint32_t TextForId(uint32_t id) {
   switch (id) {
+    case kIdApplyTitle: return TextObject(g_base, "Apply settings");
+    case kIdApplyMessage: return TextObject(g_base, g_question);
+    case kIdApplyButton: return TextObject(g_base, "Apply");
     case kIdExitTitle: return g.exit_title;
     case kIdExitMessage: return g.exit_message;
     case kIdDefaultsTitle: return g.defaults_title;
@@ -160,7 +184,8 @@ int16_t SelectedRow(uint8_t* base, uint32_t page) {
 
 // --- PC SETTINGS on the main menu page -----------------------------------------------------------------
 
-constexpr uint32_t kDialogDefaults = 0x44454653;  // dialog id (ours)
+constexpr uint32_t kDialogDefaults = 0x44454653;  // dialog ids (ours)
+constexpr uint32_t kDialogApply = 0x41504C59, kDialogLeave = 0x4C454156;
 constexpr uint32_t kButtonBarPtr = 0x82A8E75C;
 constexpr uint32_t kStrMainMenu = 0x076003BC, kStrAccept = 0x076001DA, kStrBack = 0x076001DC;
 constexpr uint32_t kKeyLeft = 0x25, kKeyRight = 0x27, kKeyA = 0x200, kKeyB = 0x201, kKeyX = 0x202, kKeyY = 0x203;
@@ -170,14 +195,11 @@ struct FrontPc {
   int category = -1;  // -1: the list of pages
   uint32_t page = 0;
   unsigned generation = 0;
-  bool dirty = false;  // set by the Default settings popup
   std::vector<graw2::pc::Line> lines;  // the rows shown, then Back
 };
 FrontPc g_fe;  // the game's menu thread only
 
-// Guest copies of texts (UTF-16BE, made once each and kept).
-std::map<std::u16string, uint32_t> g_chars;
-uint32_t Chars(uint8_t* base, const std::string& s) {
+std::u16string Utf16Of(const std::string& s) {
   std::u16string w;
   for (size_t i = 0; i < s.size();) {
     const unsigned char c = s[i];
@@ -188,6 +210,13 @@ uint32_t Chars(uint8_t* base, const std::string& s) {
     i += 1 + extra;
     w.push_back(cp > 0xFFFF ? u'?' : char16_t(cp));
   }
+  return w;
+}
+
+// Guest copies of texts (UTF-16BE, made once each and kept).
+std::map<std::u16string, uint32_t> g_chars;
+uint32_t Chars(uint8_t* base, const std::string& s) {
+  const std::u16string w = Utf16Of(s);
   auto [it, fresh] = g_chars.emplace(w, 0);
   if (fresh) {
     it->second = rex::Runtime::instance()->memory()->SystemHeapAlloc(uint32_t(w.size() * 2 + 2));
@@ -233,13 +262,14 @@ void SetTitle(PPCContext& ctx, uint8_t* base, uint32_t page, const std::string* 
   CallGuest(ctx, base, sub_8220AA08, {s});
 }
 
-// The button bar as the game's pages set it (sub_82239550): A Accept, B Back.
+// The button bar as the game's pages set it (sub_82239550): A Accept, B Back, X Apply.
 void SetPcButtons(PPCContext& ctx, uint8_t* base, uint32_t page) {
   const uint32_t bar = REX_LOAD_U32(kButtonBarPtr), area = REX_LOAD_U32(page + 0x94);
   CallGuest(ctx, base, sub_82239368, {bar, area, 0, 1});
   CallGuest(ctx, base, sub_82239350, {bar, area, 0, 0, 1});
   CallGuest(ctx, base, sub_82239418, {bar, area, 0, kStrBack, 0, 1});
   CallGuest(ctx, base, sub_82239418, {bar, area, 1, kStrAccept, 1, 1});
+  CallGuest(ctx, base, sub_82239418, {bar, area, 2, kIdApplyButton, 0, 1});
 }
 
 void Describe(PPCContext& ctx, uint8_t* base, uint32_t page) {
@@ -285,6 +315,7 @@ void RefreshPc(PPCContext& ctx, uint8_t* base, uint32_t page) {
 void EnterPc(PPCContext& ctx, uint8_t* base, uint32_t page) {
   REXLOG_INFO("[graw2] main menu: PC SETTINGS (the main menu page in PC mode)");
   graw2::pc::SetShippedConfig("graw2.toml");
+  graw2::pc::Open();
   g_fe = FrontPc{};
   g_fe.active = true;
   g_fe.page = page;
@@ -294,6 +325,7 @@ void EnterPc(PPCContext& ctx, uint8_t* base, uint32_t page) {
 void LeavePc(PPCContext& ctx, uint8_t* base, uint32_t page) {
   REXLOG_INFO("[graw2] main menu: PC SETTINGS closed");
   graw2::pc::CancelPending();
+  graw2::pc::Close();
   g_fe = FrontPc{};
   CallGuest(ctx, base, sub_823E8040, {REX_LOAD_U32(page + 0xA0)});
   CallGuest(ctx, base, sub_82239498, {page});  // the stock rows, then ours (hook below)
@@ -304,9 +336,19 @@ void LeavePc(PPCContext& ctx, uint8_t* base, uint32_t page) {
 }
 
 // B, or A on Back: one level up.
+void AskApply(PPCContext& ctx, uint8_t* base, uint32_t dialog) {
+  g_question = graw2::pc::ApplyQuestion(160);
+  REXLOG_INFO("[graw2] PC SETTINGS: {} question: {}", dialog == kDialogLeave ? "leave" : "apply", g_question);
+  ShowPopup(ctx, base, dialog, kIdApplyTitle, kIdApplyMessage);
+}
+
 void UpPc(PPCContext& ctx, uint8_t* base, uint32_t page) {
   if (g_fe.category < 0) {
-    LeavePc(ctx, base, page);
+    if (graw2::pc::HasPendingChanges()) {
+      AskApply(ctx, base, kDialogLeave);
+    } else {
+      LeavePc(ctx, base, page);
+    }
     return;
   }
   const int was = g_fe.category;
@@ -408,6 +450,9 @@ REX_HOOK_RAW(sub_82239818) {
   }
   const uint32_t page = ctx.r3.u32 - 0x0C;
   const uint32_t key = REX_LOAD_U32(ctx.r5.u32);
+  // A key captured since (on the input thread): the rows again first. The page has no per-frame call in this
+  // state (sub_82239B10 never ran while PC SETTINGS showed: run pcapply2), so a captured key shows at the next key.
+  if (graw2::pc::Generation() != g_fe.generation) RefreshPc(ctx, base, page);
   if (graw2::pc::KeyCapturePending()) {
     if (key == kKeyB) {
       graw2::pc::CancelPending();
@@ -421,22 +466,19 @@ REX_HOOK_RAW(sub_82239818) {
   } else if (key == kKeyB) {
     UpPc(ctx, base, page);
     return;
-  } else if (key == kKeyX || key == kKeyY) {
+  } else if (key == kKeyX) {
+    if (graw2::pc::HasPendingChanges()) {
+      AskApply(ctx, base, kDialogApply);
+    } else {
+      REXLOG_INFO("[graw2] PC SETTINGS: X: nothing to apply");
+    }
+    return;
+  } else if (key == kKeyY) {
     return;
   } else if (key != kKeyA && (key < 0x25 || key > 0x28)) {
     REXLOG_INFO("[graw2] PC SETTINGS: key {:X}", key);
   }
   __imp__sub_82239818(ctx, base);
-}
-
-// The page's per-frame update: a captured key, or the defaults popup's answer, redraws the rows.
-REX_HOOK_RAW(sub_82239B10) {
-  const uint32_t page = ctx.r3.u32;
-  __imp__sub_82239B10(ctx, base);
-  if (g_fe.active && page == g_fe.page && (g_fe.dirty || graw2::pc::Generation() != g_fe.generation)) {
-    g_fe.dirty = false;
-    RefreshPc(ctx, base, page);
-  }
 }
 
 // li r3,0; blr: a default method of many listeners, and method 0 (button 0) of our popup's listener.
@@ -448,15 +490,41 @@ REX_HOOK_RAW(sub_823E9B78) {
     } else if (ctx.r4.u32 == kDialogDefaults && g_fe.active && g_fe.category >= 0) {
       REXLOG_INFO("[graw2] PC SETTINGS: Default settings > accept");
       graw2::pc::RestoreDefaults(g_fe.category);
-      g_fe.dirty = true;
+      RefreshPc(ctx, base, g_fe.page);
+    } else if ((ctx.r4.u32 == kDialogApply || ctx.r4.u32 == kDialogLeave) && g_fe.active) {
+      const bool leave = ctx.r4.u32 == kDialogLeave;
+      REXLOG_INFO("[graw2] PC SETTINGS: {} > accept: applied", leave ? "leave" : "apply");
+      graw2::pc::ApplyChanges();
+      if (leave) {
+        LeavePc(ctx, base, g_fe.page);
+      } else {
+        RefreshPc(ctx, base, g_fe.page);
+      }
     }
   }
   ctx.r3.u64 = 0;
 }
 
+// blr: the popup listener's other methods; method 1 is CANCEL. Leaving with changes > CANCEL puts the old
+// settings back; the other questions' CANCEL keeps the page as it is.
+REX_HOOK_RAW(sub_825CB908) {
+  if (!g.listener || ctx.r3.u32 != g.listener || !g_fe.active) return;
+  const uint32_t dialog = ctx.r4.u32;
+  if (dialog == kDialogLeave) {
+    REXLOG_INFO("[graw2] PC SETTINGS: leave > cancel: the old settings back");
+    graw2::pc::RevertChanges();
+    PPCContext saved = ctx;
+    LeavePc(ctx, base, g_fe.page);
+    ctx = saved;
+  } else if (dialog == kDialogApply || dialog == kDialogDefaults) {
+    REXLOG_INFO("[graw2] PC SETTINGS: {} > cancel", dialog == kDialogApply ? "apply" : "defaults");
+  }
+}
+
 // sub_82233088(out, table, id): a text of the string table as a new string {capacity, characters}. Our ids get
 // our texts, made the way the game copies a text (empty string, then sub_8220ADB0 = assign from characters).
 REX_HOOK_RAW(sub_82233088) {
+  g_base = base;
   const uint32_t text = g.listener ? TextForId(ctx.r5.u32) : 0;
   if (!text) {
     __imp__sub_82233088(ctx, base);
@@ -467,3 +535,4 @@ REX_HOOK_RAW(sub_82233088) {
   CallGuest(ctx, base, sub_8220ADB0, {out, REX_LOAD_U32(text + 4)});
   ctx.r3.u64 = out;
 }
+

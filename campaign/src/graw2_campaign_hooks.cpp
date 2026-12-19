@@ -299,12 +299,42 @@ REXCVAR_DEFINE_BOOL(graw2_open_pc_settings_now, false, "GRAW2/PC",
                     "Set by the pause menu's PC settings (not a setting): the app opens the PC SETTINGS pages "
                     "over the paused game");
 
+REXCVAR_DEFINE_STRING(graw2_popup_title, "", "GRAW2/PC",
+                      "Set by PC SETTINGS while its question is up (not a setting): the Quit popup's title (7 "
+                      "characters at most, as WARNING)");
+REXCVAR_DEFINE_STRING(graw2_popup_message, "", "GRAW2/PC",
+                      "Set by PC SETTINGS while its question is up (not a setting): the Quit popup's message (105 "
+                      "characters at most)");
+
+REXCVAR_DEFINE_STRING(graw2_pc_x_label, "", "GRAW2/PC",
+                      "Set while PC SETTINGS shows on the General options page (not a setting): the button bar's X "
+                      "text (2223, Default settings) becomes this");
+
 // sub_822F3F40(id): a text of the language file, as a new big-endian UTF-16 copy. While Exit game's popup is
-// up, the Quit popup's message (3203) is ours (shorter, written over the copy).
+// up, the Quit popup's message (3203) is ours (shorter, written over the copy); while a PC SETTINGS question
+// is up (graw2_ai_pc_page.cpp), its title (3220, WARNING) and message are; while PC SETTINGS shows, the bar's X
+// (2223) reads Apply.
 REX_HOOK_RAW(sub_822F3F40) {
   const uint32_t id = ctx.r3.u32;
   __imp__sub_822F3F40(ctx, base);
-  if (id != 3203 || !REXCVAR_GET(graw2_exit_armed) || !ctx.r3.u32) return;
+  if (!ctx.r3.u32) return;
+  const std::string& title = REXCVAR_GET(graw2_popup_title);
+  const std::string& message = REXCVAR_GET(graw2_popup_message);
+  const std::string& x_label = REXCVAR_GET(graw2_pc_x_label);
+  std::u16string ours;
+  if (id == 2223 && !x_label.empty()) ours.assign(x_label.begin(), x_label.end());  // the bar's X: Default settings
+  if (id == 3220 && !title.empty()) ours.assign(title.begin(), title.end());
+  if (id == 3203 && !message.empty()) ours.assign(message.begin(), message.end());  // ASCII texts
+  if (!ours.empty()) {
+    const uint32_t buf = ctx.r3.u32;
+    uint32_t len = 0;
+    while (REX_LOAD_U16(buf + len * 2) && len < 4096) ++len;
+    if (ours.size() > len) ours.resize(len);
+    for (uint32_t i = 0; i < ours.size(); ++i) REX_STORE_U16(buf + i * 2, uint16_t(ours[i]));
+    REX_STORE_U16(buf + uint32_t(ours.size()) * 2, 0);
+    return;
+  }
+  if (id != 3203 || !REXCVAR_GET(graw2_exit_armed)) return;
   static const char16_t kExit[] =
       u"You are about to exit to Windows. If you exit, you will lose your current progress.\nExit the game?";
   const char16_t* kText = kExit;

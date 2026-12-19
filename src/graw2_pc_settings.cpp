@@ -105,6 +105,11 @@ std::string g_shipped = "graw2.toml";
 std::map<std::string, int> g_first;  // each model row's choice when PC SETTINGS first showed it
 std::string g_capture_cvar;          // the key row waiting for its key
 std::atomic<unsigned> g_generation{1};
+// Pending changes while PC SETTINGS is open: the model holds its own (HoldChanges); the port's cvar and key
+// rows are held here, as cvar -> value, until ApplyChanges.
+bool g_open = false;
+std::map<std::string, std::string> g_pending;
+rex::ui::SettingsModel::Snapshot g_applied;  // the model's choices at Open / the last apply
 
 std::filesystem::path SettingsPath() {
   // As graw2::UserSettingsPath (graw2_launcher.cpp): next to the exes; a scripted run keeps its own in its
@@ -129,6 +134,62 @@ rex::ui::SettingsModel* Model() {
     REXLOG_INFO("graw2 pc: settings model ready ({})", rex::path_to_utf8(config.settings_path));
   }
   return g_model.get();
+}
+
+// A cvar row's value as the page shows it: the pending one, else the cvar's.
+std::string CvarValue(const std::string& cvar) {
+  const auto it = g_pending.find(cvar);
+  return it != g_pending.end() ? it->second : rex::cvar::GetFlagByName(cvar);
+}
+
+// A change of a cvar row: held while PC SETTINGS is open, else set and saved now.
+void SetCvar(const std::string& cvar, const std::string& value) {
+  if (!g_open) {
+    rex::cvar::SetFlagByName(cvar, value);
+    Model()->SaveAll();
+    return;
+  }
+  if (value == rex::cvar::GetFlagByName(cvar)) {
+    g_pending.erase(cvar);
+  } else {
+    g_pending[cvar] = value;
+  }
+}
+
+// Why a row still needs a restart in game (the SDK's Row::restart says only that it does).
+std::string RestartWhy(const std::string& key) {
+  if (key == "resolution") return "the game sizes its picture at start";
+  if (key == "button_pictures") return "loaded at start";
+  if (key == "aspect_ratio") return "set at start";
+  return "read at start";
+}
+
+std::vector<std::string> RestartNotesLocked() {
+  std::vector<std::string> notes;
+  if (!g_open) return notes;
+  for (const auto& row : Model()->Rows()) {
+    if (!row.restart || row.choices.empty()) continue;
+    const auto it = std::find_if(g_applied.begin(), g_applied.end(), [&](const auto& p) { return p.first == row.key; });
+    if (it != g_applied.end() && it->second != row.index) notes.push_back(row.key);
+  }
+  return notes;
+}
+
+void ApplyLocked() {
+  const auto notes = RestartNotesLocked();
+  for (const auto& [cvar, value] : g_pending) {
+    rex::cvar::SetFlagByName(cvar, value);
+    REXLOG_INFO("graw2 pc: {} = {}", cvar, value);
+  }
+  g_pending.clear();
+  if (g_open) {
+    Model()->ApplyChanges();  // applies what can be live and saves everything, the port's cvars too
+    g_applied = Model()->TakeSnapshot();
+  } else {
+    Model()->SaveAll();
+  }
+  for (const auto& n : notes) REXLOG_INFO("graw2 pc: after a restart: {}", n);
+  g_generation.fetch_add(1);
 }
 
 // A cvar's value in the shipped settings file (Restore defaults), "" if it isn't there.
@@ -211,7 +272,7 @@ std::vector<Source> Sources(int category) {
 }
 
 int CvarIndex(const CvarRow& c) {
-  const std::string now = rex::cvar::GetFlagByName(c.cvar);
+  const std::string now = CvarValue(c.cvar);
   for (size_t i = 0; i < c.choices.size(); ++i) {
     if (now == c.choices[i].second) return int(i);
   }
@@ -246,7 +307,7 @@ Line LineOf(const Source& s) {
       l.kind = Line::Kind::kKey;
       l.label = s.key->label;
       l.value = g_capture_cvar == s.key->cvar ? std::string("Press a key")
-                                             : KeysText(rex::cvar::GetFlagByName(s.key->cvar));
+                                             : KeysText(CvarValue(s.key->cvar));
       l.help = g_capture_cvar == s.key->cvar
                    ? "Press the new key, mouse button or wheel for this action. Esc keeps the key."
                    : "Select to change the key (its other keys stay).";
@@ -254,7 +315,7 @@ Line LineOf(const Source& s) {
     case Source::Type::kDefaults:
       l.kind = Line::Kind::kDefaults;
       l.label = "Default settings";
-      l.help = "Puts this page's settings back to the port's defaults.";
+      l.help = "Puts this page's settings back to the port's defaults (asks first).";
       break;
   }
   return l;
@@ -299,16 +360,15 @@ bool Step(int category, int row, int step) {
     const int n = int(s.model.choices.size());
     const int index = ((s.model.index + step) % n + n) % n;
     if (!Model()->Choose(s.model.key, index)) return false;
-    Model()->SaveAll();
-    REXLOG_INFO("graw2 pc: {} = {}", s.model.key, s.model.choices[size_t(index)]);
+    if (!g_open) Model()->SaveAll();
+    REXLOG_INFO("graw2 pc: {} = {}{}", s.model.key, s.model.choices[size_t(index)], g_open ? " (pending)" : "");
     return true;
   }
   if (s.type == Source::Type::kCvar) {
     const int n = int(s.cvar->choices.size());
     const int index = ((CvarIndex(*s.cvar) + step) % n + n) % n;
-    rex::cvar::SetFlagByName(s.cvar->cvar, s.cvar->choices[size_t(index)].second);
-    Model()->SaveAll();
-    REXLOG_INFO("graw2 pc: {} = {}", s.cvar->cvar, s.cvar->choices[size_t(index)].second);
+    SetCvar(s.cvar->cvar, s.cvar->choices[size_t(index)].second);
+    REXLOG_INFO("graw2 pc: {} = {}{}", s.cvar->cvar, s.cvar->choices[size_t(index)].second, g_open ? " (pending)" : "");
     return true;
   }
   return false;
@@ -326,7 +386,7 @@ void BeginKeyCapture(int category, int row) {
     if (!key.empty()) {
       // The new key first; the action's other keys stay (menu keys such as Enter among them).
       std::vector<std::string> keys{key};
-      std::stringstream ss(rex::cvar::GetFlagByName(cvar));
+      std::stringstream ss(CvarValue(cvar));
       std::string k;
       std::getline(ss, k, ',');  // the old first key goes
       while (std::getline(ss, k, ',')) {
@@ -334,9 +394,8 @@ void BeginKeyCapture(int category, int row) {
       }
       std::string value;
       for (const auto& x : keys) value += (value.empty() ? "" : ",") + x;
-      rex::cvar::SetFlagByName(cvar, value);
-      Model()->SaveAll();
-      REXLOG_INFO("graw2 pc: {} = {}", cvar, value);
+      SetCvar(cvar, value);
+      REXLOG_INFO("graw2 pc: {} = {}{}", cvar, value, g_open ? " (pending)" : "");
     }
     g_capture_cvar.clear();
     g_generation.fetch_add(1);
@@ -371,11 +430,83 @@ void RestoreDefaults(int category) {
       if (v.empty()) {
         if (const auto* info = rex::cvar::GetFlagInfo(cvar)) v = info->default_value;
       }
-      rex::cvar::SetFlagByName(cvar, v);
+      SetCvar(cvar, v);
     }
   }
-  Model()->SaveAll();
+  ApplyLocked();
   REXLOG_INFO("graw2 pc: page {} back to the defaults", category);
+}
+
+void Open() {
+  std::lock_guard lock(g_mutex);
+  Model()->HoldChanges(true);
+  g_applied = Model()->TakeSnapshot();
+  g_pending.clear();
+  g_open = true;
+}
+
+void Close() {
+  std::lock_guard lock(g_mutex);
+  if (!g_open) return;
+  g_pending.clear();
+  Model()->HoldChanges(false);
+  g_applied.clear();
+  g_open = false;
+}
+
+bool HasPendingChanges() {
+  std::lock_guard lock(g_mutex);
+  return g_open && (!g_pending.empty() || Model()->HasPendingChanges());
+}
+
+void ApplyChanges() {
+  std::lock_guard lock(g_mutex);
+  ApplyLocked();
+  REXLOG_INFO("graw2 pc: changes applied");
+}
+
+void RevertChanges() {
+  std::lock_guard lock(g_mutex);
+  if (!g_open) return;
+  Model()->RevertChanges();
+  g_pending.clear();
+  g_generation.fetch_add(1);
+  REXLOG_INFO("graw2 pc: changes put back");
+}
+
+std::vector<std::string> RestartNotes() {
+  std::lock_guard lock(g_mutex);
+  return RestartNotesLocked();
+}
+
+std::string ApplyQuestion(size_t max_chars) {
+  std::vector<std::pair<std::string, std::string>> notes;  // label, why
+  {
+    std::lock_guard lock(g_mutex);
+    const auto rows = Model()->Rows();
+    for (const auto& key : RestartNotesLocked()) {
+      for (const auto& r : rows) {
+        if (r.key == key) notes.emplace_back(r.label, RestartWhy(key));
+      }
+    }
+  }
+  const std::string q = "Apply these settings?";
+  if (notes.empty()) return q;
+  // With the reasons if they fit, else the names; whole notes only, the rest as "+N more".
+  for (const bool why : {true, false}) {
+    std::string text = q + "\nAfter a restart: ";
+    size_t shown = 0;
+    for (; shown < notes.size(); ++shown) {
+      std::string next = (shown ? ", " : "") + notes[shown].first + (why ? " (" + notes[shown].second + ")" : "");
+      const size_t left = notes.size() - shown - 1;
+      const size_t tail = left ? fmt::format(" +{} more.", left).size() : 1;
+      if (text.size() + next.size() + tail > max_chars) break;
+      text += next;
+    }
+    if (shown == notes.size()) return text + ".";
+    if (!why && shown > 0) return text + fmt::format(" +{} more.", notes.size() - shown);
+  }
+  return q + "\nSome need a restart.";
 }
 
 }  // namespace graw2::pc

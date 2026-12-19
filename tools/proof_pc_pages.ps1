@@ -3,7 +3,8 @@
 #   -Step campaign : graw2_campaign.exe, mission 4 tour to the pause menu > PC settings (tests/input/pause_pc_pages.txt).
 # The settings file is the run's own (user data folder), never the player's. Takes _shared\locks\run.lock (and waits
 # while a GRAW (1) program runs), deletes it after; stops only its own pids.
-param([Parameter(Mandatory = $true)][ValidateSet('front', 'campaign')][string]$Step, [string]$Name = 'pcpages1', [int]$Timeout = 420)
+param([Parameter(Mandatory = $true)][ValidateSet('front', 'campaign')][string]$Step, [string]$Name = 'pcpages1', [int]$Timeout = 420,
+      [string]$Script = '')  # another script in tests\input (default: front_pc_pages.txt / pause_pc_pages.txt)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'gpu_guard.ps1')  # RTX 4090 only (owner's rule)
@@ -42,10 +43,12 @@ try {
              "--user_data_root=`"$userData`"", "--cache_root=`"$(Join-Path $root 'work\cache')`"") + $Rtx4090Args
   if ($Step -eq 'front') {
     $exe = 'graw2.exe'
-    $args2 += "--input_script=`"$root\tests\input\front_pc_pages.txt`""
+    $s = if ($Script) { $Script } else { 'front_pc_pages.txt' }
+    $args2 += "--input_script=`"$root\tests\input\$s`""
   } else {
     $exe = 'graw2_campaign.exe'
-    $args2 += @("--input_script=`"$root\tests\input\pause_pc_pages.txt`"", '--graw2_test_all_missions=true')
+    $s = if ($Script) { $Script } else { 'pause_pc_pages.txt' }
+    $args2 += @("--input_script=`"$root\tests\input\$s`"", '--graw2_test_all_missions=true')
   }
   $p = Start-Process -FilePath (Join-Path $bin $exe) -ArgumentList $args2 -WorkingDirectory $bin -PassThru
   "started $exe pid $($p.Id)"
@@ -59,4 +62,4 @@ try {
   "lock released"
 }
 if (Test-Path $log) { Test-Rtx4090Logs -Files $log }
-if (Test-Path $log) { Select-String -Path $log -Pattern 'graw2 pc|PC SETTINGS|pause pc|key capture|\[graw2\] main menu|Input: ' | ForEach-Object { $_.Line } | Select-Object -First 80 }
+if (Test-Path $log) { Select-String -Path $log -Pattern 'graw2 pc|PC SETTINGS|pause pc|key capture|\[graw2\] main menu|Input: |Options: |internal resolution' | ForEach-Object { $_.Line } | Select-Object -First 80 }

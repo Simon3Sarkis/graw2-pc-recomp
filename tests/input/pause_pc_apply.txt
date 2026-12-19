@@ -1,0 +1,166 @@
+# Campaign: PC SETTINGS changes held until Apply, on the game's own General options page and Yes/No popup.
+# Keyboard and mouse > Mouse sensitivity Right (pending) > X: Apply question > No (still pending) > X > Yes (applied).
+# Right > B > B: leave question > No (the applied value back) > pause menu. PC settings again: the applied value.
+# Graphics > Resolution Right > X: the question lists what needs a restart > No > B > B > No (put back). Keyboard
+# page end: Default settings question > No; Left > B > B: leave question > Yes (applied). The popup opens on No
+# (as the game's own Quit popup); Yes is UP then A. Quick mission 4 as pause_pc_pages.txt; --graw2_test_all_missions=true.
+# Run by tools/proof_pc_pages.ps1 -Step campaign -Script pause_pc_apply.txt.
+0      log pc apply start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++500   press DOWN 150
++500   press DOWN 150
++500   press DOWN 150
++800   snap 00_list
++300   press A 150
++3000  press A 150
++3000  log loading
++70000 press A 150
++4000  snap 08_loadout
++300   press A 150
++4000  press A 150
++3000  snap 09_play_a
++3000  press START 150
++2000  snap c00_pause
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++700   press UP 150
++300   press UP 150
++700   snap c01_pc_row
++300   press A 150
++1800  snap c02_pc_settings
++300   log keyboard page
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++500   press A 150
++1800  snap p10_keyboard
++300   press RIGHT 150
++800   snap p11_pending
++300   press X 150
++1800  snap p12_apply_question
++300   press DOWN 150
++500   press A 150
++1800  snap p13_after_no
++300   press X 150
++1800  press UP 150
++500   press A 150
++1800  snap p14_applied
++300   press RIGHT 150
++800   press B 150
++1200  press B 150
++1800  snap p20_leave_question
++300   press DOWN 150
++500   press A 150
++2000  snap p21_pause_after_no
++300   log pc settings again
++300   press A 150
++1800  log open keyboard
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++500   press A 150
++1800  snap p30_keyboard_again
++300   press B 150
++1200  log graphics
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++500   press A 150
++1800  snap p40_graphics
++300   press RIGHT 150
++800   snap p41_resolution_pending
++300   press X 150
++1800  snap p42_restart_note
++300   press DOWN 150
++500   press A 150
++1200  press B 150
++1200  press B 150
++1800  snap p43_leave_question
++300   press DOWN 150
++500   press A 150
++2000  snap p44_pause_put_back
++300   log defaults question
++300   press A 150
++1800  log open keyboard
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++500   press A 150
++1800  log to the end
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++800   snap p50_defaults_row
++300   press A 150
++1800  snap p51_defaults_question
++300   press DOWN 150
++500   press A 150
++1800  snap p52_after_no
++300   log leave with yes
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++300   press UP 150
++800   press LEFT 150
++800   snap p53_pending_again
++300   press B 150
++1200  press B 150
++1800  snap p54_leave_question
++300   press UP 150
++500   press A 150
++2000  snap p55_pause_after_yes
++1000  quit

@@ -529,6 +529,39 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - The SDK overlay only behind `graw2_test_overlay_settings` (off; testing): `OpenPcSettings` in both apps returns
       without it, and the rows call the native pages.
 
+30. **Settings part B: changes held until Apply, questions in the game's own popups (2026-12-19).** SDK `graw2`:
+    Forza 3's `settings-model` (9f207ebd as 53c1a2ec, 53a5ff90 as 70968ba7, the `Config` conflict kept both; 645f8180
+    skipped, graw2 has it from 863e18cb) and GRAW's 70b45b74 (virtual pad in the background, dc03e745).
+    `src/graw2_pc_settings.cpp`: `Open()` -> `SettingsModel::HoldChanges(true)`; a step only changes what the rows
+    show (the model's choices, the port's cvar / key rows in a pending map); `ApplyChanges()` sets the pending cvars,
+    then `SettingsModel::ApplyChanges()` (applies what can be live, saves all); `RevertChanges()`; `ApplyQuestion(n)`
+    = "Apply these settings?" plus the changed rows with `Row::restart` and why ("Resolution (the game sizes its
+    picture at start)"), names only / "+N more" when it doesn't fit n characters.
+    - **Front end:** X (bar: B Back, X Apply, A Accept) asks in the page's ACCEPT / CANCEL popup; B out of PC SETTINGS
+      with changes asks the same, CANCEL puts the old settings back, ACCEPT applies, both then leave; Default settings
+      asks its own. CANCEL is the popup listener's method 1 (`sub_825CB908`, a shared blr, hooked for our listener
+      only). The page's `sub_82239B10` never runs while PC SETTINGS shows (pcapply2: no call logged; four other page
+      methods neither, pcapply3), so answers act inside the popup callbacks, and a captured key shows at the next
+      key event (open: a real key press, which a script can't send).
+    - **Campaign:** X asks in the pause menu's own Yes/No popup (the Quit popup, type 1, title and message ours:
+      `graw2_popup_title` / `_message`, written over texts 3220 / 3203, at most 7 / 105 characters); B out of PC
+      SETTINGS or Start with changes asks the same (No puts the old settings back, then the pause menu); Default
+      settings (A on its row) asks its own. While a question is up `sub_8828B200` (state 12) is ours: the stock one
+      would run type 1's Yes = quit the mission. The popup opens on No, as the game's own Quit popup (pcapply4: A
+      answered No each time). The bar's X reads Apply in PC mode (text 2223 while `graw2_pc_x_label` is set).
+    - Proof (RTX 4090, run lock): work/pcapply5-front (20 pictures) and work/pcapply5-campaign (25): sensitivity
+      Right = pending, X, CANCEL / No (still pending), X, ACCEPT / Yes ("Options: changes applied"), Right, leave
+      question, CANCEL / No ("changes put back", main menu / pause menu), the applied 1.25 on return, Left, leave >
+      ACCEPT / Yes (applied), Resolution Right > X: "After a restart: Resolution (the game sizes its picture at
+      start)" > CANCEL > leave > CANCEL (put back), Default settings question > CANCEL / No. Both runs' settings files
+      end with mnk_sensitivity = 1.0. pcapply1: leaving after CANCEL never happened (it waited for sub_82239B10);
+      pcapply4: the restart note didn't fit the campaign popup ("+1 more"), reasons shortened.
+    - Not live yet: the render scale (`reset_gpu_context` not passed: RequestContextReset untried in GRAW 2's
+      renderer), so Resolution stays a restart row and its question says so.
+    - First-start draw scale (`ApplyDisplayDefaults`): now `SetFlagFromCommandLine` (GRAW's fix, SDK-FIXES "~23:00,
+      GRAW": a plain set is lost, the GPU plugin registers the cvar later), skipped when the real command line names
+      the scale. Not run on a fresh folder here (the test runs give their own user folder, the shipped 1x stays).
+
 ## Test loop
 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Timeout s] [-Program front|campaign] [-GameArgs @(...)]`

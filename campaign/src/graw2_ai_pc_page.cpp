@@ -20,10 +20,21 @@
 //   +0x16E0(*(d + 8), 0xBFE9F63E). Sounds: API+0xB1C(id, *(0x885CFD28 + 0x218), -1, 1) (2 back, 3 move,
 //   4 select). API table: *(0x885B9DAC).
 //
+// The pause menu's Yes/No popup (found 2026-12-19): sub_8827EE08(this, type) shows it (page *(d + 0xE4); the
+//   type is kept at byte d + 0xEC; sub_8827AB28 fills it, type 1 = Quit game: title 3220 WARNING, message 3203,
+//   Yes 3241 / No 3240), then state 12, whose handler sub_8828B200 reads the popup's input:
+//   sub_8827EEF8(this, d + 0x368, &key); event 0x2F = picked (sound 4): the answer is the focused row of the
+//   popup's list, API+0x24DC(API+0x16DC(*(d + 0xE4), key)), 0 = Yes; sub_88285A48(this) closes the popup;
+//   up/down sound 3, anything else sound 5 (B does nothing, as on the console). Then a switch on the type.
+//
 // graw2_pc_menu_rows (on): the pause menu's PC settings row opens General options in PC mode: the title
 // reads PC SETTINGS and its rows are the PC pages (graw2_pc_settings.h): first the pages (Display, Graphics,
-// ...), A opens one, its rows change with Left/Right or A (applied at once), X = Default settings (the
-// page's own, at once, as the game's), B goes back up, then to the pause menu. Off: the console's pause menu.
+// ...), A opens one, its rows change with Left/Right or A (held until Apply), X asks "Apply these settings?"
+// (with what still needs a restart, and why), Default settings asks its own question, B goes back up, then to
+// the pause menu: with changes, the Apply question first (No puts the old settings back). Start with changes
+// asks the same, then goes back to the pause menu. The questions are the Quit popup (type 1) with our title and
+// message (graw2_popup_title / graw2_popup_message, written over its texts in graw2_campaign_hooks.cpp); while
+// one is up, sub_8828B200 is ours (the type 1 switch would quit the mission). Off: the console's pause menu.
 
 #include "../generated/ai/graw2_campaign_init.h"
 
@@ -58,6 +69,11 @@ constexpr uint32_t kButtonEvent = 12;
 constexpr uint32_t kLeft = 0x25, kUp = 0x26, kRight = 0x27, kDown = 0x28, kA = 0x2F, kB = 0x30, kX = 0x31,
                    kStart = 0x33;
 constexpr int kColLabel = 2, kColValue = 3;
+constexpr uint32_t kStatePopup = 12, kPopupQuit = 1;
+constexpr uint32_t kEventPicked = 0x2F, kEventNone = 0x63;
+constexpr size_t kPopupMessageMax = 105;  // the Quit message's length: ours is written over it
+
+enum class Question { kNone, kApply, kLeave, kDefaults };
 
 struct PcPage {
   bool active = false;
@@ -65,6 +81,8 @@ struct PcPage {
   int rows = 0;
   unsigned generation = 0;
   bool help_pending = false;  // the grid applies a new focus a frame later: the help line again next frame
+  Question question = Question::kNone;  // up in the Yes/No popup
+  bool refresh = false;                 // a question's answer changed the rows: redraw next frame
 };
 PcPage g_pc;  // the game's menu thread only
 
@@ -246,10 +264,58 @@ void Refresh(PPCContext& ctx, uint8_t* base, uint32_t menu) {
 void Leave(PPCContext& ctx, uint8_t* base, uint32_t menu) {
   REXLOG_INFO("graw2 pause pc: PC SETTINGS closed");
   graw2::pc::CancelPending();
+  graw2::pc::Close();
+  rex::cvar::SetFlagByName("graw2_pc_x_label", "");
   g_pc = PcPage{};
   Sound(ctx, base, 2);
   Call(ctx, base, sub_88276F00, {menu, 0xFFFFFFFFu});
   SetState(ctx, base, kStatePause);
+}
+
+// A question in the game's Yes/No popup (the Quit popup with our texts).
+void Ask(PPCContext& ctx, uint8_t* base, uint32_t menu, Question q) {
+  std::string title = "APPLY", message;
+  if (q == Question::kDefaults) {
+    title = "DEFAULT";
+    message = "Put this page's settings back to the defaults?";
+  } else {
+    message = graw2::pc::ApplyQuestion(kPopupMessageMax);
+  }
+  REXLOG_INFO("graw2 pause pc: question {}: {}", int(q), message);
+  rex::cvar::SetFlagByName("graw2_popup_title", title);
+  rex::cvar::SetFlagByName("graw2_popup_message", message);
+  g_pc.question = q;
+  Sound(ctx, base, 4);
+  Call(ctx, base, sub_8827EE08, {menu, kPopupQuit});
+  SetState(ctx, base, kStatePopup);
+}
+
+void Answer(PPCContext& ctx, uint8_t* base, uint32_t menu, bool yes) {
+  const Question q = g_pc.question;
+  g_pc.question = Question::kNone;
+  rex::cvar::SetFlagByName("graw2_popup_title", "");
+  rex::cvar::SetFlagByName("graw2_popup_message", "");
+  REXLOG_INFO("graw2 pause pc: question {} > {}", int(q), yes ? "yes" : "no");
+  switch (q) {
+    case Question::kApply:
+      if (yes) graw2::pc::ApplyChanges();
+      break;
+    case Question::kDefaults:
+      if (yes) graw2::pc::RestoreDefaults(g_pc.category);
+      break;
+    case Question::kLeave:
+      if (yes) {
+        graw2::pc::ApplyChanges();
+      } else {
+        graw2::pc::RevertChanges();
+      }
+      Leave(ctx, base, menu);
+      return;
+    default:
+      break;
+  }
+  g_pc.refresh = true;
+  SetState(ctx, base, kStateGeneralOptions);
 }
 
 // One frame of the page in PC mode, in place of the game's handler.
@@ -262,7 +328,10 @@ void Handle(PPCContext& ctx, uint8_t* base, uint32_t menu) {
       break;
     }
   }
-  if (graw2::pc::Generation() != g_pc.generation) Refresh(ctx, base, menu);  // a captured key came
+  if (g_pc.refresh || graw2::pc::Generation() != g_pc.generation) {  // an answer, or a captured key came
+    g_pc.refresh = false;
+    Refresh(ctx, base, menu);
+  }
   if (g_pc.help_pending && id == 0x63) {
     g_pc.help_pending = false;
     ShowHelp(ctx, base, menu);
@@ -305,19 +374,17 @@ void Handle(PPCContext& ctx, uint8_t* base, uint32_t menu) {
         Sound(ctx, base, 4);
         Refresh(ctx, base, menu);
       } else if (lines[size_t(row)].kind == Kind::kDefaults) {
-        graw2::pc::RestoreDefaults(g_pc.category);
-        Sound(ctx, base, 4);
-        Refresh(ctx, base, menu);
+        Ask(ctx, base, menu, Question::kDefaults);
       } else if (graw2::pc::Step(g_pc.category, row, 1)) {
         Refresh(ctx, base, menu);
         Sound(ctx, base, 3);
       }
       break;
     case kX:
-      if (g_pc.category >= 0) {
-        graw2::pc::RestoreDefaults(g_pc.category);
-        Sound(ctx, base, 4);
-        Refresh(ctx, base, menu);
+      if (graw2::pc::HasPendingChanges()) {
+        Ask(ctx, base, menu, Question::kApply);
+      } else {
+        Sound(ctx, base, 5);  // nothing to apply
       }
       break;
     case kB:
@@ -326,14 +393,22 @@ void Handle(PPCContext& ctx, uint8_t* base, uint32_t menu) {
         g_pc.category = -1;
         Sound(ctx, base, 2);
         Build(ctx, base, menu, was);
+      } else if (graw2::pc::HasPendingChanges()) {
+        Ask(ctx, base, menu, Question::kLeave);
       } else {
         Leave(ctx, base, menu);
       }
       break;
     case kStart:
+      if (graw2::pc::HasPendingChanges()) {
+        Ask(ctx, base, menu, Question::kLeave);
+        break;
+      }
       // Back to the game, as the page's own Start does (sub_882904D0 at 0x88290ADC).
       REXLOG_INFO("graw2 pause pc: Start: back to the game");
       graw2::pc::CancelPending();
+      graw2::pc::Close();
+      rex::cvar::SetFlagByName("graw2_pc_x_label", "");
       g_pc = PcPage{};
       Sound(ctx, base, 0x16);
       Call(ctx, base, sub_8827F1C8, {menu});
@@ -355,6 +430,8 @@ namespace graw2 {
 void OpenPausePcSettings(PPCContext& ctx, uint8_t* base, uint32_t menu) {
   REXLOG_INFO("graw2 pause pc: PC SETTINGS opened (General options page in PC mode)");
   graw2::pc::SetShippedConfig("graw2_campaign.toml");
+  graw2::pc::Open();
+  rex::cvar::SetFlagByName("graw2_pc_x_label", "Apply");  // the bar's X (text 2223, made when the page opens)
   g_pc = PcPage{};
   g_pc.active = true;
   Sound(ctx, base, 4);
@@ -397,4 +474,31 @@ REX_HOOK_RAW(sub_882904D0) {
   Handle(ctx, base, menu);
   Call(ctx, base, sub_88031728, {scope});
   ctx = outer;
+}
+
+// The pause menu's popup handler (state 12): while a PC SETTINGS question is up, ours, as the game's reads its
+// popup (0x8828BA78), without the type 1 (Quit game) answer.
+REX_HOOK_RAW(sub_8828B200) {
+  if (g_pc.question == Question::kNone) {
+    __imp__sub_8828B200(ctx, base);
+    return;
+  }
+  const uint32_t menu = ctx.r3.u32;
+  static uint32_t key_slot = 0;
+  if (!key_slot) key_slot = rex::Runtime::instance()->memory()->SystemHeapAlloc(16);
+  REX_STORE_U32(key_slot, 0);
+  const uint32_t event_at = Data(base, menu) + 0x368;
+  Call(ctx, base, sub_8827EEF8, {menu, event_at, key_slot});
+  const uint32_t event = REX_LOAD_U32(event_at);
+  if (event == kEventPicked) {
+    Sound(ctx, base, 4);
+    const uint32_t list = CallApi(ctx, base, 0x16DC, {REX_LOAD_U32(Data(base, menu) + 0xE4), REX_LOAD_U32(key_slot)});
+    const bool yes = (CallApi(ctx, base, 0x24DC, {list}) & 0xFF) == 0;
+    Call(ctx, base, sub_88285A48, {menu});
+    Answer(ctx, base, menu, yes);
+  } else if (event == kUp || event == kDown) {
+    Sound(ctx, base, 3);
+  } else if (event != kEventNone) {
+    Sound(ctx, base, 5);
+  }
 }

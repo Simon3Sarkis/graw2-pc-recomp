@@ -1,0 +1,113 @@
+# Front end: PC SETTINGS changes held until Apply (the game's own page and ACCEPT / CANCEL popup; no overlay).
+# Keyboard and mouse > Mouse sensitivity Right (pending) > X: Apply question > CANCEL (still pending) > X > ACCEPT
+# (applied). Right again > B > B: leave question > CANCEL (the applied value back) > main menu. PC Settings again:
+# the applied value; Left > B > B > ACCEPT (applied) > main menu. Graphics > Resolution Right > X: the question
+# lists what needs a restart > CANCEL > B > B > CANCEL (put back). Keyboard page end: Default settings question >
+# CANCEL. Run by tools/proof_pc_pages.ps1 -Step front -Script front_pc_apply.txt.
+0      log pc apply start
++0     waitpixel 300 590 199 68 12 30 300000
++1500  waitpixel 300 590 199 68 12 30 30000
++2500  press START 150
++0     waitpixel 200 173 252 251 251 30 30000
++1000  press DOWN 150
++800   press DOWN 150
++800   press A 150
++1500  snap a01_pc_settings
++300   log keyboard page
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++500   press A 150
++1500  snap a10_keyboard
++300   press RIGHT 150
++800   snap a11_pending
++300   press X 150
++1500  snap a12_apply_question
++300   press DOWN 150
++500   press A 150
++1500  snap a13_after_cancel
++300   press X 150
++1500  press A 150
++1500  snap a14_applied
++300   press RIGHT 150
++800   press B 150
++1000  press B 150
++1500  snap a20_leave_question
++300   press DOWN 150
++500   press A 150
++2000  snap a21_main_after_cancel
++300   log pc settings again
++300   press A 150
++1500  press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++500   press A 150
++1500  snap a30_keyboard_again
++300   press LEFT 150
++800   press B 150
++1000  press B 150
++1500  snap a31_leave_question
++300   press A 150
++2000  snap a32_main_after_accept
++300   log restart note
++300   press A 150
++1500  press DOWN 150
++500   press A 150
++1500  snap a40_graphics
++300   press RIGHT 150
++800   snap a41_resolution_pending
++300   press X 150
++1500  snap a42_restart_note
++300   press DOWN 150
++500   press A 150
++1000  press B 150
++1000  press B 150
++1500  snap a43_leave_question
++300   press DOWN 150
++500   press A 150
++2000  snap a44_main_put_back
++300   log defaults question
++300   press A 150
++1500  press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++500   press A 150
++1500  log to the end
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++800   snap a50_defaults_row
++300   press A 150
++1500  snap a51_defaults_question
++300   press DOWN 150
++500   press A 150
++1500  snap a52_after_cancel
++300   press B 150
++1000  press B 150
++1500  snap a53_main_end
++1000  quit
