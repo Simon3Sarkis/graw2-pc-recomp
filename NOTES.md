@@ -701,6 +701,13 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       So in play the steady cost (one frame in four takes two vblanks at ~5300 draws) matters more than the four
       hitches. Next: the same with GPU timestamps (`vulkan_gpu_timestamp_buckets`) to split GPU from command
       processor, and the guest threads sampled at the game stalls.
+    - **Front end (run hitch2_front, `-Timing`, front_tour.txt):** 843 swaps at 30 a second (median 33.1 ms, as the
+      console's menus), 0 pipelines and 4 tiny libraries made while drawing. 18 frames of 41-104 ms, all from the boot
+      logos to the main menu (15:40:55-15:41:15; title snap at 15:41:10.9), and **each one is the command processor
+      waiting for the game** (wait_reg_mem 40-101 ms of the frame): the game thread is late (movies / title loading),
+      not the GPU. The campaign it then started (no script after launch, its menu idle 2.5 min): 60 a second, two
+      frames over 60 ms (72 ms at its first frame, 81 ms at 15:43:42, game waits). Next: sample the front end's guest
+      threads during the logos (tools/sample_threads.py) to see what the game thread does in those 40-100 ms.
     - **Menu mouse on the Missions list and Team mates / Weapons pages** (NOTES 36's gap): a menu is also "no camera
       update in play for 300 ms" (AI DLL `sub_88222070`, the pitch writer's caller, bumps `graw2_play_tick`).
       **Proof mmouse2** (RTX 4090, tests/input/camp_menu_mouse2.txt, only test mouse events up to play): "menu" from the
