@@ -1,11 +1,6 @@
-// graw2 - setup and launcher (see graw2_launcher.h).
-//
-// First start: the setup window (the SDK's launcher) asks for the player's GRAW 2 disc image, which is
-// read in place (no extraction), checks it against supported-discs.json, builds every shader with a
-// progress bar (both programs: graw2.exe --build_shaders runs graw2_campaign.exe --build_shaders first),
-// makes the window/shortcut icon from the disc's own thumbnail, and offers Play. The choice goes to
-// graw2.user.toml next to the exes, which both programs read. Later starts go straight to the game
-// unless the check fails, this build is newer than the setup, or `launcher` is on.
+// graw2 - where the game is, the player's settings file, the disc check, the icon, the portable layout
+// (see graw2_launcher.h). The setup window itself is graw2_install.cpp; the settings live in PC SETTINGS
+// inside the game (the SDK's settings pages over the paused menu).
 
 #include "graw2_launcher.h"
 
@@ -30,17 +25,13 @@
 #include <rex/filesystem/file.h>
 #include <rex/logging.h>
 #include <rex/system/xtypes.h>
+#include <rex/ui/image_decode.h>
+#include <rex/ui/native_setup.h>
 
 #if defined(_WIN32)
 #include <windows.h>
-#include <objbase.h>
-#include <shlobj.h>
-#include <shobjidl.h>
 #endif
 
-REXCVAR_DEFINE_BOOL(launcher, false, "GRAW 2",
-                    "Show the setup / launcher window at every start (it shows anyway on the first "
-                    "start, after an update, or when the game can't be found). Scripted runs skip it.");
 REXCVAR_DEFINE_BOOL(graw2_front_end_own_store, true, "GRAW 2",
                     "The front end (graw2.exe: menus and multiplayer) keeps its shaders in a store of its own "
                     "(<cache_root>/front_end), so it prepares only the shaders it draws, not the campaign's "
@@ -54,15 +45,14 @@ REXCVAR_DEFINE_STRING(graw2_front_end_centroid_patterns, "", "GRAW 2",
 REXCVAR_DEFINE_BOOL(graw2_capture_boot_shaders, false, "GRAW 2",
                     "Set by the shader build (not a setting): boot the front end hidden until its run-time "
                     "shader compile is over, so those shaders are in the store before the first real start");
-REXCVAR_DEFINE_STRING(graw2_setup_version, "", "GRAW 2",
-                      "Build the setup last ran for (written by the setup; later starts skip it)");
+REXCVAR_DEFINE_BOOL(graw2_build_boot_capture, true, "GRAW 2",
+                    "Shader build: boot the front end hidden once to capture the shaders it compiles at "
+                    "every start (the install's step; a new graphics driver only needs the pipelines, so "
+                    "its update turns this off)");
 
 namespace graw2 {
 
 namespace {
-
-// Changes when a new build needs the setup again (new shader recipe, new checks).
-constexpr char kSetupVersion[] = "2026-12-18.1";
 
 // SHA-1 (FIPS 180-4), for the disc check against supported-discs.json.
 std::string Sha1Hex(std::span<const uint8_t> data) {
@@ -166,6 +156,14 @@ std::filesystem::path IconPath() { return rex::filesystem::GetExecutableFolder()
 
 }  // namespace
 
+void ApplyPortablePaths(rex::PathConfig& paths) {
+  const auto exe_dir = rex::filesystem::GetExecutableFolder();
+  std::error_code ec;
+  if (!std::filesystem::exists(exe_dir / "portable.txt", ec)) return;
+  if (!rex::cvar::HasNonDefaultValue("user_data_root")) paths.user_data_root = exe_dir / "userdata";
+  if (!rex::cvar::HasNonDefaultValue("cache_root")) paths.cache_root = paths.user_data_root / "cache";
+}
+
 std::filesystem::path UserSettingsPath() {
   return rex::filesystem::GetExecutableFolder() / "graw2.user.toml";
 }
@@ -228,62 +226,42 @@ rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path) 
                 "made and tested with."};
 }
 
-bool SetupDone() { return REXCVAR_GET(graw2_setup_version) == kSetupVersion; }
-
-void MarkSetupDone() {
-  rex::cvar::SetFlagByName("graw2_setup_version", kSetupVersion);
-  rex::cvar::SaveConfigValues(UserSettingsPath(), {"graw2_setup_version", "game_data_root"});
-}
-
-std::filesystem::path MakeIconFromGame(const std::filesystem::path& game_path) {
-  const auto ico = IconPath();
-  std::error_code ec;
-  if (std::filesystem::exists(ico, ec)) return ico;
+std::string MakeIconFromGame(const std::filesystem::path& game_path, const std::filesystem::path& ico) {
   GameReader game(game_path);
   std::vector<uint8_t> png;
-  // The disc's 64x64 title thumbnail (what the console dashboard shows), read from the player's copy.
-  if (!game.ok() || !game.Read("XContentThumbnail.png", png) || png.size() < 24 ||
-      std::memcmp(png.data(), "\x89PNG", 4) != 0) {
-    return {};
+  // The disc's title thumbnail (what the console dashboard shows), read from the player's copy.
+  if (!game.ok() || !game.Read("XContentThumbnail.png", png) || png.empty()) {
+    return "The game's thumbnail (XContentThumbnail.png) can't be read.";
   }
-  const uint32_t w = uint32_t(png[16]) << 24 | uint32_t(png[17]) << 16 | uint32_t(png[18]) << 8 | png[19];
-  const uint32_t h = uint32_t(png[20]) << 24 | uint32_t(png[21]) << 16 | uint32_t(png[22]) << 8 | png[23];
-  // An .ico holding the PNG as it is (Windows Vista and later read PNG icon images).
-  std::vector<uint8_t> out = {0, 0, 1, 0, 1, 0};
-  auto le16 = [&](uint32_t v) { out.push_back(uint8_t(v)), out.push_back(uint8_t(v >> 8)); };
-  auto le32 = [&](uint32_t v) { le16(v & 0xFFFF), le16(v >> 16); };
-  out.push_back(uint8_t(w >= 256 ? 0 : w));
-  out.push_back(uint8_t(h >= 256 ? 0 : h));
-  out.push_back(0), out.push_back(0);
-  le16(1), le16(32), le32(uint32_t(png.size())), le32(22);
-  out.insert(out.end(), png.begin(), png.end());
-  FILE* f = rex::filesystem::OpenFile(ico, "wb");
-  if (!f) return {};
-  fwrite(out.data(), 1, out.size(), f);
-  fclose(f);
-#if defined(_WIN32)
-  // A shortcut next to the exes with the game's icon, to pin or copy to the desktop.
-  if (SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) {
-    IShellLinkW* link = nullptr;
-    if (SUCCEEDED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_IShellLinkW,
-                                   reinterpret_cast<void**>(&link)))) {
-      const auto dir = rex::filesystem::GetExecutableFolder();
-      link->SetPath((dir / "graw2.exe").wstring().c_str());
-      link->SetWorkingDirectory(dir.wstring().c_str());
-      link->SetIconLocation(ico.wstring().c_str(), 0);
-      link->SetDescription(L"Ghost Recon Advanced Warfighter 2");
-      IPersistFile* file = nullptr;
-      if (SUCCEEDED(link->QueryInterface(IID_IPersistFile, reinterpret_cast<void**>(&file)))) {
-        file->Save((dir / "Ghost Recon Advanced Warfighter 2.lnk").wstring().c_str(), TRUE);
-        file->Release();
-      }
-      link->Release();
-    }
-    CoUninitialize();
+  int w = 0, h = 0;
+  const std::vector<uint8_t> rgba = rex::ui::DecodeImageRGBA(png.data(), png.size(), w, h);
+  if (rgba.empty() || w <= 0 || h <= 0) {
+    return "The game's thumbnail can't be decoded.";
   }
-#endif
+  if (!rex::ui::setup::WriteIcon(rgba, w, h, ico)) {
+    return "Couldn't write the icon (graw2.ico).";
+  }
   REXLOG_INFO("graw2: icon made from the game's thumbnail ({}x{}): {}", w, h, rex::path_to_utf8(ico));
-  return ico;
+  return {};
+}
+
+std::unique_ptr<rex::ui::LauncherDialog> MakePcSettings(rex::ui::ImGuiDrawer* drawer, rex::ui::Window* window,
+                                                        const std::filesystem::path& user_data_root,
+                                                        const std::string& shipped_config,
+                                                        std::function<void()> on_close,
+                                                        std::function<void()> on_quit) {
+  rex::ui::LauncherDialog::Options options;
+  options.title = "PC SETTINGS";
+  options.subtitle = kGameName;
+  options.settings_path = IsScriptedRun() && !user_data_root.empty() ? user_data_root / "graw2.user.toml"
+                                                                     : UserSettingsPath();
+  options.defaults_path = rex::filesystem::GetExecutableFolder() / shipped_config;
+  options.in_game = true;
+  options.in_game_note = "B: back to the game";
+  options.game_menus_note.clear();
+  return std::make_unique<rex::ui::LauncherDialog>(
+      drawer, window, std::move(options), CheckGame,
+      [close = std::move(on_close)](const std::filesystem::path&) { close(); }, std::move(on_quit));
 }
 
 void ApplyWindowIcon(void* native_window_handle) {

@@ -295,24 +295,19 @@ REXCVAR_DEFINE_BOOL(graw2_exit_armed, false, "GRAW2/PC",
                     "popup shows the exit message, and its Yes closes the game");
 REXCVAR_DEFINE_BOOL(graw2_exit_now, false, "GRAW2/PC",
                     "Set by Exit game > Yes (not a setting): the app closes");
-REXCVAR_DEFINE_BOOL(graw2_setup_armed, false, "GRAW2/PC",
-                    "Set by the pause menu's PC settings while its popup is up (not a setting): the Quit popup "
-                    "shows the PC settings message, and its Yes opens the setup window");
-REXCVAR_DEFINE_BOOL(graw2_open_setup_now, false, "GRAW2/PC",
-                    "Set by PC settings > Yes (not a setting): the app opens the setup window and closes");
+REXCVAR_DEFINE_BOOL(graw2_open_pc_settings_now, false, "GRAW2/PC",
+                    "Set by the pause menu's PC settings (not a setting): the app opens the PC SETTINGS pages "
+                    "over the paused game");
 
-// sub_822F3F40(id): a text of the language file, as a new big-endian UTF-16 copy. While Exit game's popup
-// or PC settings' popup is up, the Quit popup's message (3203) is ours (shorter, written over the copy).
+// sub_822F3F40(id): a text of the language file, as a new big-endian UTF-16 copy. While Exit game's popup is
+// up, the Quit popup's message (3203) is ours (shorter, written over the copy).
 REX_HOOK_RAW(sub_822F3F40) {
   const uint32_t id = ctx.r3.u32;
   __imp__sub_822F3F40(ctx, base);
   if (id != 3203 || !REXCVAR_GET(graw2_exit_armed) || !ctx.r3.u32) return;
   static const char16_t kExit[] =
       u"You are about to exit to Windows. If you exit, you will lose your current progress.\nExit the game?";
-  static const char16_t kSetup[] =
-      u"The game will close and open the PC settings. You will lose your current progress.\nContinue?";
-  const bool setup = REXCVAR_GET(graw2_setup_armed);
-  const char16_t* kText = setup ? kSetup : kExit;
+  const char16_t* kText = kExit;
   const uint32_t buf = ctx.r3.u32;
   uint32_t len = 0;
   while (REX_LOAD_U16(buf + len * 2) && len < 4096) ++len;

@@ -1,6 +1,7 @@
 // graw2 - ReXGlue Recompiled Project (GRAW 2 campaign, YETI engine)
 //
-// The campaign app (Yeti_Final_Xenon.xex + AI_X360_F.xex). Stage A (1:1): only paths. PC features come in Stage B (see PLAN.md).
+// The campaign app (Yeti_Final_Xenon.xex + AI_X360_F.xex): paths, PC SETTINGS and Exit game from the pause menu,
+// shader preparation, the relaunch back to the front end.
 
 #pragma once
 
@@ -12,7 +13,9 @@
 
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
+#include <rex/logging.h>
 #include <rex/rex_app.h>
+#include <rex/ui/overlay/launcher_overlay.h>
 
 #include "../../src/graw2_launcher.h"
 #include "../../src/graw2_relaunch.h"
@@ -33,6 +36,7 @@ class Graw2CampaignApp : public rex::ReXApp {
   // the shipped settings; scripted runs leave them out. The game: as the front end found it.
   void OnConfigurePaths(rex::PathConfig& paths) override {
     const auto exe_dir = rex::filesystem::GetExecutableFolder();
+    graw2::ApplyPortablePaths(paths);
     if (!graw2::IsScriptedRun()) {
       paths.config_path = graw2::UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
@@ -41,21 +45,22 @@ class Graw2CampaignApp : public rex::ReXApp {
     user_data_root_ = paths.user_data_root;
   }
 
+  // Just the game's name: no version, build or other numbers.
+  std::string GetWindowTitle() const override { return graw2::kGameName; }
+
   void OnPostSetup() override {
     if (auto* w = window()) graw2::ApplyWindowIcon(w->GetNativeWindowHandle());
-    // Pause menu > Exit game / PC settings > Yes (AI DLL hooks set graw2_exit_now / graw2_open_setup_now):
-    // close the game the way the window's close does, after starting the setup window for PC settings.
-    // Checked 10 times a second.
+    // Pause menu > PC settings (the AI DLL hook sets graw2_open_pc_settings_now): the PC SETTINGS pages over the
+    // paused game. Exit game > Yes (graw2_exit_now): close the game the way the window's close does. Checked 10
+    // times a second.
     exit_watch_ = std::thread([this]() {
       while (!exit_watch_stop_.load()) {
-        const bool setup = REXCVAR_QUERY(bool, graw2_open_setup_now);
-        if (setup || REXCVAR_QUERY(bool, graw2_exit_now)) {
-          if (setup && !graw2::OpenSetupWindow()) {
-            // No setup window (graw2.exe missing): keep the game (the campaign is back at its menu).
-            rex::cvar::SetFlagByName("graw2_open_setup_now", "false");
-            continue;
-          }
-          REXLOG_INFO("graw2: {}: closing", setup ? "PC settings" : "Exit game");
+        if (REXCVAR_QUERY(bool, graw2_open_pc_settings_now)) {
+          rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "false");
+          app_context().CallInUIThreadDeferred([this]() { OpenPcSettings(); });
+        }
+        if (REXCVAR_QUERY(bool, graw2_exit_now)) {
+          REXLOG_INFO("graw2: Exit game: closing");
           app_context().CallInUIThreadDeferred([this]() {
             if (auto* w = window()) w->RequestClose();  // as the SDK's own quit dialog does
           });
@@ -64,6 +69,27 @@ class Graw2CampaignApp : public rex::ReXApp {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
       }
     });
+  }
+
+  // PC SETTINGS: the SDK's settings pages in their in-game form over the paused game (game input held back).
+  void OpenPcSettings() {
+    if (settings_ || !imgui_drawer()) return;
+    REXLOG_INFO("graw2: PC SETTINGS opened");
+    settings_ = graw2::MakePcSettings(
+        imgui_drawer(), window(), user_data_root_, "graw2_campaign.toml",
+        [this]() {
+          app_context().CallInUIThreadDeferred([this]() {
+            settings_.reset();
+            SetGuestInputBlocked(false);
+          });
+        },
+        [this]() {
+          app_context().CallInUIThreadDeferred([this]() {
+            settings_.reset();
+            if (auto* w = window()) w->RequestClose();
+          });
+        });
+    SetGuestInputBlocked(true);
   }
 
   void OnShutdown() override {
@@ -84,4 +110,5 @@ class Graw2CampaignApp : public rex::ReXApp {
   std::filesystem::path user_data_root_;
   std::thread exit_watch_;
   std::atomic<bool> exit_watch_stop_{false};
+  std::unique_ptr<rex::ui::LauncherDialog> settings_;  // PC SETTINGS
 };

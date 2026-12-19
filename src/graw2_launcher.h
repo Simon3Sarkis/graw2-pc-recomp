@@ -1,10 +1,13 @@
-// graw2 - setup and launcher: where the game is, the player's settings file, the disc check, the icon.
+// graw2 - where the game is, the player's settings file, the disc check, the icon, the portable layout.
 
 #pragma once
 
 #include <filesystem>
+#include <functional>
+#include <memory>
 #include <string>
 
+#include <rex/rex_app.h>
 #include <rex/ui/overlay/launcher_overlay.h>
 
 namespace graw2 {
@@ -26,14 +29,26 @@ std::filesystem::path FindGame(const std::filesystem::path& exe_dir);
 // match a release in supported-discs.json (SHA-1), the one this port was recompiled from.
 rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path);
 
-// The setup has run for this build (game checked, shaders built): later starts go straight to the
-// game. Stored in the settings file.
-bool SetupDone();
-void MarkSetupDone();
+// The game's own icon, made from the player's game (XContentThumbnail.png on the disc): writes ico (16-256 px).
+// Returns an error message or "".
+std::string MakeIconFromGame(const std::filesystem::path& game_path, const std::filesystem::path& ico);
 
-// The game's own icon, made from the player's game (XContentThumbnail.png on the disc): writes
-// graw2.ico next to the exes (window icon, shortcut) once. Empty path if it can't be made.
-std::filesystem::path MakeIconFromGame(const std::filesystem::path& game_path);
+// portable.txt next to the exe (the setup writes it): saves, settings, logs and caches stay in the install
+// folder (userdata\, userdata\cache\), unless user_data_root / cache_root are given.
+void ApplyPortablePaths(rex::PathConfig& paths);
+
+// PC SETTINGS: the SDK's settings pages in their in-game form (title, game name, B closes). Saves to
+// graw2.user.toml next to the exes (scripted runs: in their user data folder, so tests never touch the player's
+// file); shipped_config = this program's shipped settings file next to the exe ("Restore defaults").
+// on_close: back to the game; on_quit: the pages' Quit game.
+std::unique_ptr<rex::ui::LauncherDialog> MakePcSettings(rex::ui::ImGuiDrawer* drawer, rex::ui::Window* window,
+                                                        const std::filesystem::path& user_data_root,
+                                                        const std::string& shipped_config,
+                                                        std::function<void()> on_close,
+                                                        std::function<void()> on_quit);
+
+// The window title: just the game's name (no version or build numbers).
+inline constexpr const char* kGameName = "Tom Clancy's Ghost Recon Advanced Warfighter 2";
 
 // Uses graw2.ico (if made) as the window's icon.
 void ApplyWindowIcon(void* native_window_handle);

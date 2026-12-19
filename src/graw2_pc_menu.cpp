@@ -9,13 +9,12 @@
 // +0x9C (sub_822361F8(box, text)). The list's accept event (listener method sub_8223A510) calls sub_8223A460,
 // which arms the row action (sub_82239EF0; the per-frame update sub_82239B10 then runs sub_82239A50: row 0
 // starts the campaign, rows 1-2 multiplayer). Here two rows are added after Multiplayer, with their own
-// descriptions, and their accept opens the game's own popup (dialog manager *0x82A8E764, request
+// descriptions. Exit Game's accept opens the game's own popup (dialog manager *0x82A8E764, request
 // sub_8223E120(manager, id, title, message, listener, style, 0, button 1; stack: buttons 2-6), all text ids, as
 // the page's own Xbox Live popup; our texts get ids of their own that the string lookup sub_82233088 serves
 // (popups built from hand-made string objects through sub_8223E048 crashed in the copy); the listener's method
-// N is called for button N with r4 = the dialog id). Exit game > button 0 closes the game the way the window's close does; PC settings >
-// button 0 closes the game and opens the setup window (where display, internal resolution and frame rate are
-// set), until the settings have a page of their own in the game.
+// N is called for button N with r4 = the dialog id). Exit game > button 0 closes the game the way the window's
+// close does. PC Settings opens the PC SETTINGS pages (the SDK's settings pages, in-game form) over the menu.
 // Switch: graw2_pc_menu_rows (on). Texts are English for now.
 
 #include <atomic>
@@ -35,16 +34,16 @@
 
 REXCVAR_DEFINE_BOOL(graw2_pc_menu_rows, true, "GRAW2/PC",
                     "Front end main menu: add PC settings and Exit game after Multiplayer (each asks with the "
-                    "game's own popup; Exit game closes the game, PC settings opens the setup window)");
+                    "game's own popup; Exit game closes the game, PC settings opens the PC SETTINGS pages)");
 REXCVAR_DEFINE_BOOL(graw2_exit_now, false, "GRAW2/PC",
                     "Set by Exit game > Yes (not a setting): the app closes");
-REXCVAR_DEFINE_BOOL(graw2_open_setup_now, false, "GRAW2/PC",
-                    "Set by PC settings > Yes (not a setting): the app opens the setup window and closes");
+REXCVAR_DEFINE_BOOL(graw2_open_pc_settings_now, false, "GRAW2/PC",
+                    "Set by PC Settings (not a setting): the app opens the PC SETTINGS pages over the menu");
 
 namespace {
 constexpr int kStockRows = 2;  // Campaign, Multiplayer
 constexpr int kRowPcSettings = 2, kRowExitGame = 3;
-constexpr uint32_t kDialogExitGame = 0x45584954, kDialogPcSettings = 0x50435345;  // dialog ids (ours)
+constexpr uint32_t kDialogExitGame = 0x45584954;  // dialog id (ours)
 constexpr uint32_t kEmptyName = 0x82013E3C;       // "" (the row template name the game passes)
 constexpr uint32_t kRet0Addr = 0x823E9B78;        // li r3,0; blr (a default listener method; hooked below)
 constexpr uint32_t kBlrAddr = 0x825CB908;         // blr (the popup listener's unused methods)
@@ -57,7 +56,7 @@ constexpr uint32_t kStrButton0 = 0x07600514, kStrButton1 = 0x07600515, kStrNone 
 // table is ret0 for button 0, blr for the others).
 struct Guest {
   uint32_t pc_settings = 0, exit_game = 0, pc_settings_desc = 0, exit_game_desc = 0;
-  uint32_t exit_title = 0, exit_message = 0, pc_title = 0, pc_message = 0;
+  uint32_t exit_title = 0, exit_message = 0;
   uint32_t listener = 0;
 };
 Guest g;
@@ -83,10 +82,6 @@ void Setup(uint8_t* base) {
     g.exit_game = PutText(base, at, u"Exit Game");
     g.pc_settings_desc = PutText(base, at, u"Display, internal resolution and frame rate of the PC version.");
     g.exit_game_desc = PutText(base, at, u"Close the game and return to Windows.");
-    g.pc_title = PutText(base, at, u"PC Settings");
-    g.pc_message = PutText(base, at,
-                           u"The PC settings are in the setup window. The game will close and open it. "
-                           u"Continue?");
     g.exit_title = PutText(base, at, u"Exit Game");
     g.exit_message = PutText(base, at, u"Are you sure you want to exit the game?");
     const uint32_t table = at;
@@ -118,13 +113,10 @@ uint32_t CallGuest(PPCContext& ctx, uint8_t* base, void (*fn)(PPCContext&, uint8
 }
 
 // Text ids of our own (past the end of the front end's string table 0x760): sub_82233088 serves them below.
-constexpr uint32_t kIdPcTitle = 0x07600FF0, kIdPcMessage = 0x07600FF1, kIdExitTitle = 0x07600FF2,
-                   kIdExitMessage = 0x07600FF3;
+constexpr uint32_t kIdExitTitle = 0x07600FF2, kIdExitMessage = 0x07600FF3;
 
 uint32_t TextForId(uint32_t id) {
   switch (id) {
-    case kIdPcTitle: return g.pc_title;
-    case kIdPcMessage: return g.pc_message;
     case kIdExitTitle: return g.exit_title;
     case kIdExitMessage: return g.exit_message;
     default: return 0;
@@ -185,8 +177,8 @@ REX_HOOK_RAW(sub_8223A460) {
     REXLOG_INFO("[graw2] main menu: Exit Game");
     ShowPopup(ctx, base, kDialogExitGame, kIdExitTitle, kIdExitMessage);
   } else {
-    REXLOG_INFO("[graw2] main menu: PC Settings");
-    ShowPopup(ctx, base, kDialogPcSettings, kIdPcTitle, kIdPcMessage);
+    REXLOG_INFO("[graw2] main menu: PC Settings: PC SETTINGS pages");
+    rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "true");
   }
 }
 
@@ -196,9 +188,6 @@ REX_HOOK_RAW(sub_823E9B78) {
     if (ctx.r4.u32 == kDialogExitGame) {
       REXLOG_INFO("[graw2] main menu: Exit Game > yes: closing");
       rex::cvar::SetFlagByName("graw2_exit_now", "true");
-    } else if (ctx.r4.u32 == kDialogPcSettings) {
-      REXLOG_INFO("[graw2] main menu: PC Settings > yes: setup window");
-      rex::cvar::SetFlagByName("graw2_open_setup_now", "true");
     }
   }
   ctx.r3.u64 = 0;

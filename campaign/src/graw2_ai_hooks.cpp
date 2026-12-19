@@ -30,8 +30,8 @@ REX_HOOK_RAW(sub_880950B8) {
 // Exit game is answered like Quit game: the same Yes/No popup (type 1) with its own message
 // (graw2_campaign_hooks.cpp, while graw2_exit_armed). The popup's Yes (button 0) runs sub_88288DA8 (quit
 // to the Single player menu); armed, that becomes closing the game (graw2_exit_now, the app closes).
-// PC settings: the same popup with the PC settings message (graw2_setup_armed too); its Yes opens the setup
-// window and closes the game (graw2_open_setup_now).
+// PC settings: no popup; the pick is swallowed (event 99) and the app opens the PC SETTINGS pages over the
+// paused game (graw2_open_pc_settings_now).
 namespace {
 constexpr uint32_t kEventPicked = 47, kEventNone = 99;  // 99: the pick handler returns without a sound
 constexpr uint32_t kRowQuit = 0x8BCDF569;
@@ -49,30 +49,22 @@ REX_HOOK_RAW(sub_8827EEF8) {
   if (key == kRowExitGame) {
     REXLOG_INFO("[graw2] pause menu: Exit game picked (Quit popup with the exit message)");
     rex::cvar::SetFlagByName("graw2_exit_armed", "true");
-    rex::cvar::SetFlagByName("graw2_setup_armed", "false");
     REX_STORE_U32(key_ptr, kRowQuit);
   } else if (key == kRowPcSettings) {
-    REXLOG_INFO("[graw2] pause menu: PC settings picked (Quit popup with the PC settings message)");
-    rex::cvar::SetFlagByName("graw2_exit_armed", "true");
-    rex::cvar::SetFlagByName("graw2_setup_armed", "true");
-    REX_STORE_U32(key_ptr, kRowQuit);
-    return;
+    REXLOG_INFO("[graw2] pause menu: PC settings picked: PC SETTINGS pages");
+    rex::cvar::SetFlagByName("graw2_exit_armed", "false");
+    REX_STORE_U32(event_ptr, kEventNone);
+    rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "true");
   } else {
     rex::cvar::SetFlagByName("graw2_exit_armed", "false");
   }
-  rex::cvar::SetFlagByName("graw2_setup_armed", "false");
 }
 
 // sub_88288DA8(menu): Quit game popup > Yes (leave the mission for the Single player menu).
 REX_HOOK_RAW(sub_88288DA8) {
   if (REXCVAR_QUERY(bool, graw2_pc_menu_rows) && REXCVAR_QUERY(bool, graw2_exit_armed)) {
-    if (REXCVAR_QUERY(bool, graw2_setup_armed)) {
-      REXLOG_INFO("[graw2] pause menu: PC settings > Yes: setup window, closing the game");
-      rex::cvar::SetFlagByName("graw2_open_setup_now", "true");
-    } else {
-      REXLOG_INFO("[graw2] pause menu: Exit game > Yes: closing the game");
-      rex::cvar::SetFlagByName("graw2_exit_now", "true");
-    }
+    REXLOG_INFO("[graw2] pause menu: Exit game > Yes: closing the game");
+    rex::cvar::SetFlagByName("graw2_exit_now", "true");
   }
   __imp__sub_88288DA8(ctx, base);
 }

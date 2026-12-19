@@ -1,7 +1,7 @@
 // graw2 - ReXGlue Recompiled Project (Tom Clancy's Ghost Recon Advanced Warfighter 2, Xbox 360)
 //
-// The front-end app (default.xex): setup on the first start, shader preparation, the relaunch into the
-// campaign program.
+// The front-end app (default.xex): the setup window on the first start (graw2_install.cpp), shader preparation,
+// PC SETTINGS, the relaunch into the campaign program.
 
 #pragma once
 
@@ -22,14 +22,15 @@
 #include <rex/ui/window.h>
 #include <rex/ui/windowed_app_context.h>
 
+#include "graw2_install.h"
 #include "graw2_launcher.h"
 #include "graw2_relaunch.h"
 #include "graw2_shader_prep.h"
 
-REXCVAR_DECLARE(bool, launcher);
+REXCVAR_DECLARE(bool, graw2_build_boot_capture);
 REXCVAR_DECLARE(bool, graw2_front_end_own_store);
 REXCVAR_DECLARE(bool, graw2_exit_now);
-REXCVAR_DECLARE(bool, graw2_open_setup_now);
+REXCVAR_DECLARE(bool, graw2_open_pc_settings_now);
 REXCVAR_DECLARE(bool, graw2_capture_boot_shaders);
 REXCVAR_DECLARE(std::string, graw2_front_end_centroid_patterns);
 
@@ -46,12 +47,19 @@ class Graw2App : public rex::ReXApp {
   // values still win).
   void OnConfigurePaths(rex::PathConfig& paths) override {
     const auto exe_dir = rex::filesystem::GetExecutableFolder();
+    graw2::ApplyPortablePaths(paths);
     if (!graw2::IsScriptedRun() && !REXCVAR_GET(graw2_capture_boot_shaders)) {
       paths.config_path = graw2::UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
     }
     // game_data_root (command line or settings), else game\ or a .iso next to the exe.
     if (const auto found = graw2::FindGame(exe_dir); !found.empty()) paths.game_data_root = found;
+    // No playable game (the first start), an update that redoes part of the install, or a new graphics
+    // driver: the setup window (graw2_install.cpp) before the game's window. Closed, or the installed copy
+    // started in this one's place: this process ends here.
+    if (!graw2::RunSetup(exe_dir, graw2::IsScriptedRun(), &paths.game_data_root)) {
+      std::exit(0);
+    }
     user_data_root_ = paths.user_data_root;
     // The campaign program gets the base folder (from the same command line, or its default); the front end
     // its own store below it (graw2_front_end_own_store).
@@ -64,68 +72,22 @@ class Graw2App : public rex::ReXApp {
       // A GPU plugin cvar, registered after this: given as a command-line value, which waits for it.
       rex::cvar::SetFlagFromCommandLine("vulkan_offline_centroid_patterns", patterns);
     }
-    base_cache_root_ = paths.cache_root;
     if (REXCVAR_GET(graw2_front_end_own_store) && !paths.cache_root.empty()) {
       paths.cache_root = paths.cache_root / "front_end";
     }
   }
 
-  // The setup window: on the first start (or after an update, or when the game check fails, or with
-  // launcher = true). Never in scripted runs, shader builds or a relaunch from the campaign.
-  std::optional<rex::PathConfig> OnFinalizePaths(
-      const rex::PathConfig& defaults, std::function<void(rex::PathConfig)> resume) override {
-    const bool game_ok = graw2::CheckGame(defaults.game_data_root).ok;
-    if (graw2::IsScriptedRun() || graw2::IsRelaunch() || REXCVAR_GET(graw2_capture_boot_shaders) ||
-        !imgui_drawer() ||
-        (game_ok && graw2::SetupDone() && !REXCVAR_GET(launcher))) {
-      return defaults;
-    }
-    rex::ui::LauncherDialog::Options options;
-    options.title = "Ghost Recon Advanced Warfighter 2";
-    options.subtitle = "PC port (work in progress)";
-    options.game_path = defaults.game_data_root;
-    options.settings_path = graw2::UserSettingsPath();
-    options.defaults_path = rex::filesystem::GetExecutableFolder() / "graw2.toml";
-    options.picker_hint =
-        "Select your Ghost Recon Advanced Warfighter 2 (Xbox 360) disc image (.iso). It is read as it "
-        "is, nothing is copied.";
-    // Build shaders: this program again without a window; it builds the campaign program's first.
-    options.build_shaders_args = [this, defaults](const std::filesystem::path& game) {
-      return std::vector<std::string>{
-          "--build_shaders=true", "--launcher=false",
-          "--game_data_root=" + rex::path_to_utf8(game),
-          "--user_data_root=" + rex::path_to_utf8(defaults.user_data_root),
-          "--cache_root=" + rex::path_to_utf8(base_cache_root_)};
-    };
-    auto play = [this, defaults, resume](const std::filesystem::path& game) {
-      rex::PathConfig paths = defaults;
-      paths.game_data_root = game;
-      graw2::MakeIconFromGame(game);
-      graw2::MarkSetupDone();
-      app_context().CallInUIThreadDeferred([this, paths, resume]() {
-        launcher_.reset();
-        resume(paths);
-      });
-    };
-    auto quit = [this]() {
-      app_context().CallInUIThreadDeferred([this]() {
-        launcher_.reset();
-        app_context().QuitFromUIThread();
-      });
-    };
-    if (auto* w = window()) graw2::ApplyWindowIcon(w->GetNativeWindowHandle());
-    launcher_ = std::make_unique<rex::ui::LauncherDialog>(imgui_drawer(), window(), std::move(options),
-                                                          graw2::CheckGame, std::move(play),
-                                                          std::move(quit));
-    return std::nullopt;
-  }
+  // Just the game's name: no version, build or other numbers.
+  std::string GetWindowTitle() const override { return graw2::kGameName; }
 
   // Shaders and pipelines from the recipe, before the SDK builds the stored ones (no first-use
   // stutter). A shader build (setup) runs the campaign program's build first, into the same store.
   void OnPreLaunchModule() override {
     if (rex::cvar::Query<bool>("build_shaders")) {
       graw2::BuildOtherProgramShaders("graw2_campaign");
-      if (REXCVAR_GET(graw2_front_end_own_store)) graw2::CaptureFrontEndBootShaders();
+      if (REXCVAR_GET(graw2_front_end_own_store) && REXCVAR_GET(graw2_build_boot_capture)) {
+        graw2::CaptureFrontEndBootShaders();
+      }
     }
     graw2::PrepareShaders(runtime(), graw2::Program::kFrontEnd);
   }
@@ -136,18 +98,16 @@ class Graw2App : public rex::ReXApp {
       StartBootCapture();
       return;
     }
-    // Main menu > Exit game / PC settings > yes (src/graw2_pc_menu.cpp sets the flags): close the game the way
-    // the window's close does, after starting the setup window for PC settings. Checked 10 times a second.
+    // Main menu > PC Settings / Exit Game > yes (src/graw2_pc_menu.cpp sets the flags): the PC SETTINGS pages
+    // over the menu, or close the game the way the window's close does. Checked 10 times a second.
     exit_watch_ = std::thread([this]() {
       while (!exit_watch_stop_.load()) {
-        const bool setup = REXCVAR_GET(graw2_open_setup_now);
-        if (setup || REXCVAR_GET(graw2_exit_now)) {
-          if (setup && !graw2::OpenSetupWindow()) {
-            // No setup window (graw2.exe missing): keep the game (the campaign is back at its menu).
-            rex::cvar::SetFlagByName("graw2_open_setup_now", "false");
-            continue;
-          }
-          REXLOG_INFO("graw2: {}: closing", setup ? "PC settings" : "Exit game");
+        if (REXCVAR_GET(graw2_open_pc_settings_now)) {
+          rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "false");
+          app_context().CallInUIThreadDeferred([this]() { OpenPcSettings(); });
+        }
+        if (REXCVAR_GET(graw2_exit_now)) {
+          REXLOG_INFO("graw2: Exit game: closing");
           app_context().CallInUIThreadDeferred([this]() {
             if (auto* w = window()) w->RequestClose();  // as the SDK's own quit dialog does
           });
@@ -156,6 +116,28 @@ class Graw2App : public rex::ReXApp {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
       }
     });
+  }
+
+  // PC SETTINGS: the SDK's settings pages in their in-game form over the paused menu (game input held back while
+  // they are open). Choices go to graw2.user.toml; those the running game can't take apply at the next start.
+  void OpenPcSettings() {
+    if (settings_ || !imgui_drawer()) return;
+    REXLOG_INFO("graw2: PC SETTINGS opened");
+    settings_ = graw2::MakePcSettings(
+        imgui_drawer(), window(), user_data_root_, "graw2.toml",
+        [this]() {
+          app_context().CallInUIThreadDeferred([this]() {
+            settings_.reset();
+            SetGuestInputBlocked(false);
+          });
+        },
+        [this]() {
+          app_context().CallInUIThreadDeferred([this]() {
+            settings_.reset();
+            if (auto* w = window()) w->RequestClose();
+          });
+        });
+    SetGuestInputBlocked(true);
   }
 
   // Shader build's boot run (CaptureFrontEndBootShaders): hidden window; closes once the game has made
@@ -195,8 +177,7 @@ class Graw2App : public rex::ReXApp {
 
  private:
   std::filesystem::path user_data_root_;
-  std::filesystem::path base_cache_root_;
   std::thread exit_watch_;
   std::atomic<bool> exit_watch_stop_{false};
-  std::unique_ptr<rex::ui::LauncherDialog> launcher_;
+  std::unique_ptr<rex::ui::LauncherDialog> settings_;  // PC SETTINGS
 };
