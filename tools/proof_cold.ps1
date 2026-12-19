@@ -64,7 +64,7 @@ try {
     $name = "${Prefix}_front"; $cache = "work\cache_cold\$name"
     if (Test-Path $cache) { throw "$cache exists" }
     Use-DriverCache $name
-    Enter-RunLock -Label "cold proof $name"
+    Enter-RunLock -Label "cold proof $name" -Both
     Invoke-Setup $name $cache
     Save-Others $name
     "$(Get-Date -Format HH:mm:ss) $name"
@@ -78,7 +78,7 @@ try {
     $name = '{0}_m{1:D2}' -f $Prefix, $m; $cache = "work\cache_cold\$name"
     if (Test-Path $cache) { throw "$cache exists" }
     Use-DriverCache $name
-    Enter-RunLock -Label "cold proof $name"
+    Enter-RunLock -Label "cold proof $name" -Both
     Invoke-Setup $name $cache
     Save-Others $name
     "$(Get-Date -Format HH:mm:ss) $name"

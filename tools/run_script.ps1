@@ -11,7 +11,7 @@
 # is copied to work\runs\<Name>.log.
 param([Parameter(Mandatory = $true)][string]$Script, [int[]]$At = @(), [string]$Name = '',
       [int]$Timeout = 300, [string]$Save = '', [string[]]$GameArgs = @(), [string]$Cache = '', [switch]$RenderDoc,
-      [ValidateSet('front', 'campaign')][string]$Program = 'front', [string]$AfterLaunch = '', [switch]$NoLock)
+      [ValidateSet('front', 'campaign')][string]$Program = 'front', [string]$AfterLaunch = '', [switch]$NoLock, [switch]$Timing)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'gpu_guard.ps1')  # RTX 4090 only (owner's rule)
@@ -43,7 +43,7 @@ $cache = if ($Cache) { [IO.Path]::GetFullPath((Join-Path $root $Cache)) } else {
 
 # The shared run lock with the fair queue (tools/run_lock.ps1); -NoLock when the caller holds it.
 . (Join-Path $PSScriptRoot 'run_lock.ps1')
-if (-not $NoLock) { Enter-RunLock -Label "run_script $Name ($Program)" }
+if (-not $NoLock) { Enter-RunLock -Label "run_script $Name ($Program)" -Both:$Timing }  # -Timing: frame times, hitches, speed: both slots
 try {
 $before = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object FullName
 # Start-Process joins arguments with spaces, so a path with spaces needs its own quotes.
