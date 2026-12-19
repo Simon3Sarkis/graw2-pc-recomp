@@ -123,9 +123,12 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
    Status 2026-12-18: **done in the front end's main menu and the campaign pause menu** (`graw2_pc_menu_rows`, on;
    NOTES boot log 19 and 22). Front end: rows added where the game makes them at run time (no page unpacking),
    the page's own ACCEPT / CANCEL popup. Campaign pause: rows added while the game reads its page from Yeti.big,
-   the game's Quit popup with our message. Both: Exit Game closes the game; PC Settings opens the PC SETTINGS
-   pages over the paused menu (the SDK's settings pages in their in-game form; no page of the game's own for
-   them yet). Left: the campaign's Single player menu, and the multiplayer pause menu (Red Storm, only reachable
+   the game's Quit popup with our message. Both: Exit Game closes the game. PC Settings (2026-12-18 night, owner:
+   "native, just like Forza Motorsport 3, just like Knights Contract") shows the PC SETTINGS pages drawn by the game
+   itself: the front end's main menu page in a PC mode, the campaign's own General options page in a PC mode
+   (rows from `src/graw2_pc_settings.cpp`: the SDK's SettingsModel plus prompts, paddles, mouse and key bindings;
+   every change applied and saved at once). The SDK overlay only behind `graw2_test_overlay_settings` (testing, off).
+   NOTES 29. Later: the SDK's Apply / Yes-No / Restore-defaults model (one commit) behind the same pages. Left: the campaign's Single player menu, and the multiplayer pause menu (Red Storm, only reachable
    in a match).
 4. **Settings**: display (window mode, output resolution, refresh rate, 16:9), internal resolution (console native,
    1080p, 1440p, 4K, artifact-free), frame rate (console default, caps 30/60/120/144/display/unlimited at true

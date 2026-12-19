@@ -75,7 +75,7 @@ class Graw2CampaignApp : public rex::ReXApp {
 
   // PC SETTINGS: the SDK's settings pages in their in-game form over the paused game (game input held back).
   void OpenPcSettings() {
-    if (settings_ || !imgui_drawer()) return;
+    if (settings_ || !imgui_drawer() || !REXCVAR_QUERY(bool, graw2_test_overlay_settings)) return;
     REXLOG_INFO("graw2: PC SETTINGS opened");
     settings_ = graw2::MakePcSettings(
         imgui_drawer(), window(), user_data_root_, "graw2_campaign.toml",

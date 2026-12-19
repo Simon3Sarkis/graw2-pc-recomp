@@ -30,8 +30,11 @@ REX_HOOK_RAW(sub_880950B8) {
 // Exit game is answered like Quit game: the same Yes/No popup (type 1) with its own message
 // (graw2_campaign_hooks.cpp, while graw2_exit_armed). The popup's Yes (button 0) runs sub_88288DA8 (quit
 // to the Single player menu); armed, that becomes closing the game (graw2_exit_now, the app closes).
-// PC settings: no popup; the pick is swallowed (event 99) and the app opens the PC SETTINGS pages over the
-// paused game (graw2_open_pc_settings_now).
+// PC settings: no popup; the pick is swallowed (event 99) and General options opens in PC mode (the game's
+// own page, graw2_ai_pc_page.cpp). Testing only (graw2_test_overlay_settings, off): the SDK's overlay pages.
+namespace graw2 {
+void OpenPausePcSettings(PPCContext& ctx, uint8_t* base, uint32_t menu);
+}
 namespace {
 constexpr uint32_t kEventPicked = 47, kEventNone = 99;  // 99: the pick handler returns without a sound
 constexpr uint32_t kRowQuit = 0x8BCDF569;
@@ -51,10 +54,14 @@ REX_HOOK_RAW(sub_8827EEF8) {
     rex::cvar::SetFlagByName("graw2_exit_armed", "true");
     REX_STORE_U32(key_ptr, kRowQuit);
   } else if (key == kRowPcSettings) {
-    REXLOG_INFO("[graw2] pause menu: PC settings picked: PC SETTINGS pages");
+    REXLOG_INFO("[graw2] pause menu: PC settings picked");
     rex::cvar::SetFlagByName("graw2_exit_armed", "false");
     REX_STORE_U32(event_ptr, kEventNone);
-    rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "true");
+    if (REXCVAR_QUERY(bool, graw2_test_overlay_settings)) {
+      rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "true");
+    } else {
+      graw2::OpenPausePcSettings(ctx, base, menu);
+    }
   } else {
     rex::cvar::SetFlagByName("graw2_exit_armed", "false");
   }

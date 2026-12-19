@@ -51,6 +51,9 @@ REXCVAR_DEFINE_BOOL(graw2_build_boot_capture, true, "GRAW 2",
                     "every start (the install's step; a new graphics driver only needs the pipelines, so "
                     "its update turns this off)");
 
+REXCVAR_DEFINE_BOOL(graw2_test_overlay_settings, false, "GRAW2/Debug",
+                    "Testing only: PC Settings opens the SDK's overlay pages instead of the game's own pages");
+
 namespace graw2 {
 
 namespace {

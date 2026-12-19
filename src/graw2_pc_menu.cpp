@@ -14,15 +14,28 @@
 // the page's own Xbox Live popup; our texts get ids of their own that the string lookup sub_82233088 serves
 // (popups built from hand-made string objects through sub_8223E048 crashed in the copy); the listener's method
 // N is called for button N with r4 = the dialog id). Exit game > button 0 closes the game the way the window's
-// close does. PC Settings opens the PC SETTINGS pages (the SDK's settings pages, in-game form) over the menu.
+// close does.
+// PC Settings: the same page in a PC mode (owner, 2026-12-18 ~22:40: PC SETTINGS drawn by the game, no overlay).
+// The front end is only the launcher (Multiplayer starts GRAW2Xbox 360_Release.xex), so the main menu is its one
+// list page: in PC mode its title reads PC SETTINGS (sub_8224ECA8(*(page+0x94), string), as the constructor sets
+// MAIN MENU from 0x76003BC), its list holds the PC pages (graw2_pc_settings.h: Display, Graphics, ...), then a
+// page's rows ("Window mode: Borderless"), the description box the row's help, the button bar A Accept / B Back
+// (sub_82239250(*0x82A8E75C, *(page+0x94), slot, text, ...): slot 1 A, 0 B, 3 Y, 2 X; the stock bar is
+// sub_82239550). Clear the list: sub_823E8040; focus a row: sub_823E0B20(list, row, 1, 1). Keys reach the list
+// listener's method 8 (sub_82239818, event id at r5[0]: 0x25-0x28 left/up/right/down). A or Right = next choice,
+// Left = previous, A on a key row waits for the key, B (or the last row, Back) goes up a level, then back to the
+// main menu. Testing only (graw2_test_overlay_settings, off): the SDK's overlay pages instead.
 // Switch: graw2_pc_menu_rows (on). Texts are English for now.
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <initializer_list>
+#include <map>
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
@@ -31,14 +44,15 @@
 #include <rex/system/xmemory.h>
 
 #include "generated/default/graw2_init.h"
+#include "graw2_pc_settings.h"
 
 REXCVAR_DEFINE_BOOL(graw2_pc_menu_rows, true, "GRAW2/PC",
                     "Front end main menu: add PC settings and Exit game after Multiplayer (each asks with the "
-                    "game's own popup; Exit game closes the game, PC settings opens the PC SETTINGS pages)");
+                    "game's own popup; Exit game closes the game, PC settings shows the PC SETTINGS pages on the same page)");
 REXCVAR_DEFINE_BOOL(graw2_exit_now, false, "GRAW2/PC",
                     "Set by Exit game > Yes (not a setting): the app closes");
 REXCVAR_DEFINE_BOOL(graw2_open_pc_settings_now, false, "GRAW2/PC",
-                    "Set by PC Settings (not a setting): the app opens the PC SETTINGS pages over the menu");
+                    "Set by PC Settings with graw2_test_overlay_settings (testing only): the app opens the overlay pages");
 
 namespace {
 constexpr int kStockRows = 2;  // Campaign, Multiplayer
@@ -56,7 +70,8 @@ constexpr uint32_t kStrButton0 = 0x07600514, kStrButton1 = 0x07600515, kStrNone 
 // table is ret0 for button 0, blr for the others).
 struct Guest {
   uint32_t pc_settings = 0, exit_game = 0, pc_settings_desc = 0, exit_game_desc = 0;
-  uint32_t exit_title = 0, exit_message = 0;
+  uint32_t exit_title = 0, exit_message = 0, defaults_title = 0, defaults_message = 0;
+  uint32_t scratch = 0;  // a string object for the title
   uint32_t listener = 0;
 };
 Guest g;
@@ -80,10 +95,14 @@ void Setup(uint8_t* base) {
     const uint32_t start = at;
     g.pc_settings = PutText(base, at, u"PC Settings");
     g.exit_game = PutText(base, at, u"Exit Game");
-    g.pc_settings_desc = PutText(base, at, u"Display, internal resolution and frame rate of the PC version.");
+    g.pc_settings_desc = PutText(base, at, u"Display, graphics, controller and keyboard settings of the PC version.");
     g.exit_game_desc = PutText(base, at, u"Close the game and return to Windows.");
     g.exit_title = PutText(base, at, u"Exit Game");
     g.exit_message = PutText(base, at, u"Are you sure you want to exit the game?");
+    g.defaults_title = PutText(base, at, u"Default settings");
+    g.defaults_message = PutText(base, at, u"Put this page's settings back to the defaults?");
+    g.scratch = at;
+    at += 32;
     const uint32_t table = at;
     REX_STORE_U32(table, kRet0Addr);
     for (uint32_t i = 1; i < 8; ++i) REX_STORE_U32(table + i * 4, kBlrAddr);
@@ -114,11 +133,14 @@ uint32_t CallGuest(PPCContext& ctx, uint8_t* base, void (*fn)(PPCContext&, uint8
 
 // Text ids of our own (past the end of the front end's string table 0x760): sub_82233088 serves them below.
 constexpr uint32_t kIdExitTitle = 0x07600FF2, kIdExitMessage = 0x07600FF3;
+constexpr uint32_t kIdDefaultsTitle = 0x07600FF4, kIdDefaultsMessage = 0x07600FF5;
 
 uint32_t TextForId(uint32_t id) {
   switch (id) {
     case kIdExitTitle: return g.exit_title;
     case kIdExitMessage: return g.exit_message;
+    case kIdDefaultsTitle: return g.defaults_title;
+    case kIdDefaultsMessage: return g.defaults_message;
     default: return 0;
   }
 }
@@ -134,6 +156,191 @@ void ShowPopup(PPCContext& ctx, uint8_t* base, uint32_t id, uint32_t title_id, u
 
 int16_t SelectedRow(uint8_t* base, uint32_t page) {
   return int16_t(REX_LOAD_U16(REX_LOAD_U32(page + 0xA0) + 0xA4));
+}
+
+// --- PC SETTINGS on the main menu page -----------------------------------------------------------------
+
+constexpr uint32_t kDialogDefaults = 0x44454653;  // dialog id (ours)
+constexpr uint32_t kButtonBarPtr = 0x82A8E75C;
+constexpr uint32_t kStrMainMenu = 0x076003BC, kStrAccept = 0x076001DA, kStrBack = 0x076001DC;
+constexpr uint32_t kKeyLeft = 0x25, kKeyRight = 0x27, kKeyA = 0x200, kKeyB = 0x201, kKeyX = 0x202, kKeyY = 0x203;
+
+struct FrontPc {
+  bool active = false;
+  int category = -1;  // -1: the list of pages
+  uint32_t page = 0;
+  unsigned generation = 0;
+  bool dirty = false;  // set by the Default settings popup
+  std::vector<graw2::pc::Line> lines;  // the rows shown, then Back
+};
+FrontPc g_fe;  // the game's menu thread only
+
+// Guest copies of texts (UTF-16BE, made once each and kept).
+std::map<std::u16string, uint32_t> g_chars;
+uint32_t Chars(uint8_t* base, const std::string& s) {
+  std::u16string w;
+  for (size_t i = 0; i < s.size();) {
+    const unsigned char c = s[i];
+    char32_t cp = c;
+    const int extra = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
+    if (extra) cp = c & (0x3F >> extra);
+    for (int k = 1; k <= extra && i + k < s.size(); ++k) cp = (cp << 6) | (s[i + k] & 0x3F);
+    i += 1 + extra;
+    w.push_back(cp > 0xFFFF ? u'?' : char16_t(cp));
+  }
+  auto [it, fresh] = g_chars.emplace(w, 0);
+  if (fresh) {
+    it->second = rex::Runtime::instance()->memory()->SystemHeapAlloc(uint32_t(w.size() * 2 + 2));
+    for (size_t i = 0; i <= w.size(); ++i) REX_STORE_U16(it->second + uint32_t(i * 2), i < w.size() ? w[i] : 0);
+  }
+  return it->second;
+}
+
+std::vector<graw2::pc::Line> PcLines() {
+  auto lines = g_fe.category < 0 ? graw2::pc::Categories() : graw2::pc::Lines(g_fe.category);
+  graw2::pc::Line back;
+  back.kind = graw2::pc::Line::Kind::kCategory;
+  back.label = "Back";
+  back.help = g_fe.category < 0 ? "Back to the main menu." : "Back to PC SETTINGS.";
+  lines.push_back(back);
+  return lines;
+}
+bool IsBackRow(int row) { return row == int(g_fe.lines.size()) - 1; }
+
+// "Label:  value" in the list's one column (~30 characters fit its row): a long value loses its "(...)" note
+// ("60 FPS (Recommended)" -> "60 FPS"); the description box keeps the full help.
+std::string RowText(const graw2::pc::Line& l) {
+  if (l.value.empty()) return l.label;
+  std::string value = l.value;
+  constexpr size_t kFits = 30;
+  while (l.label.size() + 3 + value.size() > kFits) {
+    const size_t open = value.rfind(" (");
+    if (open == std::string::npos || value.back() != ')') break;
+    value.erase(open);
+  }
+  return l.label + ":  " + value;
+}
+
+void SetTitle(PPCContext& ctx, uint8_t* base, uint32_t page, const std::string* text) {
+  const uint32_t s = g.scratch;
+  if (text) {
+    CallGuest(ctx, base, sub_8220A480, {s});
+    CallGuest(ctx, base, sub_8220ADB0, {s, Chars(base, *text)});
+  } else {
+    CallGuest(ctx, base, sub_82233088, {s, REX_LOAD_U32(kStringTablePtr), kStrMainMenu});
+  }
+  CallGuest(ctx, base, sub_8224ECA8, {REX_LOAD_U32(page + 0x94), s});
+  CallGuest(ctx, base, sub_8220AA08, {s});
+}
+
+// The button bar as the game's pages set it (sub_82239550): A Accept, B Back.
+void SetPcButtons(PPCContext& ctx, uint8_t* base, uint32_t page) {
+  const uint32_t bar = REX_LOAD_U32(kButtonBarPtr), area = REX_LOAD_U32(page + 0x94);
+  CallGuest(ctx, base, sub_82239368, {bar, area, 0, 1});
+  CallGuest(ctx, base, sub_82239350, {bar, area, 0, 0, 1});
+  CallGuest(ctx, base, sub_82239418, {bar, area, 0, kStrBack, 0, 1});
+  CallGuest(ctx, base, sub_82239418, {bar, area, 1, kStrAccept, 1, 1});
+}
+
+void Describe(PPCContext& ctx, uint8_t* base, uint32_t page) {
+  const int row = SelectedRow(base, page);
+  const std::string help = row >= 0 && row < int(g_fe.lines.size()) ? g_fe.lines[size_t(row)].help : "";
+  CallGuest(ctx, base, sub_822361F8, {REX_LOAD_U32(page + 0x9C), Chars(base, help)});
+}
+
+void BuildPc(PPCContext& ctx, uint8_t* base, uint32_t page, int focus) {
+  g_fe.lines = PcLines();
+  g_fe.generation = graw2::pc::Generation();
+  const uint32_t list = REX_LOAD_U32(page + 0xA0);
+  CallGuest(ctx, base, sub_823E8040, {list});
+  for (size_t i = 0; i < g_fe.lines.size(); ++i) {
+    CallGuest(ctx, base, sub_823E86D8, {list, kEmptyName, 0});
+    CallGuest(ctx, base, sub_823E5758, {list, uint32_t(i), 0, Chars(base, RowText(g_fe.lines[i]))});
+  }
+  focus = std::max(0, std::min(focus, int(g_fe.lines.size()) - 1));
+  CallGuest(ctx, base, sub_823E0B20, {list, uint32_t(focus), 1, 1});
+  const std::string title = g_fe.category < 0 ? std::string("PC SETTINGS")
+                                              : g_fe.lines.empty() ? std::string()
+                                                                   : graw2::pc::Categories()[size_t(g_fe.category)].label;
+  SetTitle(ctx, base, page, &title);
+  SetPcButtons(ctx, base, page);
+  Describe(ctx, base, page);
+}
+
+void RefreshPc(PPCContext& ctx, uint8_t* base, uint32_t page) {
+  auto lines = PcLines();
+  if (lines.size() != g_fe.lines.size()) {
+    BuildPc(ctx, base, page, SelectedRow(base, page));
+    return;
+  }
+  g_fe.lines = std::move(lines);
+  g_fe.generation = graw2::pc::Generation();
+  const uint32_t list = REX_LOAD_U32(page + 0xA0);
+  for (size_t i = 0; i < g_fe.lines.size(); ++i) {
+    CallGuest(ctx, base, sub_823E5758, {list, uint32_t(i), 0, Chars(base, RowText(g_fe.lines[i]))});
+  }
+  Describe(ctx, base, page);
+}
+
+void EnterPc(PPCContext& ctx, uint8_t* base, uint32_t page) {
+  REXLOG_INFO("[graw2] main menu: PC SETTINGS (the main menu page in PC mode)");
+  graw2::pc::SetShippedConfig("graw2.toml");
+  g_fe = FrontPc{};
+  g_fe.active = true;
+  g_fe.page = page;
+  BuildPc(ctx, base, page, 0);
+}
+
+void LeavePc(PPCContext& ctx, uint8_t* base, uint32_t page) {
+  REXLOG_INFO("[graw2] main menu: PC SETTINGS closed");
+  graw2::pc::CancelPending();
+  g_fe = FrontPc{};
+  CallGuest(ctx, base, sub_823E8040, {REX_LOAD_U32(page + 0xA0)});
+  CallGuest(ctx, base, sub_82239498, {page});  // the stock rows, then ours (hook below)
+  CallGuest(ctx, base, sub_823E0B20, {REX_LOAD_U32(page + 0xA0), uint32_t(kRowPcSettings), 1, 1});
+  SetTitle(ctx, base, page, nullptr);
+  CallGuest(ctx, base, sub_82239550, {page});
+  CallGuest(ctx, base, sub_8223A0F8, {page});
+}
+
+// B, or A on Back: one level up.
+void UpPc(PPCContext& ctx, uint8_t* base, uint32_t page) {
+  if (g_fe.category < 0) {
+    LeavePc(ctx, base, page);
+    return;
+  }
+  const int was = g_fe.category;
+  REXLOG_INFO("[graw2] PC SETTINGS: back from page {}", was);
+  g_fe.category = -1;
+  BuildPc(ctx, base, page, was);
+}
+
+void AcceptPc(PPCContext& ctx, uint8_t* base, uint32_t page) {
+  const int row = SelectedRow(base, page);
+  if (row < 0 || row >= int(g_fe.lines.size())) return;
+  if (IsBackRow(row)) {
+    UpPc(ctx, base, page);
+    return;
+  }
+  using Kind = graw2::pc::Line::Kind;
+  if (g_fe.category < 0) {
+    REXLOG_INFO("[graw2] PC SETTINGS: page {} ({})", row, g_fe.lines[size_t(row)].label);
+    g_fe.category = row;
+    BuildPc(ctx, base, page, 0);
+    return;
+  }
+  switch (g_fe.lines[size_t(row)].kind) {
+    case Kind::kKey:
+      graw2::pc::BeginKeyCapture(g_fe.category, row);
+      RefreshPc(ctx, base, page);
+      break;
+    case Kind::kDefaults:
+      ShowPopup(ctx, base, kDialogDefaults, kIdDefaultsTitle, kIdDefaultsMessage);
+      break;
+    default:
+      if (graw2::pc::Step(g_fe.category, row, 1)) RefreshPc(ctx, base, page);
+      break;
+  }
 }
 }  // namespace
 
@@ -157,6 +364,10 @@ REX_HOOK_RAW(sub_8223A0F8) {
   const uint32_t list = REX_LOAD_U32(page + 0xA0);
   const int16_t row = SelectedRow(base, page);
   const bool empty = REX_LOAD_U32(list + 0x6C) == REX_LOAD_U32(list + 0x70);
+  if (g_fe.active && !empty) {
+    Describe(ctx, base, page);
+    return;
+  }
   if (!REXCVAR_GET(graw2_pc_menu_rows) || row < kStockRows || empty || REX_LOAD_U8(page + 0xBC)) {
     __imp__sub_8223A0F8(ctx, base);
     return;
@@ -169,6 +380,10 @@ REX_HOOK_RAW(sub_8223A0F8) {
 REX_HOOK_RAW(sub_8223A460) {
   const uint32_t page = ctx.r3.u32;
   const int16_t row = SelectedRow(base, page);
+  if (g_fe.active) {
+    if (!graw2::pc::KeyCapturePending()) AcceptPc(ctx, base, page);
+    return;
+  }
   if (!REXCVAR_GET(graw2_pc_menu_rows) || row < kStockRows) {
     __imp__sub_8223A460(ctx, base);
     return;
@@ -176,9 +391,51 @@ REX_HOOK_RAW(sub_8223A460) {
   if (row == kRowExitGame) {
     REXLOG_INFO("[graw2] main menu: Exit Game");
     ShowPopup(ctx, base, kDialogExitGame, kIdExitTitle, kIdExitMessage);
-  } else {
-    REXLOG_INFO("[graw2] main menu: PC Settings: PC SETTINGS pages");
+  } else if (REXCVAR_QUERY(bool, graw2_test_overlay_settings)) {
+    REXLOG_INFO("[graw2] main menu: PC Settings: overlay pages (testing switch)");
     rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "true");
+  } else {
+    EnterPc(ctx, base, page);
+  }
+}
+
+// The list's key handler (listener method 8; r3 = the listener at page + 0x0C, r5 = the event, its key at
+// [0]): in PC mode Left / Right change the row, B goes up, X and Y (the main menu's own) do nothing.
+REX_HOOK_RAW(sub_82239818) {
+  if (!g_fe.active) {
+    __imp__sub_82239818(ctx, base);
+    return;
+  }
+  const uint32_t page = ctx.r3.u32 - 0x0C;
+  const uint32_t key = REX_LOAD_U32(ctx.r5.u32);
+  if (graw2::pc::KeyCapturePending()) {
+    if (key == kKeyB) {
+      graw2::pc::CancelPending();
+      RefreshPc(ctx, base, page);
+    }
+    return;
+  }
+  const int row = SelectedRow(base, page);
+  if ((key == kKeyLeft || key == kKeyRight) && g_fe.category >= 0 && row >= 0 && !IsBackRow(row)) {
+    if (graw2::pc::Step(g_fe.category, row, key == kKeyLeft ? -1 : 1)) RefreshPc(ctx, base, page);
+  } else if (key == kKeyB) {
+    UpPc(ctx, base, page);
+    return;
+  } else if (key == kKeyX || key == kKeyY) {
+    return;
+  } else if (key != kKeyA && (key < 0x25 || key > 0x28)) {
+    REXLOG_INFO("[graw2] PC SETTINGS: key {:X}", key);
+  }
+  __imp__sub_82239818(ctx, base);
+}
+
+// The page's per-frame update: a captured key, or the defaults popup's answer, redraws the rows.
+REX_HOOK_RAW(sub_82239B10) {
+  const uint32_t page = ctx.r3.u32;
+  __imp__sub_82239B10(ctx, base);
+  if (g_fe.active && page == g_fe.page && (g_fe.dirty || graw2::pc::Generation() != g_fe.generation)) {
+    g_fe.dirty = false;
+    RefreshPc(ctx, base, page);
   }
 }
 
@@ -188,6 +445,10 @@ REX_HOOK_RAW(sub_823E9B78) {
     if (ctx.r4.u32 == kDialogExitGame) {
       REXLOG_INFO("[graw2] main menu: Exit Game > yes: closing");
       rex::cvar::SetFlagByName("graw2_exit_now", "true");
+    } else if (ctx.r4.u32 == kDialogDefaults && g_fe.active && g_fe.category >= 0) {
+      REXLOG_INFO("[graw2] PC SETTINGS: Default settings > accept");
+      graw2::pc::RestoreDefaults(g_fe.category);
+      g_fe.dirty = true;
     }
   }
   ctx.r3.u64 = 0;

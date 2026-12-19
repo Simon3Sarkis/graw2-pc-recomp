@@ -495,6 +495,39 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       the relaunched campaign's (same names), so the log is the evidence; which row Enter picked isn't pictured.
     - Not proven: wheel messages posted to the window didn't scroll the settings page (a real wheel: owner check);
       the raw mouse camera (PLAN 7.3) is not done, so the mouse still moves the right stick.
+29. **PC SETTINGS drawn by the game itself (2026-12-18 night, owner: "native, just like Forza Motorsport 3, just like
+    Knights Contract"; no overlay).** Rows: `src/graw2_pc_settings.{h,cpp}` (both programs; the AI DLL builds it too):
+    the SDK's SettingsModel (Display, Graphics, Performance, Audio, Controller) plus the overlay's Controls-tab rows
+    (Button prompts, 4 back paddles, Mouse sensitivity, Invert mouse, the 20 key bindings), a Default settings row
+    per page; each change applied and saved at once (SaveAll; kLiveCvars covers the input cvars). A key row waits
+    for the next key / mouse button / wheel notch (SDK 19f5d606 `rex::input::CaptureNextKey`), which becomes the
+    action's first key (its other keys stay); B on the pad keeps the key. SDK dc48749d = GRAW's dfbfa344
+    (`mnk_invert_y` setting; without it the Invert mouse row did nothing).
+    - **Front end** (`src/graw2_pc_menu.cpp`): the main menu page in a PC mode (its only list page). Title PC
+      SETTINGS / the page's name, the pages then "Label:  value" rows (a long value drops its "(...)" note to fit),
+      help in the description box, button bar B Back / A Accept, a Back row; Left / Right change, A steps or opens,
+      B (key 0x201, measured: "back from page N" on each press) goes up, then back to the main menu (stock rows, MAIN
+      MENU, stock bar). Default settings asks with the page's own popup (ACCEPT / CANCEL). The list shows 5 rows and
+      scrolls, Up on row 0 does not wrap. Proof: work/pcpages4-front (24 pictures: every page, sensitivity
+      1 -> 1.25 -> 1, "Move forward: Press a key" then "W" kept, scrolled to Default settings, the popup, CANCEL,
+      then ACCEPT ("page 5 back to the defaults"), back to MAIN MENU). pcpages1 lost one B on Performance (pressed 300 ms after the
+      page's snap); 700 ms in pcpages2, no miss.
+    - **Campaign** (`campaign/src/graw2_ai_pc_page.cpp`, AI DLL): pause menu > PC settings opens the game's own
+      General options page (page 15, state 32) in a PC mode; its builder runs, then the grid is rebuilt with our rows
+      ("ITEM<n>", columns M1 M2 Option Choice, cells 2 label / 3 value), title and help line ours; our handler
+      replaces `sub_882904D0` (Left / Right change, A opens / steps / waits for a key, X Default settings at once as
+      the game's own, B up, then sound 2, close page, state 3). Texts: mgr->vt[0x3C](mgr, &out, chars, flag), freed
+      by `sub_880303C0(&out)`; pcpages2 used vt[0x54] (only tracks a raw language copy): rows, focus and paging all
+      worked but every text was empty. The grid applies a new focus a frame late, so the help line is written again
+      on the next frame (pcpages3: a new page showed the old row's help). Proof: work/pcpages4-campaign (18
+      pictures: pause menu > PC settings, every page with values and help, sensitivity 1 -> 1.25 -> 1, Press a key /
+      kept, scrolled to Vision, X, back to PC SETTINGS and the pause menu).
+    - Default settings: a page's cvar rows take the shipped config's value (TOML: quoted, or bare up to a `#`
+      comment); pcpages3 kept the quotes and comments (`"C, Ctrl +3`), fixed in pcpages4 (`C,Control,V`). The test
+      runs keep their own settings file (work/userdata/<run>); pcpages1 wrote one into Documents\graw2 (the default
+      user data folder, no file there before), deleted.
+    - The SDK overlay only behind `graw2_test_overlay_settings` (off; testing): `OpenPcSettings` in both apps returns
+      without it, and the rows call the native pages.
 
 ## Test loop
 

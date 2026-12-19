@@ -1,0 +1,90 @@
+# Campaign: pause menu > PC settings, drawn on the game's own General options page in PC mode (no overlay).
+# Each page in turn (A opens, B back), a choice changed with Right and Left, a key row waiting for its key (B keeps the
+# key), the list scrolled, X = Default settings (the page's own, at once, as the game's), then B to the pause menu.
+# Quick mission 4 as tests/input/pause_pc.txt. Needs --graw2_test_all_missions=true. Run by tools/proof_pc_pages.ps1.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++500   press DOWN 150
++500   press DOWN 150
++500   press DOWN 150
++800   snap 00_list
++300   press A 150
++3000  press A 150
++3000  log loading
++70000 press A 150
++4000  snap 08_loadout
++300   press A 150
++4000  press A 150
++3000  snap 09_play_a
++3000  press START 150
++2000  snap c00_pause
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++700   press UP 150
++300   press UP 150
++700   snap c01_pc_row
++300   press A 150
++1800  snap c02_pc_settings
++300   press DOWN 150
++700   snap c03_pc_settings_row2
++300   press UP 150
++500   press A 150
++1800  snap c10_page0
++700   press B 150
++1200  press DOWN 150
++500   press A 150
++1800  snap c11_page1
++700   press B 150
++1200  press DOWN 150
++500   press A 150
++1800  snap c12_page2
++700   press B 150
++1200  press DOWN 150
++500   press A 150
++1800  snap c13_page3
++700   press B 150
++1200  press DOWN 150
++500   press A 150
++1800  snap c14_page4
++700   press B 150
++1200  press DOWN 150
++500   press A 150
++1800  snap c15_page5
++300   press RIGHT 150
++800   snap c31_sensitivity_right
++300   press LEFT 150
++800   snap c32_sensitivity_left
++300   press DOWN 150
++300   press DOWN 150
++800   press A 150
++1000  snap c33_key_waiting
++300   press B 150
++1000  snap c34_key_kept
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++800   snap c35_keyboard_scrolled
++300   press X 150
++1200  snap c36_after_default
++300   press B 150
++1200  snap c40_back_to_list
++300   press B 150
++1500  snap c41_pause_again
++1000  quit

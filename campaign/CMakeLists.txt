@@ -63,7 +63,9 @@ target_include_directories(graw2_campaign PRIVATE ${REXSDK_DIR}/thirdparty/xxHas
 
 # Hooks in the AI DLL (campaign rules and menus): built into the DLL so they override its functions.
 if(TARGET graw2_campaign_AI_X360_F)
-    target_sources(graw2_campaign_AI_X360_F PRIVATE src/graw2_ai_hooks.cpp)
+    target_sources(graw2_campaign_AI_X360_F PRIVATE src/graw2_ai_hooks.cpp src/graw2_ai_pc_page.cpp ../src/graw2_pc_settings.cpp)
+    # graw2_pc_settings.cpp uses the SDK's SettingsModel (in rexruntime); its header pulls in imgui.h (headers only).
+    target_include_directories(graw2_campaign_AI_X360_F PRIVATE $<TARGET_PROPERTY:imgui,INTERFACE_INCLUDE_DIRECTORIES>)
 endif()
 
 # The disc check reads supported-discs.json next to the exe.

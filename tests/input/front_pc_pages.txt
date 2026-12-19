@@ -1,0 +1,100 @@
+# Front end: PC SETTINGS on the main menu page (the game's own page in PC mode; no overlay).
+# Main menu > PC Settings > each page in turn (A opens, B back), a choice changed with Right and Left (Button prompts:
+# harmless), a key row waiting for its key (B keeps the key), the list scrolled past its window, Default settings with
+# the game's popup (CANCEL, then ACCEPT), then Back to the main menu. Run by tools/proof_pc_pages.ps1 -Step front.
+0      log pc pages start
++0     waitpixel 300 590 199 68 12 30 300000
++1500  waitpixel 300 590 199 68 12 30 30000
++2500  press START 150
++0     waitpixel 200 173 252 251 251 30 30000
++1000  snap f00_main
++500   press DOWN 150
++800   press DOWN 150
++800   press A 150
++1500  snap f01_pc_settings
++300   press DOWN 150
++800   snap f02_pc_settings_row2
++300   press UP 150
++500   press A 150
++1500  snap f10_page0
++700   press B 150
++1000  press DOWN 150
++500   press A 150
++1500  snap f11_page1
++700   press B 150
++1000  press DOWN 150
++500   press A 150
++1500  snap f12_page2
++700   press B 150
++1000  press DOWN 150
++500   press A 150
++1500  snap f13_page3
++700   press B 150
++1000  press DOWN 150
++500   press A 150
++1500  snap f14_page4
++700   press B 150
++1000  press DOWN 150
++500   press A 150
++1500  snap f15_page5
++700   press B 150
++1000  snap f16_back_to_list
++300   press UP 150
++500   log controller page
++300   press A 150
++1500  snap f20_controller
++300   press UP 150
++800   snap f21_controller_up_wrap
++300   press DOWN 150
++800   log button prompts
++300   press DOWN 150
++800   snap f22_controller_row
++300   press B 150
++1000  log keyboard page
++300   press DOWN 150
++500   press A 150
++1500  snap f30_keyboard
++300   press RIGHT 150
++800   snap f31_sensitivity_right
++300   press LEFT 150
++800   snap f32_sensitivity_left
++300   press DOWN 150
++300   press DOWN 150
++800   press A 150
++1000  snap f33_key_waiting
++300   press B 150
++1000  snap f34_key_kept
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++800   snap f35_keyboard_scrolled
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++300   press DOWN 150
++800   snap f36_keyboard_end
++300   press A 150
++1500  snap f37_defaults_popup
++300   press DOWN 150
++500   press A 150
++1500  snap f38_after_cancel
++300   press A 150
++1500  press A 150
++1500  snap f39_after_accept
++300   press B 150
++1000  press B 150
++1500  snap f40_main_again
++1000  quit

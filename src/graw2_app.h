@@ -123,7 +123,7 @@ class Graw2App : public rex::ReXApp {
   // PC SETTINGS: the SDK's settings pages in their in-game form over the paused menu (game input held back while
   // they are open). Choices go to graw2.user.toml; those the running game can't take apply at the next start.
   void OpenPcSettings() {
-    if (settings_ || !imgui_drawer()) return;
+    if (settings_ || !imgui_drawer() || !REXCVAR_QUERY(bool, graw2_test_overlay_settings)) return;
     REXLOG_INFO("graw2: PC SETTINGS opened");
     settings_ = graw2::MakePcSettings(
         imgui_drawer(), window(), user_data_root_, "graw2.toml",
