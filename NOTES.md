@@ -742,6 +742,16 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **pitchwatch5:** the search found no camera this time (the pitch at snap H was not near 0, which the search
       needs), so no source and no projection list. The AI hook now logs "graw2: camera object at ..." and armwatch.py
       takes the camera from it (pitchwatch6).
+    - **pitchwatch6** (camera 42358C80 from the log; aim matrix at camera + 0x1F0 found again at 15 places:
+      4026D640, 4234FCB0, camera + 8 (the view's matrix), 4238A614, 42394C00 / C40 / C80 and GPU-side copies). The
+      watch on the first, 4026D640, hits every frame from the exe's **`sub_824900B0`** (< `sub_82490510` <
+      `sub_824168C8` < `sub_8247BAD0` < `sub_8247BDA0`): it copies 0x40 bytes from a linked scene node's matrix
+      (`*(*(obj) + 0x10)`) to obj + 0x1C and tidies it (`sub_8232CD18`). So the aim the camera follows is a YETI scene
+      node's world matrix, passed along node to node; the state the stick turns sits further up (the soldier's aim
+      node's local rotation). Two ways on (PLAN 7.4): (a) a watch on that source node's matrix, one copy at a time,
+      until a writer that isn't a copy; (b) measure the game's turn rate per stick deflection (the camera's matrix
+      at known frames) and give the mouse as the deflection that turns by its delta: raw mouse without finding the
+      state. (b) needs no more searching and keeps the game's own aim (the soldier, the shots) in step.
     - **Ultra-wide, campaign Hor+ (first try, run wide1_m00).** SDK `graw2`: Top Spin 3's wide pieces (a0ec58c8,
       63c23da0, bd6906c5, 7f4a3c28, 646d939c, a8c33837: `draw_resolution_scale_x_factor`, `present_display_aspect`,
       `ui_squeeze_vs` / `ui_wide_hud` / `ui_wide_fill`, picture draws) and perf-overlay 40129b55. Test switch

@@ -149,6 +149,21 @@ while True:
                                             i = int(i)
                                             ctx = ' '.join(f'{v:.4f}' for v in b[max(0, i - 4):i + 8])
                                             f.write(f'{ga + 4 * i:08X} {name} {float(b[i]):.5f} | {ctx}\n')
+                # Projection-shaped matrices (any field of view): x 0 0 0 / 0 y 0 0 / 0 0 z +-1 / 0 0 w 0, or the
+                # same transposed, with x / y or y / x near 16/9 (row vectors and column vectors both).
+                with open(os.path.join('work', 'armwatch_projshape.txt'), 'w') as f:
+                    for ga, b in snaps['I'].items():
+                        if len(b) < 16: continue
+                        with np.errstate(invalid='ignore', over='ignore', divide='ignore'):
+                            x = b[:-15]; y = b[5:len(b) - 10]
+                            r = np.abs(x / y)
+                            ok = (((np.abs(r - 16 / 9) < 0.02) | (np.abs(r - 9 / 16) < 0.01)) & (np.abs(x) > 0.2)
+                                  & (np.abs(x) < 10) & (b[1:-14] == 0) & (b[2:-13] == 0) & (b[3:-12] == 0)
+                                  & (b[4:-11] == 0) & (b[6:-9] == 0) & (b[7:-8] == 0))
+                        for i in np.nonzero(ok)[0]:
+                            i = int(i); m = b[i:i + 16]
+                            if not (m[8] == 0 and m[9] == 0 and m[12] == 0 and m[13] == 0): continue
+                            f.write(f'{ga + 4 * i:08X} ' + ' '.join(f'{v:.5f}' for v in m) + '\n')
                 if target:
                     with open(watchfile, 'w') as f: f.write(f'{target:08X}:4\n')
                     print(f'armed {target:08X}', flush=True)
