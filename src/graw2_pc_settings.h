@@ -49,11 +49,12 @@ void RestoreDefaults(int category);
 void Open();
 void Close();
 bool HasPendingChanges();
-void ApplyChanges();
+// True when what was applied needs a restart (the Apply question said the game restarts: the caller restarts it).
+bool ApplyChanges();
 void RevertChanges();
 // The keys of the pending changes that still need a restart ("resolution"). Empty when all apply now.
 std::vector<std::string> RestartNotes();
-// The Apply question: "Apply these settings?", then what needs a restart and why ("Resolution (the game sizes
+// The Apply question: "Apply these settings?", then what the game restarts for and why ("Resolution (the game sizes
 // its picture at start)"), names only or "+N more" when that doesn't fit; at most max_chars characters.
 std::string ApplyQuestion(size_t max_chars);
 

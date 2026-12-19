@@ -1,0 +1,28 @@
+# Campaign: the mouse in the menus that don't read input through sub_8827EEF8 (graw2_menu_mouse.cpp, play tick):
+# the Missions list (wheel down 4 times, LMB to pick quick mission 4) and the loadout pages (LMB through them),
+# then play (the log says "play") and the pause menu (menu). Needs --graw2_test_all_missions=true and
+# --graw2_log_menu_input=true.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   set graw2_test_mouse lmb
++3000  log mission list by wheel
++500   set graw2_test_mouse wheel_down
++500   set graw2_test_mouse wheel_down
++500   set graw2_test_mouse wheel_down
++500   set graw2_test_mouse wheel_down
++800   snap n00_list_wheel
++300   set graw2_test_mouse lmb
++3000  set graw2_test_mouse lmb
++3000  log loading
++70000 set graw2_test_mouse lmb
++4000  snap n08_loadout
++300   set graw2_test_mouse rmb
++2000  snap n09_loadout_rmb
++300   set graw2_test_mouse lmb
++2000  set graw2_test_mouse lmb
++4000  set graw2_test_mouse lmb
++3000  snap n10_play
++3000  press START 150
++2000  snap n11_pause
++1000  quit

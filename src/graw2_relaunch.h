@@ -134,6 +134,45 @@ inline bool LaunchProgram(const std::string& guest_path, uint32_t flags, const s
 #endif
 }
 
+// PC SETTINGS > Restart the game > Yes: this program again, with the same command line (its settings are saved by
+// then), told to wait until this process has ended (graw2_restart_wait_pid). A scripted run's script isn't run
+// again: input_script_after_launch, if given, is the new one's script. The caller then closes the window.
+inline bool RestartSelf() {
+#if defined(_WIN32)
+  wchar_t path[MAX_PATH] = {};
+  GetModuleFileNameW(nullptr, path, MAX_PATH);
+  const std::filesystem::path exe = path;
+  std::wstring cmd = QuoteArgument(exe.wstring());
+  const std::string next_script = REXCVAR_GET(input_script_after_launch);
+  for (const auto& a : OwnArguments()) {
+    if (a.rfind(L"--input_script", 0) == 0 || a.rfind(L"--graw2_restart_wait_pid", 0) == 0) continue;
+    cmd += L" " + QuoteArgument(a);
+  }
+  if (!next_script.empty()) {
+    cmd += L" " + QuoteArgument(L"--input_script=" + std::filesystem::u8path(next_script).wstring());
+  }
+  cmd += L" --graw2_restart_wait_pid=" + std::to_wstring(GetCurrentProcessId());
+  STARTUPINFOW si{};
+  si.cb = sizeof(si);
+  PROCESS_INFORMATION pi{};
+  std::vector<wchar_t> buf(cmd.begin(), cmd.end());
+  buf.push_back(0);
+  const auto dir = exe.parent_path().wstring();
+  if (!CreateProcessW(exe.wstring().c_str(), buf.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si,
+                      &pi)) {
+    REXLOG_ERROR("graw2: restart: could not start {} (error {})", exe.string(), GetLastError());
+    return false;
+  }
+  CloseHandle(pi.hThread);
+  CloseHandle(pi.hProcess);
+  REXLOG_INFO("graw2: restart: started {} (pid {}); this one closes", exe.filename().string(), pi.dwProcessId);
+  return true;
+#else
+  REXLOG_ERROR("graw2: restart is not done on this platform yet");
+  return false;
+#endif
+}
+
 // Shader build, front end: the front end compiles ~770 shaders from its HLSL files while it boots (D3DX
 // inside the game), so no recipe can hold them. The build starts this program once more, hidden and muted
 // (graw2_capture_boot_shaders), lets it boot until it has made no new shader for a while, and its shaders

@@ -30,7 +30,7 @@
 // graw2_pc_menu_rows (on): the pause menu's PC settings row opens General options in PC mode: the title
 // reads PC SETTINGS and its rows are the PC pages (graw2_pc_settings.h): first the pages (Display, Graphics,
 // ...), A opens one, its rows change with Left/Right or A (held until Apply), X asks "Apply these settings?"
-// (with what still needs a restart, and why), Default settings asks its own question, B goes back up, then to
+// (with what the game restarts for, and why: Yes then restarts it), Default settings asks its own question, B goes back up, then to
 // the pause menu: with changes, the Apply question first (No puts the old settings back). Start with changes
 // asks the same, then goes back to the pause menu. The questions are the Quit popup (type 1) with our title and
 // message (graw2_popup_title / graw2_popup_message, written over its texts in graw2_campaign_hooks.cpp); while
@@ -298,14 +298,15 @@ void Answer(PPCContext& ctx, uint8_t* base, uint32_t menu, bool yes) {
   REXLOG_INFO("graw2 pause pc: question {} > {}", int(q), yes ? "yes" : "no");
   switch (q) {
     case Question::kApply:
-      if (yes) graw2::pc::ApplyChanges();
+      // A setting that the running game can't take (render scale): the question said the game restarts for it.
+      if (yes && graw2::pc::ApplyChanges()) rex::cvar::SetFlagByName("graw2_restart_now", "true");
       break;
     case Question::kDefaults:
       if (yes) graw2::pc::RestoreDefaults(g_pc.category);
       break;
     case Question::kLeave:
       if (yes) {
-        graw2::pc::ApplyChanges();
+        if (graw2::pc::ApplyChanges()) rex::cvar::SetFlagByName("graw2_restart_now", "true");
       } else {
         graw2::pc::RevertChanges();
       }

@@ -1,0 +1,8 @@
+# The process front_pc_restart.txt restarted: up to the main menu, a picture at the new scale, then quit.
+0      log after restart
++0     waitpixel 300 590 199 68 12 30 300000
++1500  waitpixel 300 590 199 68 12 30 30000
++2500  press START 150
++0     waitpixel 200 173 252 251 251 30 30000
++1500  snap r20_main_menu_after_restart
++1000  quit

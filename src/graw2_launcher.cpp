@@ -28,6 +28,7 @@
 #include <rex/logging.h>
 #include <rex/runtime.h>
 #include <rex/system/xtypes.h>
+#include <chrono>
 #include <rex/ui/image_decode.h>
 #include <rex/ui/native_setup.h>
 
@@ -35,9 +36,16 @@
 #include <windows.h>
 #endif
 
-REXCVAR_DEFINE_BOOL(graw2_live_render_scale, true, "GRAW 2",
-                    "PC SETTINGS: a new render scale applies at once (the GPU's host state rebuilt) instead of "
-                    "at the next start");
+REXCVAR_DEFINE_BOOL(graw2_live_render_scale, false, "GRAW 2",
+                    "PC SETTINGS: a new render scale applies at once (the GPU's host state rebuilt; the picture "
+                    "stands still ~30 s while the pipelines are made again) instead of asking to restart the game "
+                    "(the owner's choice: a restart)");
+REXCVAR_DEFINE_BOOL(graw2_restart_now, false, "GRAW 2",
+                    "Set by PC SETTINGS > Restart the game > Yes (not a setting): this program starts again with "
+                    "the same command line and the saved settings, and ends");
+REXCVAR_DEFINE_INT32(graw2_restart_wait_pid, 0, "GRAW 2",
+                     "Given by a restart (not a setting): wait until that process (the one restarting) has ended, "
+                     "then start; its saved settings are loaded in scripted runs too");
 REXCVAR_DEFINE_BOOL(graw2_front_end_own_store, true, "GRAW 2",
                     "The front end (graw2.exe: menus and multiplayer) keeps its shaders in a store of its own "
                     "(<cache_root>/front_end), so it prepares only the shaders it draws, not the campaign's "
@@ -219,7 +227,26 @@ std::filesystem::path UserSettingsPath() {
 
 bool IsScriptedRun() { return !rex::cvar::Query<std::string>("input_script").empty(); }
 
-bool IsRelaunch() { return !rex::cvar::Query<std::string>("launch_data_file").empty(); }
+bool IsRelaunch() { return !rex::cvar::Query<std::string>("launch_data_file").empty() || IsRestart(); }
+
+bool IsRestart() { return REXCVAR_GET(graw2_restart_wait_pid) != 0; }
+
+void WaitForRestartingProcess() {
+  const int32_t pid = REXCVAR_GET(graw2_restart_wait_pid);
+  if (!pid) return;
+#if defined(_WIN32)
+  const auto start = std::chrono::steady_clock::now();
+  if (HANDLE h = OpenProcess(SYNCHRONIZE, FALSE, DWORD(pid))) {
+    const DWORD r = WaitForSingleObject(h, 60000);
+    CloseHandle(h);
+    REXLOG_INFO("graw2: restart: waited {} ms for the previous process ({}){}",
+                std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(),
+                pid, r == WAIT_OBJECT_0 ? "" : " (still running after 60 s: starting anyway)");
+  } else {
+    REXLOG_INFO("graw2: restart: the previous process ({}) had already ended", pid);
+  }
+#endif
+}
 
 std::filesystem::path FindGame(const std::filesystem::path& exe_dir) {
   std::filesystem::path configured = rex::cvar::Query<std::string>("game_data_root");

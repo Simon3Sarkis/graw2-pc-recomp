@@ -24,8 +24,8 @@
 // sub_82239550). Clear the list: sub_823E8040; focus a row: sub_823E0B20(list, row, 1, 1). Keys reach the list
 // listener's method 8 (sub_82239818, event id at r5[0]: 0x25-0x28 left/up/right/down). A or Right = next choice,
 // Left = previous, A on a key row waits for the key, B (or the last row, Back) goes up a level, then back to the
-// main menu. Changes are held until Apply (graw2_pc_settings.h): X asks "Apply these settings?" (with what still
-// needs a restart, and why) in the page's ACCEPT / CANCEL popup; leaving PC SETTINGS with changes asks the same,
+// main menu. Changes are held until Apply (graw2_pc_settings.h): X asks "Apply these settings?" (with what the
+// game restarts for, and why: ACCEPT then restarts it, graw2_restart_now) in the page's ACCEPT / CANCEL popup; leaving PC SETTINGS with changes asks the same,
 // CANCEL then puts the old settings back; Default settings asks its own question. The popup's listener gets
 // method 0 for ACCEPT (sub_823E9B78, li r3,0) and method 1 for CANCEL (sub_825CB908, blr), each with r4 = the
 // dialog id; both hooks act only for our listener. Testing only (graw2_test_overlay_settings, off): the SDK's
@@ -494,11 +494,17 @@ REX_HOOK_RAW(sub_823E9B78) {
     } else if ((ctx.r4.u32 == kDialogApply || ctx.r4.u32 == kDialogLeave) && g_fe.active) {
       const bool leave = ctx.r4.u32 == kDialogLeave;
       REXLOG_INFO("[graw2] PC SETTINGS: {} > accept: applied", leave ? "leave" : "apply");
-      graw2::pc::ApplyChanges();
+      const bool restart = graw2::pc::ApplyChanges();
       if (leave) {
         LeavePc(ctx, base, g_fe.page);
       } else {
         RefreshPc(ctx, base, g_fe.page);
+      }
+      // A setting that the running game can't take (render scale): the question said the game restarts for it
+      // (a second popup can't be opened from this answer: the game faults, run restart1).
+      if (restart) {
+        REXLOG_INFO("[graw2] PC SETTINGS: restarting for the settings that need it");
+        rex::cvar::SetFlagByName("graw2_restart_now", "true");
       }
     }
   }

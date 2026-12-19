@@ -184,8 +184,9 @@ std::vector<std::string> RestartNotesLocked() {
   return notes;
 }
 
-void ApplyLocked() {
+bool ApplyLocked() {
   const auto notes = RestartNotesLocked();
+
   for (const auto& [cvar, value] : g_pending) {
     rex::cvar::SetFlagByName(cvar, value);
     REXLOG_INFO("graw2 pc: {} = {}", cvar, value);
@@ -199,6 +200,7 @@ void ApplyLocked() {
   }
   for (const auto& n : notes) REXLOG_INFO("graw2 pc: after a restart: {}", n);
   g_generation.fetch_add(1);
+  return !notes.empty();
 }
 
 // A cvar's value in the shipped settings file (Restore defaults), "" if it isn't there.
@@ -470,10 +472,11 @@ bool HasPendingChanges() {
   return g_open && (!g_pending.empty() || Model()->HasPendingChanges());
 }
 
-void ApplyChanges() {
+bool ApplyChanges() {
   std::lock_guard lock(g_mutex);
-  ApplyLocked();
-  REXLOG_INFO("graw2 pc: changes applied");
+  const bool restart = ApplyLocked();
+  REXLOG_INFO("graw2 pc: changes applied{}", restart ? " (some after a restart)" : "");
+  return restart;
 }
 
 void RevertChanges() {
@@ -505,7 +508,7 @@ std::string ApplyQuestion(size_t max_chars) {
   if (notes.empty()) return q;
   // With the reasons if they fit, else the names; whole notes only, the rest as "+N more".
   for (const bool why : {true, false}) {
-    std::string text = q + "\nAfter a restart: ";
+    std::string text = q + "\nThe game restarts for: ";
     size_t shown = 0;
     for (; shown < notes.size(); ++shown) {
       std::string next = (shown ? ", " : "") + notes[shown].first + (why ? " (" + notes[shown].second + ")" : "");
@@ -517,7 +520,7 @@ std::string ApplyQuestion(size_t max_chars) {
     if (shown == notes.size()) return text + ".";
     if (!why && shown > 0) return text + fmt::format(" +{} more.", notes.size() - shown);
   }
-  return q + "\nSome need a restart.";
+  return q + "\nThe game restarts for some.";
 }
 
 }  // namespace graw2::pc

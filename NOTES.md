@@ -669,6 +669,23 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       popup stayed open: it may not take B at all (to check with a pad). The Missions list and Team mates / Weapons
       pages don't call `sub_8827EEF8` (no "menu" before the pause menu), so the mouse there is still the play binds:
       they need a menu signal of their own.
+37. **Day list 2026-12-19 (owner awake 13:05: hitches and every open item; ORDER.md "Day").**
+    - **Render scale: a restart instead of the 30 s freeze** (owner: "If render scaling causes issues, you can just
+      ask to reboot the game instead"). `graw2_live_render_scale` now off by default. The Apply question says what
+      the game restarts for ("The game restarts for: Resolution (the game sizes its picture at start)."); ACCEPT /
+      Yes applies, saves and restarts (`graw2_restart_now`: `graw2::RestartSelf` in graw2_relaunch.h starts the same
+      exe with the same command line plus `--graw2_restart_wait_pid`; the new one waits in OnConfigurePaths until
+      the old has ended, skips the setup, and in a scripted run loads the run's saved settings;
+      `input_script_after_launch` is its script). One question, not a second "Restart now?" popup: opening the
+      front end's popup from the Apply popup's answer faulted the game (run restart1, guest read of 0x00D8143C in
+      sub_822AB3E0's chain). Proof: run restart2 (tests/input/front_pc_restart.txt / front_pc_restart_after.txt).
+    - **Cold mission 4 with offline-shaders 05aba247** (SDK `graw2` 6336db2d, run hitch1_m04, `-Timing`, RTX 4090):
+      "549 centroid masks of 549 pixel shaders from 5380 stored pipelines", 32146 libraries prepared (was 32120).
+      **The 4 fragment shader libraries at mission start are gone** (merge1_m04: 69.55 / 18.32 / 74.56 / 106.32 ms
+      and 10.75 ms later; hitch1_m04: none over 0.1 ms, 10 fragment-output libraries of 0.00-0.03 ms). NOTES 31.
+    - The static yaw / pitch at 0x828BADE0 (NOTES 33) is the **sound listener**, not the renderer: the vtable at
+      0x820A9740 whose method 0 (`sub_827231D0`) copies it holds "Invalid reverb effect Id" and "Dynamic Pitch is too
+      high or too low". The camera object of NOTES 33 (AI DLL) stands.
 
 ## Test loop
 

@@ -21,6 +21,10 @@ bool IsScriptedRun();
 // Started by the other program (title relaunch): never shows the setup again.
 bool IsRelaunch();
 
+// Started by PC SETTINGS > Restart the game (graw2_restart_wait_pid): waits for the old process to end first.
+bool IsRestart();
+void WaitForRestartingProcess();
+
 // The game: game_data_root (command line or settings file), else game\ next to the exe, else the
 // first .iso next to the exe.
 std::filesystem::path FindGame(const std::filesystem::path& exe_dir);

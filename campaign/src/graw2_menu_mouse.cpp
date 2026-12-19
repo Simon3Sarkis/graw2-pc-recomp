@@ -8,7 +8,9 @@
 // - LMB / RMB / Esc / the wheel don't also give their play buttons (RT fire, LT aim, START pause, B weapon);
 // - the X key gives X (PC settings: Apply, Default settings), not its play bind Y (Action).
 // "A menu is up" = in the last 200 ms a YETI menu read its input: `sub_8827EEF8` in the AI DLL
-// (graw2_ai_hooks.cpp), which bumps `graw2_menu_input_tick`. The presses go into the pad state the game reads
+// (graw2_ai_hooks.cpp), which bumps `graw2_menu_input_tick`; or the camera hasn't updated in play for 300 ms
+// (`sub_88222070`, `graw2_play_tick`): the Missions list and Team mates / Weapons pages, which read their input
+// another way, and loading screens. The presses go into the pad state the game reads
 // (its XInputGetState wrapper `sub_824CD8F8(user, state)`), so every menu sees them as its own buttons.
 // Switch: graw2_menu_mouse (off = the keys and mouse of mnk_mode only, as before).
 
@@ -35,6 +37,9 @@ REXCVAR_DEFINE_BOOL(graw2_menu_mouse, true, "GRAW 2",
                     "go back, the wheel moves up / down, X is X (off = the keys and mouse of mnk_mode only)");
 REXCVAR_DEFINE_INT32(graw2_menu_input_tick, 0, "GRAW2/Debug",
                      "Internal: bumped by the AI DLL each time a campaign menu reads its input (menu mouse)");
+REXCVAR_DEFINE_INT32(graw2_play_tick, 0, "GRAW2/Debug",
+                     "Internal: bumped by the AI DLL each time the camera updates in play (menu mouse: no play "
+                     "for a while = a menu, for the menus that don't read their input through sub_8827EEF8)");
 REXCVAR_DEFINE_BOOL(graw2_log_menu_input, false, "GRAW2/Debug",
                     "Log menu / play changes and the presses the mouse and Esc give in the campaign's menus");
 REXCVAR_DEFINE_STRING(graw2_test_mouse, "", "GRAW2/Debug",
@@ -140,9 +145,9 @@ void TakeTestEvent() {
   }
 }
 
-// The menu signal: graw2_menu_input_tick changed in the last 200 ms.
-int32_t g_last_tick = 0;
-int64_t g_tick_ms = -1000000;
+// The menu signals: graw2_menu_input_tick changed in the last 200 ms, or graw2_play_tick not in the last 300 ms.
+int32_t g_last_tick = 0, g_last_play = 0;
+int64_t g_tick_ms = -1000000, g_play_ms = -1000000;
 
 }  // namespace
 
@@ -160,7 +165,9 @@ REX_HOOK_RAW(sub_824CD8F8) {
   const int64_t now = graw2::NowMs();
   const int32_t tick = REXCVAR_GET(graw2_menu_input_tick);
   if (tick != graw2::g_last_tick) graw2::g_last_tick = tick, graw2::g_tick_ms = now;
-  const bool menu = now - graw2::g_tick_ms < 200;
+  const int32_t play = REXCVAR_GET(graw2_play_tick);
+  if (play != graw2::g_last_play) graw2::g_last_play = play, graw2::g_play_ms = now;
+  const bool menu = now - graw2::g_tick_ms < 200 || now - graw2::g_play_ms > 300;
   rex::input::mnk::SetMouseLookActive(!menu);
   graw2::TakeTestEvent();
   std::lock_guard lock(graw2::g_in.mutex);

@@ -43,11 +43,16 @@ class Graw2CampaignApp : public rex::ReXApp {
   // the shipped settings; scripted runs leave them out. The game: as the front end found it.
   void OnConfigurePaths(rex::PathConfig& paths) override {
     const auto exe_dir = rex::filesystem::GetExecutableFolder();
+    graw2::WaitForRestartingProcess();  // a restart from PC SETTINGS: the old process first ends
     graw2::ApplyPortablePaths(paths);
     if (!graw2::IsScriptedRun()) {
       paths.config_path = graw2::UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
       graw2::ApplyDisplayDefaults(paths.config_path);
+    } else if (graw2::IsRestart() && !paths.user_data_root.empty()) {
+      // A scripted run restarted by PC SETTINGS: the settings it saved (its own user-data folder).
+      paths.config_path = paths.user_data_root / "graw2.user.toml";
+      rex::cvar::LoadConfig(paths.config_path);
     }
     if (const auto found = graw2::FindGame(exe_dir); !found.empty()) paths.game_data_root = found;
     user_data_root_ = paths.user_data_root;
@@ -68,6 +73,15 @@ class Graw2CampaignApp : public rex::ReXApp {
         if (REXCVAR_QUERY(bool, graw2_open_pc_settings_now)) {
           rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "false");
           app_context().CallInUIThreadDeferred([this]() { OpenPcSettings(); });
+        }
+        if (REXCVAR_QUERY(bool, graw2_restart_now)) {
+          rex::cvar::SetFlagByName("graw2_restart_now", "false");
+          if (graw2::RestartSelf()) {
+            app_context().CallInUIThreadDeferred([this]() {
+              if (auto* w = window()) w->RequestClose();
+            });
+            return;
+          }
         }
         if (REXCVAR_QUERY(bool, graw2_exit_now)) {
           REXLOG_INFO("graw2: Exit game: closing");

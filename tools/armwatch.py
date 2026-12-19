@@ -1,6 +1,9 @@
 """Arm the SDK's guest write watch on the campaign camera's pitch angle while a run goes on (PLAN 7.3). Read-only.
 
-armwatch.py LOGDIR WATCHFILE
+armwatch.py LOGDIR WATCHFILE [source]
+With "source": the watch goes on the matrix the pitch is worked out from instead. The AI DLL's sub_88222070 copies
+0x40 bytes from (the aimed object) + 0x380 to (camera) + 0x1F0, i.e. the pitch's address + 0x120, before it calls the
+pitch writer sub_8821F350 (NOTES 33): the other heap copy of those 16 floats is the source; its first float is watched.
 Waits for the newest graw2_campaign_*.log in LOGDIR, takes the guest base and the pid as tools/yawscan.py does, and
 reads the committed guest memory at the script's "memsnap H" and "memsnap I" (tests/input/pitch_watch.txt: I is after
 a 13 degree look up from level; at the first one, 1.6 degrees, the angle and its sine can't be told apart). The camera node's forward vector is at 0x40281F80 in every mission-0 run, so its z gives the
@@ -13,6 +16,7 @@ import ctypes, ctypes.wintypes as wt, glob, math, os, re, subprocess, sys, time
 import numpy as np
 
 logdir, watchfile = sys.argv[1], sys.argv[2]
+source = len(sys.argv) > 3 and sys.argv[3] == 'source'
 t0 = time.time()
 FORWARD_Z = 0x40281F88
 
@@ -94,8 +98,31 @@ while True:
                             found.append(ga + 4 * int(i))
                 found.sort()
                 print('candidates', ' '.join(f'{x:08X}' for x in found[:20]), flush=True)
+                target = found[0] if found else None
+                if found and source:
+                    m = np.array([value_at(snaps['I'], found[0] + 0x120 + 4 * n) for n in range(16)], dtype=np.float32)
+                    print('matrix', ' '.join(f'{v:.4f}' for v in m), flush=True)
+                    copies = []
+                    for ga, b in snaps['I'].items():
+                        if 0x82000000 <= ga < 0xA0000000: continue
+                        for i in np.nonzero(b == m[0])[0]:
+                            i = int(i); at = ga + 4 * i
+                            if at == found[0] + 0x120 or i + 16 > len(b): continue
+                            if np.all(np.abs(b[i:i + 16] - m) < 1e-5): copies.append(at)
+                    copies.sort()
+                    print('copies', ' '.join(f'{x:08X}' for x in copies[:20]), flush=True)
+                    target = copies[0] if copies else None
                 if found:
-                    with open(watchfile, 'w') as f: f.write(f'{found[0]:08X}:4\n')
-                    print(f'armed {found[0]:08X}', flush=True)
+                    # The camera object around the pitch (for its FOV / aspect, PLAN 7.5) and the aimed object's
+                    # matrix: floats as read at I, into armwatch_dump.txt next to WATCHFILE's log.
+                    with open(os.path.join('work', 'armwatch_dump.txt'), 'w') as f:
+                        for name, at in [('camera', found[0] - 0x400)] + ([('source', target - 0x400)] if source and target else []):
+                            f.write(f'== {name} from {at:08X}\n')
+                            for n in range(0, 0x600, 16):
+                                vals = [value_at(snaps['I'], at + n + 4 * q) for q in range(4)]
+                                f.write(f'{at + n:08X} ' + ' '.join('None' if v is None else f'{v:12.5f}' for v in vals) + '\n')
+                if target:
+                    with open(watchfile, 'w') as f: f.write(f'{target:08X}:4\n')
+                    print(f'armed {target:08X}', flush=True)
                 sys.exit(0)
     time.sleep(0.2)

@@ -1,0 +1,23 @@
+# Front end: render scale with a restart (the owner's choice, NOTES 34). PC SETTINGS > Graphics > Resolution Right
+# (2x) > X: the question says the game restarts for Resolution > ACCEPT: applied and saved, the game closes and starts
+# again with the same command line; the new process (input_script_after_launch = front_pc_restart_after.txt) draws
+# at 2x.
+0      log pc restart start
++0     waitpixel 300 590 199 68 12 30 300000
++1500  waitpixel 300 590 199 68 12 30 30000
++2500  press START 150
++0     waitpixel 200 173 252 251 251 30 30000
++1000  press DOWN 150
++800   press DOWN 150
++800   press A 150
++1500  snap r01_pc_settings
++300   press DOWN 150
++500   press A 150
++1500  snap r10_graphics
++300   press RIGHT 150
++800   snap r11_scale_pending
++300   press X 150
++1500  snap r12_apply_question
++300   press A 150
++20000 log not closed
++1000  quit
