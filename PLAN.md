@@ -161,6 +161,12 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
       a queue (`sub_8233BB70` singleton, `sub_8233CB90`); nothing reads +16 directly, so the camera reads the events.
       Next: find the player's yaw float by memory diff during a scripted turn (`tools/memscan.py`), then its writer.
    4. Mouse in the menus (Red Storm front end and the YETI menus), keyboard prompts in the game's style.
+8. **Performance overlay in GRAW 2's style (owner, 2026-12-19; RECOMP_BRIEF "Owner's additions (2026-12-19)").**
+   Queued after 7.3. The shared part comes from the SDK branch `perf-overlay` (cherry-pick when it lands). Game side
+   first: a HUD map (ammo, map, Cross-Com, squad, prompts, subtitles as rectangles in fractions of the output, per
+   screen kind: play, menus, cutscenes, both programs, at 16:9, 16:10, 21:9 and a small window) with the default
+   corner; a theme (box, border, colours, text size of GRAW 2's HUD); the HUD font in the player's files and how to
+   load it at run time (never shipped). Pictures in work/, RTX 4090 only, under the run lock.
 
 ## 5. Stage C: Steam Deck
 

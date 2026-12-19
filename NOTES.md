@@ -562,6 +562,14 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       GRAW": a plain set is lost, the GPU plugin registers the cvar later), skipped when the real command line names
       the scale. Not run on a fresh folder here (the test runs give their own user folder, the shipped 1x stays).
 
+31. **SDK offline-shaders merged into `graw2` (2026-12-19).** Merge of the fork's `offline-shaders` 8876a455: pixel shader
+    branches (4048f909), 64 vertex fetches (432b1fac), background optimised links (c5e722c1, off by default),
+    29-bit fetch addresses (6306a9e6); our 18d83cbc / 01336317 were there as c98b69de / 354d0e23, no conflicts. The
+    GPU plugin is rebuilt in the SDK's out folder but not copied next to the programs when the exes don't relink:
+    copy `rexgpu-xenosrd.dll` / `rexruntimerd.dll` by hand after an SDK-only change. Check: quick mission 4 tour
+    (work/snaps/merge1_m04, RTX 4090, run lock): 32120 pipeline libraries for 2815 stored shaders prepared in 167 s,
+    play, cover, fire, Cross-Com, pause menu as before.
+
 ## Test loop
 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Timeout s] [-Program front|campaign] [-GameArgs @(...)]`
