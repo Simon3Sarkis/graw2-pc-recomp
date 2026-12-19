@@ -100,6 +100,9 @@ try {
   }
 } finally {
   if ($p -and -not $p.HasExited) { "stopping pid $($p.Id)"; Stop-Process -Id $p.Id -Force }
+  # A campaign the front end relaunched into, started by this run (its log file is ours): by pid.
+  Get-CimInstance Win32_Process -Filter "Name='graw2_campaign.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($log) } |
+    ForEach-Object { "stopping relaunched pid $($_.ProcessId)"; Stop-Process -Id $_.ProcessId -Force }
   Remove-Item $lock -ErrorAction SilentlyContinue
   "lock released"
 }
