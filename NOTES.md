@@ -718,7 +718,11 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       it", "restart: started graw2.exe (pid 28788)", the new one "internal resolution 2x", main menu snap in the run's
       own folder, the run's own log. **Campaign (camprestart1):** the question reads the same in the pause menu's
       Graphics page (r12), but the test pressed A on the popup's first row, No (the game's default), so it answered no;
-      camp_pc_restart.txt now presses UP first (camprestart2).
+      camp_pc_restart.txt now presses UP first (camprestart2). **Proof camprestart2** (RTX 4090): mission 0's pause menu
+      > PC settings > Graphics > Resolution 2x > X > Yes (r13): "question 1 > yes", saved, "restart: started
+      graw2_campaign.exe (pid 3624); this one closes", the new one read the run's settings ("internal resolution 2x")
+      and drew the Single player menu at 2560 x 1440 (r20). A restart from a mission returns to that menu (the
+      mission's progress since its last checkpoint goes, as with Quit; the question says the game restarts).
     - **Mission 4, GPU spans (run hitch3_m04, `-Timing`, frame timing + `vulkan_gpu_timestamp_buckets`):** per
       stretch (frame median / GPU busy median): mission list 17.0 / 2.6 ms; the intro 33.4 / 8.7 ms (30 a second
       all through); loadout and first looks 16.6-17.4 / 6-7 ms; from the turn back towards the town (16_back) to the
