@@ -56,11 +56,20 @@ class Graw2CampaignApp : public rex::ReXApp {
     }
     if (const auto found = graw2::FindGame(exe_dir); !found.empty()) paths.game_data_root = found;
     user_data_root_ = paths.user_data_root;
-    // Hor+ test (PLAN 7.5; the AI DLL widens the camera, graw2_ai_hooks.cpp): a wider render target and the picture
-    // shown at its shape. GPU plugin cvars, registered after this: given as command-line values, which wait for them.
+    // Hor+ test (PLAN 7.6; graw2_ai_hooks.cpp): a wider render target and the picture shown at its shape. GPU plugin
+    // cvars, registered after this: given as command-line values, which wait for them.
     if (const double wide = REXCVAR_QUERY(double, graw2_wide_aspect); wide > 16.0 / 9.0 + 0.01) {
       rex::cvar::SetFlagFromCommandLine("draw_resolution_scale_x_factor", std::to_string(wide / (16.0 / 9.0)));
       rex::cvar::SetFlagFromCommandLine("present_display_aspect", std::to_string(wide));
+      // The HUD at its own shape, its corners at the picture's sides (run hud2_m00, NOTES 37): the campaign's 2D
+      // shaders BC85A072 (HUD, text; screen rows in c0-c3) and 5E866387 (their stencil masks), mode t. They test
+      // depth (DEPTHCONTROL 00700762 / 66), so not depth-off only. The full-frame copies (0A6D1DD7) stay as drawn.
+      if (REXCVAR_QUERY(bool, graw2_wide_hud)) {
+        rex::cvar::SetFlagFromCommandLine("ui_squeeze_vs", "BC85A0722BC60F1F:t,5E86638787777C19:t");
+        rex::cvar::SetFlagFromCommandLine("ui_squeeze_x", std::to_string((16.0 / 9.0) / wide));
+        rex::cvar::SetFlagFromCommandLine("ui_squeeze_depth_off_only", "false");
+        rex::cvar::SetFlagFromCommandLine("ui_wide_hud", "true");
+      }
     }
   }
 

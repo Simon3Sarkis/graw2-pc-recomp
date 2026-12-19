@@ -66,27 +66,10 @@ REX_HOOK_RAW(sub_88222070) {
   rex::cvar::SetFlagByName("graw2_play_tick", std::to_string(++tick & 0x3FFFFFFF));
 }
 
-// Hor+ (PLAN 7.6, test switch graw2_wide_aspect in the exe). The camera update above passes the field of view
-// (camera + 0 plus the offset at + 4, clamped) in f1 to sub_88225DF8 with the view matrix (camera + 8, by value):
-// the view the scene is drawn with. Widening camera + 0 after the update reached nothing (run wide1_m00); here f1
-// is widened so the picture's sides move k = aspect / (16/9) further out: 2 atan(k tan(fov / 2)), the FOV being the
-// horizontal one (the console's picture is 16:9 with it).
-REX_HOOK_RAW(sub_88225DF8) {
-  const double aspect = REXCVAR_QUERY(double, graw2_wide_aspect);  // defined in the campaign exe
-  const double k = aspect / (16.0 / 9.0);
-  if (k > 1.001 && ctx.f1.f64 > 0.05 && ctx.f1.f64 < 3.0) {
-    const double fov = ctx.f1.f64, wide = 2.0 * std::atan(k * std::tan(0.5 * fov));
-    static int logged = 0;
-    static double last = 0.0;
-    if (logged < 6 && std::abs(fov - last) > 0.01) {
-      ++logged;
-      last = fov;
-      REXLOG_INFO("graw2 wide: view field of view {:.4f} -> {:.4f} (aspect {:.4f})", fov, wide, aspect);
-    }
-    ctx.f1.f64 = wide;
-  }
-  __imp__sub_88225DF8(ctx, base);
-}
+// Hor+ (PLAN 7.6): widening the camera's field of view (camera + 0 after this update, or the f1 it passes to
+// sub_88225DF8 with the view) changed nothing on screen (runs wide1_m00, wide2_m00): the view's projection keeps
+// y = cot(fov / 4) and makes x = y * 9/16 elsewhere (hud2_m00's VS constants c4-c7), so Hor+ is an aspect change
+// at the projection's builder, which tools/armwatch.py proj looks for.
 
 REX_HOOK_RAW(sub_8827EEF8) {
   const uint32_t menu = ctx.r3.u32, event_ptr = ctx.r4.u32, key_ptr = ctx.r5.u32;

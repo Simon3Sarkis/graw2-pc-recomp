@@ -773,6 +773,23 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       armwatch.py now also lists every float equal to 1 / tan(fov / 2) (with and without 16/9) at snap I
       (work/armwatch_proj.txt, run pitchwatch5): where the projection lives. The HUD is stretched too (expected
       until `ui_squeeze_vs` gets its shaders).
+    - **Hor+, second try (wide2_m00):** the f1 that the camera update passes to `sub_88225DF8` with the view, widened
+      1.50 -> 1.77: the same stretched picture. **Where the projection is (hud2_m00, 8000 draws logged with their
+      VS constants: frames 6284-6285 whole, ~2700 draws each):** every 3D draw on the 1280 x 720 viewport has a
+      clean projection in c4-c7, [1.33044 0 0 0 / 0 0 2.36522 0 / 0 1.00005 0 -0.1 / 0 1 0 0] (YETI's z-up), and
+      2.36522 = cot(0.4) = cot(camera + 0 / 4) with camera + 0 = 1.6, x = y x 9/16. So the game keeps the
+      **vertical** field of view and makes the horizontal one from a fixed 16:9 (Vert-), and Hor+ is the 9/16
+      there (a wider picture: y x (9/16) / k), not the FOV. The exe has 16/9 only in its video-mode setup
+      (`sub_8231C390`: 0x82001158 = 16/9, 0x82001160 = 4/3 by the widescreen flag, for the display scaler), so the
+      9/16 is likely made at run time from the viewport. armwatch.py proj now looks for heap floats x with y within
+      16 floats and watches the nearest (projwatch2). The 3D-draw search for projection-shaped matrices
+      (armwatch_projshape.txt) found only 12 junk ones: that layout isn't YETI's.
+    - **The campaign's HUD shaders (hud2_m00):** at the end of each frame, VS `BC85A0722BC60F1F` (HUD boxes, the
+      objective text from a 1024 x 128 font texture; c0 = (2/1280, 0, 0, -1), c1 = (0, -2/720, 0, 1): screen rows,
+      mode t) with PS 9567C793 / F984BE38, DEPTHCONTROL 00700762 (depth test, no write), and VS `5E86638787777C19`
+      (00700766, their stencil masks). Set for wide pictures (`graw2_wide_hud`, on with `graw2_wide_aspect`):
+      `ui_squeeze_vs` = both, mode t, `ui_squeeze_x` = (16/9) / aspect, `ui_wide_hud`, not depth-off only (run
+      wide3_m00).
     - The static yaw / pitch at 0x828BADE0 (NOTES 33) is the **sound listener**, not the renderer: the vtable at
       0x820A9740 whose method 0 (`sub_827231D0`) copies it holds "Invalid reverb effect Id" and "Dynamic Pitch is too
       high or too low". The camera object of NOTES 33 (AI DLL) stands.

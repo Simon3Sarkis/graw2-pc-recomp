@@ -168,7 +168,25 @@ while True:
                             i = int(i); m = b[i:i + 16]
                             if not (m[8] == 0 and m[9] == 0 and m[12] == 0 and m[13] == 0): continue
                             f.write(f'{ga + 4 * i:08X} ' + ' '.join(f'{v:.5f}' for v in m) + '\n')
-                projs = []
+                # The view's projection as hud2_m00's VS constants c4-c7 show it (NOTES 37): y = cot(fov / 4) and
+                # x = y * 9/16, fov = camera + 0 (1.6 -> 2.36522 / 1.33044): every heap float x with y within 16
+                # floats of it, nearest first.
+                pairs = []
+                fov = value_at(snaps['I'], found[0] - 0xD0) if found else None
+                if fov and 0.1 < fov < 3.0:
+                    py = 1.0 / math.tan(fov / 4); px = py * 9 / 16
+                    for ga, b in snaps['I'].items():
+                        if ga >= 0x82000000: continue
+                        with np.errstate(invalid='ignore'):
+                            xs = np.nonzero(np.abs(b - px) < 2e-4)[0]
+                            ys = np.nonzero(np.abs(b - py) < 2e-4)[0]
+                        if len(xs) == 0 or len(ys) == 0: continue
+                        for i in xs:
+                            dist = np.min(np.abs(ys - int(i)))
+                            if dist <= 16: pairs.append((int(dist), ga + 4 * int(i)))
+                    pairs.sort()
+                    print(f'projection pair x {px:.5f} y {py:.5f}:', ' '.join(f'{a:08X}(+{d})' for d, a in pairs[:20]), flush=True)
+                projs = [a for d, a in pairs]
                 for line in open(os.path.join('work', 'armwatch_projshape.txt')):
                     ga = int(line.split()[0], 16)
                     if ga < 0x82000000: projs.append(ga)  # not the image or the physical mirrors
