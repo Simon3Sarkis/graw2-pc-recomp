@@ -569,6 +569,81 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     copy `rexgpu-xenosrd.dll` / `rexruntimerd.dll` by hand after an SDK-only change. Check: quick mission 4 tour
     (work/snaps/merge1_m04, RTX 4090, run lock): 32120 pipeline libraries for 2815 stored shaders prepared in 167 s,
     play, cover, fire, Cross-Com, pause menu as before.
+32. **Keys as GRIN's PC game, and the shared run lock (2026-12-19, night list item 2).** Action (Y) is X only (was E
+    and X), RB is G only (was G and Q): Q / E are GRIN's peek left / right and stay free until the port has a peek
+    (config/graw2.runtime.toml, docs/CONTROLS.md). `tools/run_lock.ps1` (dot-sourced by run_script and the proof_*
+    scripts): the two slots `_shared/locks/run.lock` / `run2.lock` with the fair queue of `_shared/locks/queue.txt`
+    (a wait file `wait/graw2.txt` while waiting; a slot is taken only when no older wait file is there; timing runs,
+    run_script `-Timing` and proof_cold, take both; a run stopped by hand leaves its wait file: delete it).
+33. **Raw mouse camera, the search (2026-12-19, night list item 3; in progress).** Mission 0 (Training), right stick
+    steps (tests/input/yaw_scan.txt; `tools/yawscan.py` reads the campaign's guest memory read-only at each
+    `memsnap`, `tools/yawfit.py` matches the step pattern). The turn speeds up while the stick is held (half right
+    0.8 s: 4 degrees, full right 0.8 s: 80), so straight-line fits fail; matching by steps works (as GRAW NOTES 49).
+    - **The camera's direction is static data:** 0x828BADE0 cos(yaw), 0x828BADE4 sin(yaw), 0x828BADE8 -pitch (as a
+      sine), with copies at 0x828A8980 / 0x828A89C0 (matrices) and in the camera node on the heap (forward vector at
+      0x40281F80 in every mission-0 run). `sub_82730F30(src)` copies 0x30 bytes (two basis vectors and the position)
+      into 0x828BADE0 and normalises them; its only caller `sub_827231D0` is a method of the renderer's interface
+      (table 0x820A9740): the renderer's "set camera". The node's writer (`--debug_watch_guest_write=40281F80`,
+      run yawwatch2) is `sub_823C0F88` (copies the camera's matrix into its node, `sub_823CF930` / `sub_8232E740`),
+      called from `sub_82464338` < `sub_82465010` < `sub_82466A50` < `sub_82466B40` < `sub_82466BC8`.
+    - The stick: `sub_8233D4F0(control, value)` sets a stick control's value (after the dead zone, at +16).
+      `graw2_debug_stick_watch_file` (testing, off) writes the first moved control's value address to a file that
+      `debug_watch_guest_file` watches, to find what reads it (the code that turns the camera).
+34. **Render scale live (2026-12-19, night list item 6).** The game-drawn PC SETTINGS pages (both programs) give the
+    SDK's settings model `reset_gpu_context` (`IGraphicsSystem::RequestContextReset`, as GRAW and Forza 3): a new
+    render scale at the same resolution preset applies at Apply instead of at the next start; the Resolution row then
+    lists only the running mode's sizes. Switch `graw2_live_render_scale` (default true; false = the restart, as
+    before). Proof script tests/input/front_pc_scale.txt (Graphics > Resolution Right > X > ACCEPT, then back).
+    - **Proof pcscale1** (RTX 4090, front end, 1280 x 720 window): Graphics > Resolution Right (1280 x 720 at 2x),
+      X > ACCEPT at 12:44:23.7: "Rebuilding the GPU context for draw resolution scale 2x2", "rebuilt in 30530 ms",
+      then the game drew 2560 x 1440 (snap s31) with no restart; `draw_resolution_scale_x / _y = 2` saved in the run's
+      settings file. **The rebuild holds the picture 30.5 s** (the pipelines made again for the new scale; a start at
+      a new scale costs the same compile, MORNING). The script's later presses all came at once after it, so its
+      way back to 1x didn't run.
+35. **Performance overlay in GRAW 2's style (2026-12-19, night list item 7).** SDK `graw2`: perf-overlay 5848bb4e /
+    a9128003 / 870a7a2a (380eceed / 31800937 / 1b63411d) and Top Spin 3's 215a7f06 (ad40aec3,
+    `video_mode_follows_window`, set false in config: both engines draw a fixed 1280 x 720, which a window of
+    another shape would stretch). Game part `src/graw2_perf_overlay.cpp` (graw2.exe and the campaign's AI DLL):
+    - **Font:** the disc's `media\Ike.ttf` (IKE01b, the HUD's and menus' font, 95 ASCII glyphs; the overlay draws
+      the degree sign), read through the game's file system at run time: TrueType bytes, nothing shipped.
+      (`media\IKEc.ttf` is the same family with 3535 glyphs; `magma.glb`'s ike01b .mft / .xpr are packed atlases.)
+    - **Theme** (18_fire's ammo counter): box 0x1E3236 at 75 %, no border, square corners, values 0xFDFDDA (the
+      ammo's cream), labels 0x7AE9E3 (the HUD's cyan), graph cyan, spikes the HUD's red; text 30 / 22 px of 1080.
+    - **HUD areas** (fractions of the picture, from 1280 x 720 frames; the HUD keeps its 16:9 layout): play (top
+      line 0.062-0.090 across, Cross-Com 0.08-0.215 x 0.05-0.36, its video 0.715-0.93 x 0.08-0.36, stance 0.075-0.175 x
+      0.815-0.925, ammo 0.80-0.925 x 0.815-0.925, compass and bottom line 0.04-1.0 x 0.88-0.965, edge markers);
+      campaign menus (the panel 0.035-0.965 x 0.075-0.925); front end menus (header 0.055-0.17, rows and emblem,
+      description bar 0.63-0.84, footer 0.86-0.926, popups). Menus = a YETI menu read its input in the last 0.5 s
+      (`sub_8827EEF8`); the front end is always its menus (its multiplayer HUD is not mapped: open). Cutscenes keep
+      the play areas (no signal yet). Default corner top right: free above the HUD's top line in play (0.068 =
+      73 px of 1080) and above the campaign panels; the front end's header starts at 0.058, so there the overlay
+      moves to the bottom right, under the footer. `graw2_overlay_screen` forces a kind (testing).
+    - The PC SETTINGS row comes from the settings model: Display > Performance overlay (Off / Basic / Advanced).
+    - **Proofs (RTX 4090, Advanced with `perf_overlay_show_hud_areas`; presented frames with
+      `--present_capture_interval_ms`, which include the overlay; input-script snaps don't).** ov4front (front end,
+      960 x 540 window): "the game's font IKE01b (media\Ike.ttf) (TrueType, 24464 bytes)", NVML on the 4090; no
+      presented frames in that run. ov2camp (campaign, 1920 x 1080 window, quick mission 4 to the pause menu's PC
+      pages; work/snaps/ov2camp/present_*): the overlay in the IKE font and the HUD's colours, as Advanced's one-line
+      strip at the top right above the HUD's top line ("50 FPS 20.0 ms [graph] CPU 15% GPU 51% 39 C 129 W RAM 17.7 GB
+      VRAM 1.8 GB"), on no HUD element; the boxes sit on Cross-Com, its video, stance, ammo, the compass and both lines;
+      in the pause menu and its PC pages the panel's box. Three HUD texts were outside the first map (centre messages,
+      objective messages at the right, the weapon name): added from those frames. The Missions / Team mates /
+      Weapons pages get the play areas (they don't call `sub_8827EEF8`); the overlay still sat at the top there, above
+      their panels. Not yet seen: 21:9 and 16:10 windows (ov1front / ov3camp queued), the front end's presented frames.
+36. **Mouse in the campaign's menus (2026-12-19, night list item 4, first part).** `campaign/src/graw2_menu_mouse.cpp`
+    (Knights Contract's design): while a YETI menu reads its input (`sub_8827EEF8` in the AI DLL bumps
+    `graw2_menu_input_tick`), the cursor is free, LMB = A, RMB = B, wheel = D-pad up / down, Esc = B, the X key = X,
+    and those don't also give their play buttons (LMB / RMB the triggers, Esc START, WheelDown B, X Y). The presses
+    go into the pad state the game reads (its XInputGetState wrapper `sub_824CD8F8(user, state)`). Switch
+    `graw2_menu_mouse` (default on). `graw2_test_mouse` gives one event in scripts (tests/input/camp_menu_mouse.txt).
+    Not done: pointing at a row with the cursor (the rows don't follow it), the front end's MAGMA menus (its
+    multiplayer play runs in the same program, so it needs a menu signal of its own first), key names in prompts.
+    - **Proof mmouse1** (RTX 4090, quick mission 4, tests/input/camp_menu_mouse.txt): START > the pause menu: "menu
+      (cursor free)" logged; wheel down twice moved Play game > Statistics, wheel up to Restart mission (D-pad presses
+      0002 / 0001), LMB (A, 1000) opened Restart mission's WARNING popup. RMB and Esc each gave B (2000, logged) but the
+      popup stayed open: it may not take B at all (to check with a pad). The Missions list and Team mates / Weapons
+      pages don't call `sub_8827EEF8` (no "menu" before the pause menu), so the mouse there is still the play binds:
+      they need a menu signal of their own.
 
 ## Test loop
 

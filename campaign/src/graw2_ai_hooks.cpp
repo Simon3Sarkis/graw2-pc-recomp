@@ -9,6 +9,8 @@
 
 #include "../generated/ai/graw2_campaign_init.h"
 
+#include <string>
+
 #include <rex/cvar.h>
 #include <rex/hook.h>
 #include <rex/logging.h>
@@ -41,9 +43,19 @@ constexpr uint32_t kRowQuit = 0x8BCDF569;
 constexpr uint32_t kRowPcSettings = 0x50435345, kRowExitGame = 0x45584954;
 }  // namespace
 
+namespace graw2 {
+void NotePerfOverlayMenuInput();  // graw2_perf_overlay.cpp
+}
+
 REX_HOOK_RAW(sub_8827EEF8) {
   const uint32_t menu = ctx.r3.u32, event_ptr = ctx.r4.u32, key_ptr = ctx.r5.u32;
   __imp__sub_8827EEF8(ctx, base);
+  graw2::NotePerfOverlayMenuInput();  // a menu is up: the performance overlay keeps clear of its panel
+  {
+    // The menu mouse (graw2_menu_mouse.cpp, in the exe): a menu read its input.
+    static int32_t tick = 0;
+    rex::cvar::SetFlagByName("graw2_menu_input_tick", std::to_string(++tick & 0x3FFFFFFF));
+  }
   if (!REXCVAR_QUERY(bool, graw2_pc_menu_rows)) return;
   if (REX_LOAD_U32(event_ptr) != kEventPicked) return;
   const bool popup = event_ptr == REX_LOAD_U32(menu + 4) + 872;

@@ -37,6 +37,7 @@ set(GRAW2_SOURCES
     src/graw2_hooks.cpp
     src/graw2_pc_menu.cpp
     src/graw2_pc_settings.cpp
+    src/graw2_perf_overlay.cpp
     src/graw2_install.cpp
 )
 

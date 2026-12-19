@@ -1,0 +1,40 @@
+# Front end: render scale live (PLAN 7.6). PC SETTINGS > Graphics > Resolution Right (the next render scale of the
+# running mode) > X: the question says it takes effect now > ACCEPT > the picture redrawn at the new scale without a
+# restart (the log's GPU context reset, the run's settings file). Then back to 1x the same way.
+# Run by tools/proof_pc_pages.ps1 -Step front -Script front_pc_scale.txt (or run_script -Program front).
+0      log pc scale start
++0     waitpixel 300 590 199 68 12 30 300000
++1500  waitpixel 300 590 199 68 12 30 30000
++2500  press START 150
++0     waitpixel 200 173 252 251 251 30 30000
++1000  press DOWN 150
++800   press DOWN 150
++800   press A 150
++1500  snap s01_pc_settings
++300   press DOWN 150
++500   press A 150
++1500  snap s10_graphics
++300   press RIGHT 150
++800   snap s11_scale_pending
++300   log scale apply
++300   press X 150
++1500  snap s12_apply_question
++300   press A 150
++3000  snap s13_applied
++300   log scale applied
++2000  press B 150
++1500  snap s14_after_leave
++1500  press B 150
++2000  snap s20_main_menu_2x
++300   log back to 1x
++300   press A 150
++1500  press DOWN 150
++500   press A 150
++1500  press LEFT 150
++800   press X 150
++1500  press A 150
++3000  snap s30_back_1x
++300   press B 150
++1500  press B 150
++2000  snap s31_main_menu_1x
++1000  quit

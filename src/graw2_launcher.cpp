@@ -26,6 +26,7 @@
 #include <rex/filesystem/entry.h>
 #include <rex/filesystem/file.h>
 #include <rex/logging.h>
+#include <rex/runtime.h>
 #include <rex/system/xtypes.h>
 #include <rex/ui/image_decode.h>
 #include <rex/ui/native_setup.h>
@@ -34,6 +35,9 @@
 #include <windows.h>
 #endif
 
+REXCVAR_DEFINE_BOOL(graw2_live_render_scale, true, "GRAW 2",
+                    "PC SETTINGS: a new render scale applies at once (the GPU's host state rebuilt) instead of "
+                    "at the next start");
 REXCVAR_DEFINE_BOOL(graw2_front_end_own_store, true, "GRAW 2",
                     "The front end (graw2.exe: menus and multiplayer) keeps its shaders in a store of its own "
                     "(<cache_root>/front_end), so it prepares only the shaders it draws, not the campaign's "

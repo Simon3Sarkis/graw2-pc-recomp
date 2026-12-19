@@ -18,6 +18,12 @@ REXCVAR_DEFINE_BOOL(graw2_log_magma_front, false, "GRAW2/Debug",
                     "Front end: log each MAGMA menu package the game opens (loader sub_827AC0E8) with the "
                     "method tables of its reader and stream (research for new menu rows)");
 
+namespace graw2 {
+void SetPerfOverlayFrontEnd(bool front_end);  // graw2_perf_overlay.cpp
+}
+// The front end's screens are its MAGMA menus (the performance overlay's HUD areas).
+static const bool g_perf_overlay_front_end = (graw2::SetPerfOverlayFrontEnd(true), true);
+
 // sub_827AC0E8(loader r3, source r4): the front end's copy of the MAGMA package open (campaign:
 // sub_826C4A80): checks "MAGMA" + byte order + version, sets loader+28 (stream) and +32 (reader).
 REX_HOOK_RAW(sub_827AC0E8) {

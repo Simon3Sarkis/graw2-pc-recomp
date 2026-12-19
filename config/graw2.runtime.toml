@@ -13,6 +13,11 @@ vsync = true
 # Video mode the game reads (VdQueryVideoMode): 720p, as a 360 set to 720p output.
 resolution = '720p'
 
+# A window size (window_width / window_height) doesn't change the video mode the game reads: both engines draw a
+# fixed 1280 x 720 picture, which a 16:10 or 21:9 window otherwise stretches (GRAW measured both; SDK 215a7f06).
+# The picture keeps its 16:9 shape, with bars, until the ultra-wide work (PLAN 7.8) widens it.
+video_mode_follows_window = false
+
 # The console's own render size: 1x (the SDK default is 2x; Forza 3 found "src_scaled=2560x1440").
 draw_resolution_scale_x = 1
 draw_resolution_scale_y = 1

@@ -37,6 +37,11 @@ References (YouTube, frames grabbed by seeking in the browser pane; NOTES boot l
 | Window | title "Tom Clancy's Ghost Recon Advanced Warfighter 2", icon from the player's disc thumbnail; first start borderless at the desktop's size and refresh rate; 60 FPS | - | **PC** |
 | Install | installer from the player's ISO (refuses other games/versions), shortcuts, shaders before play; new driver: shaders redone before play | - | **PC** (`graw2_setup`, `graw2_gpu_check`) |
 | Internal resolution 2x / 3x / 4x (1440p, 4K, 5120x2880) | same picture as 1x at the same spots; tile-end line fixed (NOTES 20, 26) | 1280x720 | **PC option**, default 1x (`draw_resolution_scaled_half_pixel_offset = false`, `draw_resolution_scaled_pixel_position_center = true`) |
+| Render scale in PC SETTINGS | applies at Apply (the GPU's host state rebuilt) | - | **PC** (`graw2_live_render_scale`, on; off = at the next start) |
+| Window of another shape (16:10, 21:9, a small window) | the 16:9 picture kept, with bars | - | **PC** (`video_mode_follows_window = false`; true = the stretched picture) |
+| Performance overlay | Off by default; Basic / Advanced in GRAW 2's HUD style (its IKE font from the disc, its colours), kept off the HUD | - | **PC addition** (Display > Overlay, `show_fps_counter`) |
+| Achievement pop-ups / list | none | the console dashboard's toast | **PC** (`achievement_overlays`, off) |
+| Mouse in the campaign pause menu and its pages | LMB A, RMB / Esc B, wheel up / down, X key X; cursor free | - | **PC addition** (`graw2_menu_mouse`, on) |
 
 Still open:
 - Front-end main menu and campaign menus against footage (none found yet with these screens).

@@ -129,6 +129,15 @@ rex::ui::SettingsModel* Model() {
     config.settings_path = SettingsPath();
     config.defaults_path = rex::filesystem::GetExecutableFolder() / g_shipped;
     config.in_game = true;
+    // A new render scale applies at once (the GPU's host state rebuilt, as GRAW and Forza 3) instead of at the next
+    // start; graw2_live_render_scale=false keeps the restart.
+    if (REXCVAR_QUERY(bool, graw2_live_render_scale)) {  // defined in graw2_launcher.cpp (the exe)
+      config.reset_gpu_context = []() {
+        auto* rt = rex::Runtime::instance();
+        auto* gs = rt ? rt->graphics_system() : nullptr;
+        return gs && gs->RequestContextReset();
+      };
+    }
     auto* runtime = rex::Runtime::instance();
     g_model = std::make_unique<rex::ui::SettingsModel>(runtime ? runtime->display_window() : nullptr, config);
     REXLOG_INFO("graw2 pc: settings model ready ({})", rex::path_to_utf8(config.settings_path));
@@ -292,6 +301,8 @@ Line LineOf(const Source& s) {
   switch (s.type) {
     case Source::Type::kModel: {
       l.label = s.model.label;
+      // The page's rows show about 26 characters: "Performance overlay: Advanced" was cut (ov4front f10).
+      if (s.model.key == "fps_counter") l.label = "Overlay";
       l.value = s.model.choices[size_t(std::clamp(s.model.index, 0, int(s.model.choices.size()) - 1))];
       const auto it = g_first.find(s.model.key);
       if (s.model.restart && it != g_first.end() && it->second != s.model.index) l.value += " (after restart)";
@@ -324,7 +335,7 @@ Line LineOf(const Source& s) {
 const char* PageHelp(const std::string& page) {
   if (page == "Display") return "Window mode, monitor, output resolution and refresh rate.";
   if (page == "Graphics") return "Internal resolution, upscaling, sharpening and texture filtering.";
-  if (page == "Performance") return "Frame rate, frame pacing and the FPS counter.";
+  if (page == "Performance") return "Frame rate and frame pacing.";
   if (page == "Audio") return "Volume and speakers.";
   if (page == "Controller") return "Vibration, triggers, light bar, deadzone, prompts and back paddles.";
   return "Mouse sensitivity and the key of each action.";

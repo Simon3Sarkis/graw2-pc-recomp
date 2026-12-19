@@ -159,11 +159,19 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
       `sub_82344970`, triggers `sub_8233D328`, sticks `sub_8233D4F0(control, v/32768)`: value at +16 after the dead
       zone at +20 / +24; controls +64 LX, +68 LY, +72 RX, +76 RY of the pad's list at +12). Controls post events to
       a queue (`sub_8233BB70` singleton, `sub_8233CB90`); nothing reads +16 directly, so the camera reads the events.
-      Next: find the player's yaw float by memory diff during a scripted turn (`tools/memscan.py`), then its writer.
-   4. Mouse in the menus (Red Storm front end and the YETI menus), keyboard prompts in the game's style.
+      Found (NOTES 33): the camera's output direction (0x828BADE0.., the node's forward at 0x40281F80) and the
+      camera object's state on the heap: the pitch angle (radians, negative = up) with the yaw as a 2D rotation
+      0x120 after it (sin, -cos); not at the same address every run. Next: its writer (`tools/armwatch.py` arms the
+      SDK's write watch on it during tests/input/pitch_watch.txt), then a hook after it adding `TakeMouseLook`
+      deltas (pitch += dy, yaw rotation by dx), `graw2_test_mouse_look` for scripts (tests/input/camp_mouse_look.txt).
+   4. Mouse in the menus: the YETI pause menu and its pages done (NOTES 36: LMB / RMB / wheel / Esc / X). Open: the
+      Missions list and Team mates / Weapons pages (another input path), the Red Storm front end (needs a menu signal:
+      multiplayer play runs in the same program), keyboard prompts in the game's style.
+   5. Render scale live in the game-drawn PC SETTINGS (NOTES 34; Apply holds the picture ~30 s while the pipelines are
+      rebuilt: owner to choose between that and a restart).
 8. **Performance overlay in GRAW 2's style (owner, 2026-12-19; RECOMP_BRIEF "Owner's additions (2026-12-19)").**
-   Queued after 7.3. The shared part comes from the SDK branch `perf-overlay` (cherry-pick when it lands). Game side
-   first: a HUD map (ammo, map, Cross-Com, squad, prompts, subtitles as rectangles in fractions of the output, per
+   Done (NOTES 35): SDK perf-overlay on `graw2`, `src/graw2_perf_overlay.cpp` (font media\Ike.ttf, theme, HUD areas),
+   the Display page's Overlay row. Open: the front end's multiplayer HUD areas, a cutscene signal. Asked for: a HUD map (ammo, map, Cross-Com, squad, prompts, subtitles as rectangles in fractions of the output, per
    screen kind: play, menus, cutscenes, both programs, at 16:9, 16:10, 21:9 and a small window) with the default
    corner; a theme (box, border, colours, text size of GRAW 2's HUD); the HUD font in the player's files and how to
    load it at run time (never shipped). Pictures in work/, RTX 4090 only, under the run lock.

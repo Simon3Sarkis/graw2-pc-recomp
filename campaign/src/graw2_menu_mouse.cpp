@@ -1,0 +1,201 @@
+// graw2 - the mouse and Esc in the campaign's own menus (night list item 4; Knights Contract's kc_mouse.cpp design).
+//
+// Keyboard and mouse play comes from the SDK's keyboard / mouse pad (mnk_mode, keys in the config). In the YETI
+// menus (pause menu and its pages, PC settings, Team mates / Weapons / Missions, popups) those binds would be
+// wrong, so while a menu is up:
+// - the cursor is free (the SDK's mouse look is off);
+// - LMB confirms (A), RMB goes back (B), the wheel moves up / down (the D-pad), Esc goes back (B);
+// - LMB / RMB / Esc / the wheel don't also give their play buttons (RT fire, LT aim, START pause, B weapon);
+// - the X key gives X (PC settings: Apply, Default settings), not its play bind Y (Action).
+// "A menu is up" = in the last 200 ms a YETI menu read its input: `sub_8827EEF8` in the AI DLL
+// (graw2_ai_hooks.cpp), which bumps `graw2_menu_input_tick`. The presses go into the pad state the game reads
+// (its XInputGetState wrapper `sub_824CD8F8(user, state)`), so every menu sees them as its own buttons.
+// Switch: graw2_menu_mouse (off = the keys and mouse of mnk_mode only, as before).
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <deque>
+#include <mutex>
+#include <string>
+
+#include <rex/cvar.h>
+#include <rex/hook.h>
+#include <rex/input/mnk/mnk_input_driver.h>
+#include <rex/logging.h>
+#include <rex/ui/ui_event.h>
+#include <rex/ui/virtual_key.h>
+#include <rex/ui/window.h>
+#include <rex/ui/window_listener.h>
+
+#include "generated/default/graw2_campaign_init.h"
+
+REXCVAR_DEFINE_BOOL(graw2_menu_mouse, true, "GRAW 2",
+                    "Keyboard / mouse play: in the campaign's menus the cursor is free, LMB confirms, RMB and Esc "
+                    "go back, the wheel moves up / down, X is X (off = the keys and mouse of mnk_mode only)");
+REXCVAR_DEFINE_INT32(graw2_menu_input_tick, 0, "GRAW2/Debug",
+                     "Internal: bumped by the AI DLL each time a campaign menu reads its input (menu mouse)");
+REXCVAR_DEFINE_BOOL(graw2_log_menu_input, false, "GRAW2/Debug",
+                    "Log menu / play changes and the presses the mouse and Esc give in the campaign's menus");
+REXCVAR_DEFINE_STRING(graw2_test_mouse, "", "GRAW2/Debug",
+                      "Test runs (input script `set graw2_test_mouse lmb`): acts as if lmb / rmb / esc / key_x / "
+                      "wheel_up / wheel_down happened in the window, then clears itself");
+REXCVAR_DECLARE(bool, mnk_mode);
+
+namespace graw2 {
+namespace {
+
+constexpr uint16_t kDpadUp = 0x0001, kDpadDown = 0x0002, kStart = 0x0010;
+constexpr uint16_t kA = 0x1000, kB = 0x2000, kX = 0x4000, kY = 0x8000;
+// After a wheel notch, B is not taken from the pad for this long: the config binds WheelDown to B (select weapon
+// in play), which in a menu would go back.
+constexpr int64_t kWheelMs = 150;
+// A press lasts this long (two frames at 30 FPS and a little), and the same button rests as long before its next
+// press, so the game sees each one.
+constexpr int64_t kPressMs = 80;
+
+int64_t NowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+
+struct Input {
+  std::mutex mutex;
+  bool lmb = false, rmb = false, esc = false, x = false;  // held now
+  int64_t wheel_ms = -1000000;                             // the last wheel notch
+  std::deque<uint16_t> queue;                   // presses still to give
+  uint16_t current = 0;                         // the press being given
+  int64_t current_until = 0, rest_until = 0;
+  bool menu = false;
+  uint32_t packet_bump = 0;
+} g_in;
+
+class Listener : public rex::ui::WindowInputListener {
+ public:
+  void OnMouseDown(rex::ui::MouseEvent& e) override {
+    std::lock_guard lock(g_in.mutex);
+    if (e.button() == rex::ui::MouseEvent::Button::kLeft) {
+      g_in.lmb = true;
+      if (g_in.menu) g_in.queue.push_back(kA);
+    } else if (e.button() == rex::ui::MouseEvent::Button::kRight) {
+      g_in.rmb = true;
+      if (g_in.menu) g_in.queue.push_back(kB);
+    }
+  }
+  void OnMouseUp(rex::ui::MouseEvent& e) override {
+    std::lock_guard lock(g_in.mutex);
+    if (e.button() == rex::ui::MouseEvent::Button::kLeft) g_in.lmb = false;
+    if (e.button() == rex::ui::MouseEvent::Button::kRight) g_in.rmb = false;
+  }
+  void OnMouseWheel(rex::ui::MouseEvent& e) override {
+    std::lock_guard lock(g_in.mutex);
+    g_in.wheel_ms = NowMs();
+    if (!g_in.menu || e.scroll_y() == 0) return;
+    g_in.queue.push_back(e.scroll_y() > 0 ? kDpadUp : kDpadDown);
+  }
+  void OnKeyDown(rex::ui::KeyEvent& e) override {
+    const bool repeat = e.prev_state();
+    if (e.virtual_key() == rex::ui::VirtualKey::kX) {
+      std::lock_guard lock(g_in.mutex);
+      if (!repeat && g_in.menu) g_in.queue.push_back(kX);
+      g_in.x = true;
+      return;
+    }
+    if (e.virtual_key() != rex::ui::VirtualKey::kEscape) return;
+    std::lock_guard lock(g_in.mutex);
+    if (!g_in.esc && g_in.menu) g_in.queue.push_back(kB);
+    g_in.esc = true;
+  }
+  void OnKeyUp(rex::ui::KeyEvent& e) override {
+    std::lock_guard lock(g_in.mutex);
+    if (e.virtual_key() == rex::ui::VirtualKey::kX) g_in.x = false;
+    if (e.virtual_key() != rex::ui::VirtualKey::kEscape) return;
+    g_in.esc = false;
+  }
+};
+
+Listener g_listener;
+
+// graw2_test_mouse: one event, given to the listener as the window would.
+void TakeTestEvent() {
+  const std::string what = REXCVAR_GET(graw2_test_mouse);
+  if (what.empty()) return;
+  rex::cvar::SetFlagByName("graw2_test_mouse", "");
+  using B = rex::ui::MouseEvent::Button;
+  REXLOG_INFO("graw2 mouse: test event {}", what);
+  if (what == "lmb" || what == "rmb") {
+    rex::ui::MouseEvent e(nullptr, what == "lmb" ? B::kLeft : B::kRight, 0, 0);
+    g_listener.OnMouseDown(e);
+    g_listener.OnMouseUp(e);
+  } else if (what == "wheel_up" || what == "wheel_down") {
+    rex::ui::MouseEvent e(nullptr, B::kNone, 0, 0, 0,
+                          what == "wheel_up" ? int32_t(rex::ui::MouseEvent::kScrollPerDetent)
+                                             : -int32_t(rex::ui::MouseEvent::kScrollPerDetent));
+    g_listener.OnMouseWheel(e);
+  } else if (what == "esc" || what == "key_x") {
+    rex::ui::KeyEvent e(nullptr, what == "esc" ? rex::ui::VirtualKey::kEscape : rex::ui::VirtualKey::kX, 1, false,
+                        false, false, false, false);
+    g_listener.OnKeyDown(e);
+    g_listener.OnKeyUp(e);
+  }
+}
+
+// The menu signal: graw2_menu_input_tick changed in the last 200 ms.
+int32_t g_last_tick = 0;
+int64_t g_tick_ms = -1000000;
+
+}  // namespace
+
+void AttachMenuMouse(rex::ui::Window* window) {
+  if (window) window->AddInputListener(&g_listener, 0);
+}
+
+}  // namespace graw2
+
+// The game's XInputGetState(user, state): the mouse's and Esc's menu presses go into the pad it reads.
+REX_HOOK_RAW(sub_824CD8F8) {
+  const uint32_t state = ctx.r4.u32;
+  __imp__sub_824CD8F8(ctx, base);
+  if (!REXCVAR_GET(graw2_menu_mouse) || !REXCVAR_GET(mnk_mode)) return;
+  const int64_t now = graw2::NowMs();
+  const int32_t tick = REXCVAR_GET(graw2_menu_input_tick);
+  if (tick != graw2::g_last_tick) graw2::g_last_tick = tick, graw2::g_tick_ms = now;
+  const bool menu = now - graw2::g_tick_ms < 200;
+  rex::input::mnk::SetMouseLookActive(!menu);
+  graw2::TakeTestEvent();
+  std::lock_guard lock(graw2::g_in.mutex);
+  if (menu != graw2::g_in.menu) {
+    graw2::g_in.menu = menu;
+    graw2::g_in.queue.clear();
+    if (REXCVAR_GET(graw2_log_menu_input)) REXLOG_INFO("graw2 mouse: {}", menu ? "menu (cursor free)" : "play");
+  }
+  if (!menu || ctx.r3.u32 != 0) return;  // play, or no pad state this call
+  if (graw2::g_in.current && now >= graw2::g_in.current_until) {
+    graw2::g_in.current = 0;
+    graw2::g_in.rest_until = now + graw2::kPressMs;
+  }
+  if (!graw2::g_in.current && now >= graw2::g_in.rest_until && !graw2::g_in.queue.empty()) {
+    graw2::g_in.current = graw2::g_in.queue.front();
+    graw2::g_in.queue.pop_front();
+    graw2::g_in.current_until = now + graw2::kPressMs;
+    ++graw2::g_in.packet_bump;
+    if (REXCVAR_GET(graw2_log_menu_input)) REXLOG_INFO("graw2 mouse: menu press {:04X}", graw2::g_in.current);
+  }
+  uint16_t buttons = REX_LOAD_U16(state + 4);
+  const uint16_t before = buttons;
+  // The mouse buttons and Esc are menu buttons here, not their play ones (triggers fire / aim, START pause).
+  // The wheel is the D-pad here, not B; the X key is X, not Y (Action).
+  if (graw2::g_in.esc) buttons &= ~graw2::kStart;
+  if (now - graw2::g_in.wheel_ms < graw2::kWheelMs && !(graw2::g_in.current & graw2::kB)) buttons &= ~graw2::kB;
+  if (graw2::g_in.x) buttons &= ~graw2::kY;
+  buttons |= graw2::g_in.current;
+  if (buttons != before) {
+    REX_STORE_U16(state + 4, buttons);
+    REX_STORE_U32(state, REX_LOAD_U32(state) + (graw2::g_in.packet_bump << 20));  // a new packet number
+  }
+  if (graw2::g_in.lmb || graw2::g_in.rmb) {
+    // LMB / RMB are bound to the triggers (state+6 / +7): none in menus.
+    if (graw2::g_in.lmb) REX_STORE_U8(state + 7, 0);
+    if (graw2::g_in.rmb) REX_STORE_U8(state + 6, 0);
+  }
+}

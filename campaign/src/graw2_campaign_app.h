@@ -17,6 +17,13 @@
 #include <rex/rex_app.h>
 #include <rex/ui/overlay/launcher_overlay.h>
 
+namespace rex::ui {
+class Window;
+}
+namespace graw2 {
+void AttachMenuMouse(rex::ui::Window* window);  // graw2_menu_mouse.cpp
+}
+
 #include "../../src/graw2_launcher.h"
 #include "../../src/graw2_relaunch.h"
 #include "../../src/graw2_shader_prep.h"
@@ -52,6 +59,7 @@ class Graw2CampaignApp : public rex::ReXApp {
   void OnPostSetup() override {
     graw2::LogDisplayDefaults();
     if (auto* w = window()) graw2::ApplyWindowIcon(w->GetNativeWindowHandle());
+    graw2::AttachMenuMouse(window());  // the mouse and Esc in the campaign's menus (graw2_menu_mouse.cpp)
     // Pause menu > PC settings (the AI DLL hook sets graw2_open_pc_settings_now): the PC SETTINGS pages over the
     // paused game. Exit game > Yes (graw2_exit_now): close the game the way the window's close does. Checked 10
     // times a second.

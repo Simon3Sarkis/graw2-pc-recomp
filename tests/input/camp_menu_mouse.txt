@@ -1,0 +1,41 @@
+# Campaign: the mouse and Esc in the YETI menus (graw2_menu_mouse.cpp, night list item 4). Quick mission 4 as
+# pause_pc_pages.txt to play, START opens the pause menu; then test events as the window would give them
+# (`set graw2_test_mouse ...`): wheel down twice and up (the selection moves), LMB (opens the row), RMB (back),
+# Esc (closes the pause menu). Needs --graw2_test_all_missions=true and --graw2_log_menu_input=true.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++500   press DOWN 150
++500   press DOWN 150
++500   press DOWN 150
++800   snap 00_list
++300   press A 150
++3000  press A 150
++3000  log loading
++70000 press A 150
++4000  snap 08_loadout
++300   press A 150
++4000  press A 150
++3000  snap 09_play_a
++3000  press START 150
++2000  snap m00_pause
++300   log wheel down twice
++300   set graw2_test_mouse wheel_down
++700   set graw2_test_mouse wheel_down
++900   snap m01_wheel_down2
++300   set graw2_test_mouse wheel_up
++900   snap m02_wheel_up
++300   log lmb
++300   set graw2_test_mouse lmb
++2000  snap m03_lmb_opened
++300   log rmb
++300   set graw2_test_mouse rmb
++1800  snap m04_rmb_back
++300   log esc
++300   set graw2_test_mouse esc
++2500  snap m05_esc_play
++3000  snap m06_play
++1000  quit
