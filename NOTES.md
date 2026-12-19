@@ -690,6 +690,17 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       "549 centroid masks of 549 pixel shaders from 5380 stored pipelines", 32146 libraries prepared (was 32120).
       **The 4 fragment shader libraries at mission start are gone** (merge1_m04: 69.55 / 18.32 / 74.56 / 106.32 ms
       and 10.75 ms later; hitch1_m04: none over 0.1 ms, 10 fragment-output libraries of 0.00-0.03 ms). NOTES 31.
+    - **Frame times, quick mission 4 (run hitch2_m04, `-Timing`, both slots, RTX 4090, 1280 x 720 at 1x,
+      `debug_log_frame_timing`, 6945 swaps; a 60 Hz display, PC SETTINGS frame rate 60).** No pipelines or shader
+      libraries were made while playing (0 over 0.1 ms). In play (snaps 09-29, 55 s): 47.7 frames a second, median
+      16.7 ms, 1964 frames of one vblank, **648 of two**, 5 of three, 4 over 60 ms: 83 ms (frame 5418, after the
+      walk back, the command processor waited only 12 ms of it: GPU or command processor, not the game), 67 / 66 ms
+      (5473 first shots, 5663 weapon switch: 12 ms without commands, 12 ms waiting for the game), 95 ms (6389, at
+      the Back screen / LB: **58 ms waiting for the game** = a game-thread stall). The in-engine intro: 33.4 frames a
+      second (2 vblanks, 7723 draws a frame), worst 66 ms. Mission load: one 334 ms swap (frame 1039) and a 99 ms.
+      So in play the steady cost (one frame in four takes two vblanks at ~5300 draws) matters more than the four
+      hitches. Next: the same with GPU timestamps (`vulkan_gpu_timestamp_buckets`) to split GPU from command
+      processor, and the guest threads sampled at the game stalls.
     - **Menu mouse on the Missions list and Team mates / Weapons pages** (NOTES 36's gap): a menu is also "no camera
       update in play for 300 ms" (AI DLL `sub_88222070`, the pitch writer's caller, bumps `graw2_play_tick`).
       **Proof mmouse2** (RTX 4090, tests/input/camp_menu_mouse2.txt, only test mouse events up to play): "menu" from the

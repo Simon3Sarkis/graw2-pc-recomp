@@ -160,15 +160,21 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
       zone at +20 / +24; controls +64 LX, +68 LY, +72 RX, +76 RY of the pad's list at +12). Controls post events to
       a queue (`sub_8233BB70` singleton, `sub_8233CB90`); nothing reads +16 directly, so the camera reads the events.
       Found (NOTES 33): the camera's output direction (0x828BADE0.., the node's forward at 0x40281F80) and the
-      camera object's state on the heap: the pitch angle (radians, negative = up) with the yaw as a 2D rotation
-      0x120 after it (sin, -cos); not at the same address every run. Next: its writer (`tools/armwatch.py` arms the
-      SDK's write watch on it during tests/input/pitch_watch.txt), then a hook after it adding `TakeMouseLook`
-      deltas (pitch += dy, yaw rotation by dx), `graw2_test_mouse_look` for scripts (tests/input/camp_mouse_look.txt).
-   4. Mouse in the menus: the YETI pause menu and its pages done (NOTES 36: LMB / RMB / wheel / Esc / X). Open: the
-      Missions list and Team mates / Weapons pages (another input path), the Red Storm front end (needs a menu signal:
-      multiplayer play runs in the same program), keyboard prompts in the game's style.
-   5. Render scale live in the game-drawn PC SETTINGS (NOTES 34; Apply holds the picture ~30 s while the pipelines are
-      rebuilt: owner to choose between that and a restart).
+      camera object's state on the heap (`*(r3 + 4)` of the AI DLL's camera update `sub_88222070`): FOV at +0,
+      view matrix +4, the pitch angle at +0xD0 (written by `sub_8821F350` from the aimed object's matrix), that
+      matrix copied to +0x1F0 from (aimed object) + 0x380 each update (NOTES 33 / 37; 0x828BADE0 is the sound
+      listener's copy). Next: the writer of the aimed object's matrix (armwatch.py `source`, run pitchwatch5), then a
+      hook there adding `TakeMouseLook` deltas, `graw2_test_mouse_look` for scripts (tests/input/camp_mouse_look.txt).
+   4. Mouse in the menus: the YETI pause menu and its pages (NOTES 36), the Missions list and Team mates / Weapons
+      pages (NOTES 37, the play tick) done. Open: the Red Storm front end (needs a menu signal: multiplayer play runs
+      in the same program; the MAGMA key dispatch is being found), keyboard prompts in the game's style.
+   5. Render scale: owner's choice (2026-12-19), a restart: the Apply question says the game restarts, ACCEPT / Yes
+      restarts it with the setting (NOTES 37; front end proven, restart2; campaign run camprestart1 queued).
+   6. **Ultra-wide (night list item 8, day list).** Done: a window of another shape keeps the 16:9 picture with bars
+      (`video_mode_follows_window = false`). Doing: campaign Hor+ (`graw2_wide_aspect`, test switch: the camera's FOV
+      at +0 widened after `sub_88222070`, SDK `draw_resolution_scale_x_factor` / `present_display_aspect` from Top
+      Spin 3's wide pieces, run wide1_m00). Then the 2D layer (`ui_squeeze_vs`, HUD to the edges with `ui_wide_hud`),
+      menus in the middle, the front end and multiplayer, an `aspect_ratio` row.
 8. **Performance overlay in GRAW 2's style (owner, 2026-12-19; RECOMP_BRIEF "Owner's additions (2026-12-19)").**
    Done (NOTES 35): SDK perf-overlay on `graw2`, `src/graw2_perf_overlay.cpp` (font media\Ike.ttf, theme, HUD areas),
    the Display page's Overlay row. Open: the front end's multiplayer HUD areas, a cutscene signal. Asked for: a HUD map (ammo, map, Cross-Com, squad, prompts, subtitles as rectangles in fractions of the output, per
