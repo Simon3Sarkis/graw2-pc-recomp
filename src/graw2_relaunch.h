@@ -145,7 +145,10 @@ inline bool RestartSelf() {
   std::wstring cmd = QuoteArgument(exe.wstring());
   const std::string next_script = REXCVAR_GET(input_script_after_launch);
   for (const auto& a : OwnArguments()) {
-    if (a.rfind(L"--input_script", 0) == 0 || a.rfind(L"--graw2_restart_wait_pid", 0) == 0) continue;
+    // The script itself (not --input_script_snap_dir and the others) and an earlier restart's wait.
+    if (a.rfind(L"--input_script=", 0) == 0 || a == L"--input_script" || a.rfind(L"--input_script_after_launch", 0) == 0 ||
+        a.rfind(L"--graw2_restart_wait_pid", 0) == 0)
+      continue;
     cmd += L" " + QuoteArgument(a);
   }
   if (!next_script.empty()) {

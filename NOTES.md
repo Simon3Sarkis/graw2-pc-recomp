@@ -678,7 +678,14 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       the old has ended, skips the setup, and in a scripted run loads the run's saved settings;
       `input_script_after_launch` is its script). One question, not a second "Restart now?" popup: opening the
       front end's popup from the Apply popup's answer faulted the game (run restart1, guest read of 0x00D8143C in
-      sub_822AB3E0's chain). Proof: run restart2 (tests/input/front_pc_restart.txt / front_pc_restart_after.txt).
+      sub_822AB3E0's chain). **Proof restart2** (front end, RTX 4090; tests/input/front_pc_restart.txt and
+      front_pc_restart_after.txt): Graphics > Resolution Right > X: "Apply these settings? The game restarts for:
+      Resolution (the game sizes its picture at start)." (snap r12) > ACCEPT: saved, "restart: started graw2.exe
+      (pid 17692); this one closes", the window closed; the new process applied the run's saved settings, "internal
+      resolution 2x", booted to the main menu and drew it at 2560 x 1440 (snap r20; logs work/runs/restart2.log and
+      restart2_after.log). Fixed after it: the restart kept `--input_script_snap_dir` out of the new command line
+      (only the script itself is left out now), and run_script took the newer process's log (now the first new one).
+      Not run yet: the campaign's pause menu > PC settings (same code path, `graw2_restart_now` in the AI DLL).
     - **Cold mission 4 with offline-shaders 05aba247** (SDK `graw2` 6336db2d, run hitch1_m04, `-Timing`, RTX 4090):
       "549 centroid masks of 549 pixel shaders from 5380 stored pipelines", 32146 libraries prepared (was 32120).
       **The 4 fragment shader libraries at mission start are gone** (merge1_m04: 69.55 / 18.32 / 74.56 / 106.32 ms

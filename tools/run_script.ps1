@@ -79,8 +79,9 @@ if (-not $game.HasExited) {
   Stop-Process -Id $game.Id -Force; "timed out after ${Timeout}s (script had no quit, or the game hung)"
 }
 
+# The first new log of this program is the started process's (a restart from PC SETTINGS adds a second one).
 $log = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log | Where-Object { $before -notcontains $_.FullName -and $_.Name -match "^${exeName}_\d+\.log$" } |
-  Sort-Object LastWriteTime | Select-Object -Last 1
+  Sort-Object CreationTime | Select-Object -First 1
 if (-not $log) { $log = Get-ChildItem (Join-Path $bin 'logs') -Filter "${exeName}_*.log" | Sort-Object LastWriteTime | Select-Object -Last 1 }
 $runs = Join-Path $root 'work\runs'; New-Item -ItemType Directory -Force $runs | Out-Null
 Copy-Item $log.FullName (Join-Path $runs "$Name.log") -Force
