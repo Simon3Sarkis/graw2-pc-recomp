@@ -141,9 +141,9 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
 7. **Input (owner's Round 3 C, 2026-12-18).** Shared SDK layer done (SDK-FIXES "shared input layer"): automatic
    controller <-> keyboard/mouse switching with the cursor hidden on a controller, prompt sets, SDL families,
    remappable back paddles, Controls tab with bindings and mouse rows. Game side, in this order:
-   1. The console layout from the game's own pages (pause menu > Options; `tools/proof_input.ps1 -Step controls`),
+   1. Done (NOTES 28): the console layout from the game's own pages (pause menu > Options; `tools/proof_input.ps1 -Step controls`),
       into docs/CONTROLS.md next to GRIN's PC layout.
-   2. Keyboard defaults (config): GRIN's PC keys mapped onto those pad buttons, `mnk_modifiers_exact=false` for
+   2. Done (NOTES 28): keyboard defaults (config): GRIN's PC keys mapped onto those pad buttons, `mnk_modifiers_exact=false` for
       Shift run / Ctrl prone, the bindings list named after the game's actions (`Options::key_bindings`).
       Owner's brief says "E use"; GRIN's PC game uses X for Action/Use and E for peek right: to ask.
    3. **Raw mouse into yaw / pitch** (`mnk_mouse_to_stick=false` + `TakeMouseLook` in a campaign hook). Leads: the

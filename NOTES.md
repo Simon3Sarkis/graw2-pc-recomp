@@ -488,7 +488,11 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - Keyboard defaults in the config: GRIN's PC keys onto configuration A (docs/CONTROLS.md); the bindings list in
       PC SETTINGS > Controls is named after the game's actions. Pictured through the presenter
       (`--present_capture_interval_ms`; the input script's snap is the guest frame, without the overlay):
-      work/input2-settings, input4-settings.
+      work/input2-settings, input4-settings, input5-settings (bindings rows: "Move forward W", "Move back S").
+    - The shipped binds drive the menus (`-Step keys`, no pad, config as shipped): Esc, Down, Enter posted at 34.4 /
+      38.4 / 42.3 s; the front end left its menus for the campaign 0.3 s after the Enter ("Title launch request:
+      Yeti_Final_Xenon.xex", 21:26:42.647; work/input7-keys/graw2.log). The front end's snaps were overwritten by
+      the relaunched campaign's (same names), so the log is the evidence; which row Enter picked isn't pictured.
     - Not proven: wheel messages posted to the window didn't scroll the settings page (a real wheel: owner check);
       the raw mouse camera (PLAN 7.3) is not done, so the mouse still moves the right stick.
 
