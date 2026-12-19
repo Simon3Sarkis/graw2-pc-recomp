@@ -191,6 +191,9 @@ std::filesystem::path FindGame(const std::filesystem::path& exe_dir) {
   return isos.empty() ? std::filesystem::path() : isos.front();
 }
 
+// GRAW 2's title ID (supported-discs.json "title_id").
+constexpr uint32_t kTitleId = 0x555307F0;
+
 rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path) {
   std::error_code ec;
   if (path.empty() || !std::filesystem::exists(path, ec)) {
@@ -206,9 +209,29 @@ rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path) 
   if (supported.empty()) {
     return {false, "supported-discs.json is missing next to graw2.exe: reinstall the port."};
   }
+  std::vector<uint8_t> data;
+  // Another game first: the title ID of the disc's default.xex (XEX2 execution info, optional header 0x40006).
+  if (game.Read("default.xex", data) && data.size() >= 0x18 && std::memcmp(data.data(), "XEX2", 4) == 0) {
+    auto be32 = [&](size_t at) {
+      return at + 4 <= data.size() ? (uint32_t(data[at]) << 24) | (uint32_t(data[at + 1]) << 16) |
+                                         (uint32_t(data[at + 2]) << 8) | uint32_t(data[at + 3])
+                                   : 0u;
+    };
+    const uint32_t count = be32(0x14);
+    for (uint32_t i = 0; i < count && i < 64; ++i) {
+      if (be32(0x18 + i * 8) != 0x00040006) continue;
+      const uint32_t title_id = be32(be32(0x18 + i * 8 + 4) + 12);
+      if (title_id && title_id != kTitleId) {
+        REXLOG_WARN("Game check: default.xex has title ID {:08X}, not GRAW 2's {:08X}", title_id, kTitleId);
+        return {false, fmt::format("This is another game (title ID {:08X}), not Ghost Recon Advanced Warfighter 2 "
+                                   "for Xbox 360. Nothing was copied.",
+                                   title_id)};
+      }
+      break;
+    }
+  }
   // The three executables this port's code was recompiled from.
   static const char* kExecutables[] = {"default.xex", "Yeti_Final_Xenon.xex", "AI_X360_F.xex"};
-  std::vector<uint8_t> data;
   for (const char* name : kExecutables) {
     if (!game.Read(name, data) || data.size() < 4 || std::memcmp(data.data(), "XEX2", 4) != 0) {
       return {false, fmt::format("This isn't GRAW 2 for Xbox 360: {} is missing.", name)};
@@ -218,7 +241,7 @@ rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path) 
       REXLOG_WARN("Game check: {} has SHA-1 {}, not in supported-discs.json", name, hash);
       return {false,
               fmt::format("This version of GRAW 2 isn't supported: {} differs from the release this "
-                          "port was made from (see supported-discs.json).",
+                          "port was made from (see supported-discs.json). Nothing was copied.",
                           name)};
     }
   }

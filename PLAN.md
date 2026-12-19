@@ -113,22 +113,25 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
    2 left are made by the game while running). Cold proof: `tools/proof_cold.ps1` (empty store, NVIDIA driver
    cache off, perf lock), numbers in NOTES boot log 17. Tours are anchored with `waitpixel` (a cold start
    builds pipelines for seconds before the first frame).
-2. **Setup window**: ISO -> check -> extract -> shaders with progress -> icon from the player's files -> Launch.
-   Status: written (`src/graw2_launcher.*`, SDK launcher), builds in both programs. The shader step (both
-   programs, plus a hidden boot of the front end for its run-time shaders) is proven by `proof_cold.ps1 -Setup`
-   (NOTES 23: 219 s cold); the window itself on screen: owner check.
+2. **Installer** (owner, 2026-12-18 evening: no configuration window, a small installer as a PC game's): ISO ->
+   check (another game or version refused before copying) -> install folder -> copy + extract -> shaders with one
+   bar -> icon from the player's files -> Start menu + desktop shortcuts -> Play. Later starts go straight into the
+   game; a new graphics card or driver gets an "Updating shaders" window before play.
+   Status: done (`src/graw2_install.cpp`, Forza 3's SDK setup window cherry-picked: 9ba6c36f, 874d11de). The old
+   setup/launcher window is gone. Proof: NOTES 27 (`tools/proof_install.ps1`).
 3. **PC SETTINGS + EXIT GAME** in the Red Storm main menu and pause menu, and the YETI pause menu.
    Status 2026-12-18: **done in the front end's main menu and the campaign pause menu** (`graw2_pc_menu_rows`, on;
    NOTES boot log 19 and 22). Front end: rows added where the game makes them at run time (no page unpacking),
    the page's own ACCEPT / CANCEL popup. Campaign pause: rows added while the game reads its page from Yeti.big,
-   the game's Quit popup with our message. Both: Exit Game closes the game; PC Settings closes it and opens the
-   setup window, where the PC settings are (no page of the game's own for them). Left: the campaign's Single
-   player menu, and the multiplayer pause menu (Red Storm, only reachable in a match).
+   the game's Quit popup with our message. Both: Exit Game closes the game; PC Settings opens the PC SETTINGS
+   pages over the paused menu (the SDK's settings pages in their in-game form; no page of the game's own for
+   them yet). Left: the campaign's Single player menu, and the multiplayer pause menu (Red Storm, only reachable
+   in a match).
 4. **Settings**: display (window mode, output resolution, refresh rate, 16:9), internal resolution (console native,
    1080p, 1440p, 4K, artifact-free), frame rate (console default, caps 30/60/120/144/display/unlimited at true
    game speed).
    Status 2026-12-18: frame rate done: the campaign keeps its speed at any rate (time-based, NOTES 24), the
-   setup window's Frame rate row is on, 60 stays the default. Internal resolution: 1x-4x run; the dark line at
+   PC SETTINGS' Frame rate row is on, a plain 60 stays the default (not Automatic's 72 on a 144 Hz display). Internal resolution: 1x-4x run; the dark line at
    the 2x-4x tile edges is fixed (pixel position at scaled resolution, SDK cd38a5e8, NOTES 26): 1440p, 4K and
    5120x2880 match 1x at the same spots. The game's 1080p mode draws 720p: hidden.
 5. Owner play checks when eyes are needed.

@@ -30,9 +30,12 @@ References (YouTube, frames grabbed by seeking in the browser pane; NOTES boot l
 | Audio overall | levels sensible, 0 decoder errors | not compared by ear | owner listen test |
 | Campaign pause menu | + PC settings, + Exit game rows (8 rows, spacing 28 px instead of 30) | 6 rows | **PC addition** (`graw2_pc_menu_rows`) |
 | Exit game popup | the game's own WARNING Yes/No, message "exit to Windows" | - | **PC addition** (same switch) |
-| Campaign pause > PC settings | the WARNING Yes/No with "close and open the PC settings"; Yes opens the setup window | - | **PC addition** (same switch) |
+| Campaign pause > PC settings | the PC SETTINGS pages over the paused game (no popup; B back to the game) | - | **PC addition** (same switch) |
 | Front-end main menu | + PC Settings, + Exit Game rows (4 rows, own descriptions) | 2 rows | **PC addition** (same switch) |
-| Front-end Exit Game / PC Settings popups | the page's own popup (ACCEPT / CANCEL) with our title and message | - | **PC addition** (same switch) |
+| Front-end Exit Game popup | the page's own popup (ACCEPT / CANCEL) with our title and message | - | **PC addition** (same switch) |
+| Front-end PC Settings | the PC SETTINGS pages over the menu (no popup) | - | **PC addition** (same switch) |
+| Window | title "Tom Clancy's Ghost Recon Advanced Warfighter 2", icon from the player's disc thumbnail; first start borderless at the desktop's size and refresh rate; 60 FPS | - | **PC** |
+| Install | installer from the player's ISO (refuses other games/versions), shortcuts, shaders before play; new driver: shaders redone before play | - | **PC** (`graw2_setup`, `graw2_gpu_check`) |
 | Internal resolution 2x / 3x / 4x (1440p, 4K, 5120x2880) | same picture as 1x at the same spots; tile-end line fixed (NOTES 20, 26) | 1280x720 | **PC option**, default 1x (`draw_resolution_scaled_half_pixel_offset = false`, `draw_resolution_scaled_pixel_position_center = true`) |
 
 Still open:

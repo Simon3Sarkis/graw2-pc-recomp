@@ -414,6 +414,45 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       6-11. Front end at 3x with it on: title and main menu right (fr3t_true, `tests/input/front_snaps_timed.txt`).
     - The 00_list snap (mission list, 2D) is the only one with uneven rows there: menu text lines, same before.
 
+27. **Installer instead of the setup window (2026-12-18 evening, owner's installer and native-feel items).**
+    Forza 3's SDK setup window cherry-picked onto `graw2` (31ea1399 -> 9ba6c36f, 5d4a28e7 -> 874d11de, no
+    conflicts). Game side `src/graw2_install.cpp` (front end only, after `forza3_install.cpp`): one disc slot (the
+    owner's dump: name, size, SHA-1 shown as the recommended one; any dump whose three XEX match is accepted), install
+    folder (default `%LOCALAPPDATA%\Programs\Tom Clancy's Ghost Recon Advanced Warfighter 2`), then "Checking the
+    disc", "Installing the game" (both programs, the AI DLL, settings, supported-discs.json copied from the exe's
+    folder, `portable.txt`; the disc extracted to `game\`), "Compiling shaders" (the installed `graw2.exe
+    --build_shaders`: campaign, the hidden front-end boot, front end; one bar), "Creating shortcuts" (`graw2.ico`
+    from the disc's `XContentThumbnail.png` through `DecodeImageRGBA` + `setup::WriteIcon`, Start menu + desktop
+    `.lnk` named after the game, `setup.txt`). `gpu.txt` keeps the GPU vendor/device, driver version and pipeline
+    cache UUID; a different one at a later start shows "Updating shaders for your new graphics driver" (only the
+    driver-side step: `--graw2_build_boot_capture=false`, the boot shaders are in the store), then the game.
+    - Removed: the old launcher/setup window at start (`launcher`, `graw2_setup_version`, `OpenSetupWindow`,
+      `SetupDone`), the PC Settings popups. PC Settings (front-end main menu, campaign pause menu) now opens the
+      SDK's settings pages in their in-game form over the paused menu (`MakePcSettings`, input held back while
+      open; campaign: the pick is swallowed, event 99). Flag renamed `graw2_open_pc_settings_now`.
+    - Window title: just the game's name (`GetWindowTitle()` in both apps). First start: the SDK's defaults
+      (fullscreen borderless at the desktop's size, frame rate a plain 60: `video_mode_refresh_rate` 60,
+      `frame_rate_even` false), nothing in graw2.toml changes them.
+    - The disc check now reads the title ID of `default.xex` first (XEX2 header 0x40006): another game is named as
+      such. GRAW 1's ISO: "This is another game (title ID 555307D5), not Ghost Recon Advanced Warfighter 2 for Xbox
+      360. Nothing was copied.", Install greyed (work/instref2/pages; before the title-ID check it said "This
+      version of GRAW 2 isn't supported", instref). No install folder made.
+    - Proof (`tools/proof_install.ps1`, run.lock per step, also waits while a GRAW 1 program runs): install from
+      the ISO into work/inst1/install with an empty driver cache of its own: **229 s** in all (campaign shaders 156 s
+      cold, front-end boot capture 31.2 s / 773 shaders, front end 28 s). Pages work/inst1/pages (choose, five
+      installing, done with Play). Shortcuts (test folder): both `Tom Clancy's Ghost Recon Advanced Warfighter
+      2.lnk`, target the installed graw2.exe, icon graw2.ico, working folder the install. Saves, settings and
+      caches in `install\userdata` (front-end store 176 MB, campaign 815 MB).
+    - Later start (installed graw2.exe, no arguments, as from the shortcut; stopped by its pid after 45 s): no
+      window first, straight into the game; borderless swapchain 2560x1440 (the desktop: 2560x1440 at 144 Hz);
+      3,143 libraries in 0.5 s; title screen (work/inst1/later, presenter pictures). Window title read from the
+      running process: "Tom Clancy's Ghost Recon Advanced Warfighter 2".
+    - Driver change faked (gpu.txt rewritten with driver 0.0.0.0, then the installed graw2.exe with
+      `front_snaps_timed.txt`): the "Updating shaders for your new graphics driver" window (work/inst1/gpu_pages),
+      campaign + front end prepared again without the boot capture (warm driver cache here: 2.5 s + 0.6 s), gpu.txt
+      back to the real driver, then the game: title and main menu (work/inst1/gpu), `proof_summary.py`: 0 held
+      frames, 0 translations, 0 background libraries (4 fragment-output libraries, no shader, as in oc7).
+
 ## Test loop
 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Timeout s] [-Program front|campaign] [-GameArgs @(...)]`
