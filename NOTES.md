@@ -690,6 +690,12 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       "549 centroid masks of 549 pixel shaders from 5380 stored pipelines", 32146 libraries prepared (was 32120).
       **The 4 fragment shader libraries at mission start are gone** (merge1_m04: 69.55 / 18.32 / 74.56 / 106.32 ms
       and 10.75 ms later; hitch1_m04: none over 0.1 ms, 10 fragment-output libraries of 0.00-0.03 ms). NOTES 31.
+    - **Menu mouse on the Missions list and Team mates / Weapons pages** (NOTES 36's gap): a menu is also "no camera
+      update in play for 300 ms" (AI DLL `sub_88222070`, the pitch writer's caller, bumps `graw2_play_tick`).
+      **Proof mmouse2** (RTX 4090, tests/input/camp_menu_mouse2.txt, only test mouse events up to play): "menu" from the
+      title on; wheel down x4 moved the Missions list to "This place is an infierno" (snap n00), LMB picked it, LMB on
+      the loadout pages (Weapons n08), RMB went back to Team mates (n09), LMB x3 to play: "play" at 14:33:53, START:
+      "menu". Also "play" for 21 s during the mission's intro (its camera moves; LMB is fire there, as a pad's RT).
     - The static yaw / pitch at 0x828BADE0 (NOTES 33) is the **sound listener**, not the renderer: the vtable at
       0x820A9740 whose method 0 (`sub_827231D0`) copies it holds "Invalid reverb effect Id" and "Dynamic Pitch is too
       high or too low". The camera object of NOTES 33 (AI DLL) stands.
