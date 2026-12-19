@@ -646,7 +646,10 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       in the pause menu and its PC pages the panel's box. Three HUD texts were outside the first map (centre messages,
       objective messages at the right, the weapon name): added from those frames. The Missions / Team mates /
       Weapons pages get the play areas (they don't call `sub_8827EEF8`); the overlay still sat at the top there, above
-      their panels. Not yet seen: 21:9 and 16:10 windows (ov1front / ov3camp queued), the front end's presented frames.
+      their panels. ov1front (front end, 2560 x 1080 window, PC SETTINGS pages): the 16:9 picture kept with bars
+      (`video_mode_follows_window = false`), the boxes on the header, rows and emblem, description bar and footer, and
+      the overlay as Advanced's full column in the right-hand bar ("30 FPS 33.3 ms", the front end's console rate),
+      on none of them. Not yet seen: 16:10, the campaign at 21:9, multiplayer.
 36. **Mouse in the campaign's menus (2026-12-19, night list item 4, first part).** `campaign/src/graw2_menu_mouse.cpp`
     (Knights Contract's design): while a YETI menu reads its input (`sub_8827EEF8` in the AI DLL bumps
     `graw2_menu_input_tick`), the cursor is free, LMB = A, RMB = B, wheel = D-pad up / down, Esc = B, the X key = X,
