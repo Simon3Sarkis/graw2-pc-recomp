@@ -153,7 +153,7 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
       into docs/CONTROLS.md next to GRIN's PC layout.
    2. Done (NOTES 28): keyboard defaults (config): GRIN's PC keys mapped onto those pad buttons, `mnk_modifiers_exact=false` for
       Shift run / Ctrl prone, the bindings list named after the game's actions (`Options::key_bindings`).
-      Owner's brief says "E use"; GRIN's PC game uses X for Action/Use and E for peek right: to ask.
+      Owner (2026-12-19): like GRIN, X = use, E = peek right (Q / E free until a peek exists; Q dropped from RB).
    3. **Raw mouse into yaw / pitch** (`mnk_mouse_to_stick=false` + `TakeMouseLook` in a campaign hook). Leads: the
       pad poll `sub_82345FE8` -> per pad `sub_82345BB0` turns XINPUT_STATE into control objects (buttons
       `sub_82344970`, triggers `sub_8233D328`, sticks `sub_8233D4F0(control, v/32768)`: value at +16 after the dead

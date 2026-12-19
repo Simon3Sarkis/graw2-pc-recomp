@@ -75,9 +75,9 @@ console has the action; where GRIN has none, a free key nearby.
 | Reload / fire mode (A); confirm in menus | R, Z; Enter, Space | R reload, Z rate of fire |
 | Select weapon (B); back in menus | F, wheel down; Backspace | F weapons list |
 | Vision (X) | N | N night vision |
-| Action (Y) | E, X | X (owner's brief: E) |
+| Action (Y) | X | X (owner, 2026-12-19: X use, E peek right) |
 | Engagement mode (LB) | T | - |
-| Camera side / Cross-Com view (RB) | G, Q | G Cross-Com |
+| Camera side / Cross-Com view (RB) | G | G Cross-Com |
 | Scope (right stick click) | middle mouse button | - |
 | Give orders (d-pad up / down) | Up / Down, F5 / F6 | F5 / F6 execute orders |
 | Cycle speaker (d-pad left / right) | Left / Right, 1 / 2 | 1-4 select team |
@@ -85,3 +85,4 @@ console has the action; where GRIN has none, a free key nearby.
 | Pause menu (Start) | Esc | Esc |
 
 Not on the console, so not mapped: run (the stick's full tilt runs), peek, slide, quick save / load.
+Q and E (GRIN's peek left / right) are left free for peek: they do nothing until the port has a peek.

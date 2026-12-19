@@ -8,19 +8,12 @@
 # -DriverCache: instead of turning the NVIDIA driver's disk cache off (which its Vulkan driver ignores), give each
 #         run (setup step and game) an empty driver cache of its own (__GL_SHADER_DISK_CACHE_PATH =
 #         work\nvcache\<run>): the driver compiles everything as on a fresh driver install.
-# Takes _shared\locks\perf.lock for the whole run (waits while another game holds it, up to 1 hour old).
+# Takes the shared run lock (fair queue, tools/run_lock.ps1) for each tour: its setup step and its game run.
 param([string]$Prefix = 'pc', [int[]]$Missions = (0..12), [switch]$NoFront, [switch]$Setup, [switch]$DriverCache)
 $root = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot 'gpu_guard.ps1')  # RTX 4090 only (owner's rule)
 Set-Location $root
-$lock = Join-Path (Split-Path $root -Parent) '_shared\locks\perf.lock'
-# Owner 2026-12-18: games run side by side, no waiting; perf.lock is only a note of who is measuring.
-# Every run records which other games were running (`<name>.others.txt`); only the final proof shown to the
-# owner must run with none.
-if (Test-Path $lock) { "$(Get-Date -Format HH:mm:ss) note: perf.lock says: $(Get-Content $lock -Raw)" }
-# Write the note only when nobody else's is there (never overwrite another session's).
-New-Item -ItemType Directory -Force (Split-Path $lock) | Out-Null
-if (-not (Test-Path $lock)) { "GRAW 2 (cold shader proof) $(Get-Date -Format s)" | Set-Content $lock }
+. (Join-Path $PSScriptRoot 'run_lock.ps1')
 function Save-Others([string]$name) {
   # Other recomp games: any running exe under the recomps folder that is not GRAW 2's.
   $recomps = Split-Path $root -Parent
@@ -71,28 +64,32 @@ try {
     $name = "${Prefix}_front"; $cache = "work\cache_cold\$name"
     if (Test-Path $cache) { throw "$cache exists" }
     Use-DriverCache $name
+    Enter-RunLock -Label "cold proof $name"
     Invoke-Setup $name $cache
     Save-Others $name
     "$(Get-Date -Format HH:mm:ss) $name"
-    & .\tools\run_script.ps1 -Script tests\input\front_tour.txt -Name $name -Program front -Cache $cache -Timeout 330 `
+    & .\tools\run_script.ps1 -Script tests\input\front_tour.txt -Name $name -Program front -Cache $cache -Timeout 330 -NoLock `
         -AfterLaunch tests\input\tour_m00.txt -GameArgs @('--graw2_test_all_missions=true', '--log_frame_stats=true') *> "work\runs\$name.out"
     $runs += $name
+    Exit-RunLock
   }
   foreach ($m in $Missions) {
     Wait-NoGame
     $name = '{0}_m{1:D2}' -f $Prefix, $m; $cache = "work\cache_cold\$name"
     if (Test-Path $cache) { throw "$cache exists" }
     Use-DriverCache $name
+    Enter-RunLock -Label "cold proof $name"
     Invoke-Setup $name $cache
     Save-Others $name
     "$(Get-Date -Format HH:mm:ss) $name"
-    & .\tools\run_script.ps1 -Script ('tests\input\tour_m{0:D2}.txt' -f $m) -Name $name -Program campaign -Cache $cache `
+    & .\tools\run_script.ps1 -Script ('tests\input\tour_m{0:D2}.txt' -f $m) -Name $name -Program campaign -Cache $cache -NoLock `
         -Timeout 330 -GameArgs @('--graw2_test_all_missions=true', '--log_frame_stats=true') *> "work\runs\$name.out"
     $runs += $name
+    Exit-RunLock
   }
   Wait-NoGame
 } finally {
-  if ((Test-Path $lock) -and (Get-Content $lock -Raw) -like 'GRAW 2*') { Remove-Item $lock }
+  Exit-RunLock
   Remove-Item Env:\__GL_SHADER_DISK_CACHE -ErrorAction SilentlyContinue
   Remove-Item Env:\__GL_SHADER_DISK_CACHE_PATH -ErrorAction SilentlyContinue
   Remove-Item Env:\__GL_SHADER_DISK_CACHE_SIZE -ErrorAction SilentlyContinue

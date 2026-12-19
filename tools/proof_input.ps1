@@ -17,23 +17,8 @@ $work = Join-Path $root "work\$Name-$Step"
 $bin = Join-Path $root 'out\build\win-amd64-relwithdebinfo'
 New-Item -ItemType Directory -Force $work | Out-Null
 
-$grawDir = (Join-Path (Split-Path $root -Parent) 'GRAW') + '\'
-function Get-GrawProcess {
-  Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($grawDir, 'OrdinalIgnoreCase') }
-}
-while ($true) {
-  if (Test-Path $lock) {
-    if ((Get-Date).Second -lt 5) { "$(Get-Date -Format HH:mm:ss) waiting: run.lock says $((Get-Content $lock -Raw -ErrorAction SilentlyContinue))".Trim() }
-  } elseif ($g = @(Get-GrawProcess)) {
-    "$(Get-Date -Format HH:mm:ss) waiting: GRAW is running: $(($g | ForEach-Object { "$($_.Name) pid $($_.ProcessId)" }) -join ', ')"
-  } else {
-    try {
-      New-Item -ItemType File $lock -Value "GRAW2 input proof ($Step) $(Get-Date -Format s)`r`n" -ErrorAction Stop | Out-Null
-      break
-    } catch { "$(Get-Date -Format HH:mm:ss) lost the race for run.lock" }
-  }
-  Start-Sleep 5
-}
+. (Join-Path $PSScriptRoot 'run_lock.ps1')  # run.lock with the fair queue (_shared\locks\queue.txt)
+Enter-RunLock -Label "input proof ($Step)"
 
 Add-Type @'
 using System; using System.Runtime.InteropServices;
@@ -106,7 +91,6 @@ try {
   # A campaign the front end relaunched into, started by this run (its log file is ours): by pid.
   Get-CimInstance Win32_Process -Filter "Name='graw2_campaign.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($log) } |
     ForEach-Object { "stopping relaunched pid $($_.ProcessId)"; Stop-Process -Id $_.ProcessId -Force }
-  Remove-Item $lock -ErrorAction SilentlyContinue
-  "lock released"
+  Exit-RunLock
 }
 if (Test-Path $log) { Select-String -Path $log -Pattern 'Input: |input (switch|settings):|Settings: ' | ForEach-Object { $_.Line } }

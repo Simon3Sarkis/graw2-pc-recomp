@@ -23,25 +23,8 @@ $install = Join-Path $work 'install'
 $bin = Join-Path $root 'out\build\win-amd64-relwithdebinfo'
 New-Item -ItemType Directory -Force $work | Out-Null
 
-# Also wait while a GRAW (1) program runs (its session may run without the lock): by path, F:\...\GRAW\ only.
-$grawDir = (Join-Path (Split-Path $root -Parent) 'GRAW') + '\'
-function Get-GrawProcess {
-  Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($grawDir, 'OrdinalIgnoreCase') }
-}
-while ($true) {
-  if (Test-Path $lock) {
-    if ((Get-Date).Second -lt 5) { "$(Get-Date -Format HH:mm:ss) waiting: run.lock says $((Get-Content $lock -Raw -ErrorAction SilentlyContinue))".Trim() }
-  } elseif ($g = @(Get-GrawProcess)) {
-    "$(Get-Date -Format HH:mm:ss) waiting: GRAW is running: $(($g | ForEach-Object { "$($_.Name) pid $($_.ProcessId)" }) -join ', ')"
-  } else {
-    # Create the lock only if nobody made it in the meantime (New-Item fails on an existing file).
-    try {
-      New-Item -ItemType File $lock -Value "GRAW2 installer proof ($Step) $(Get-Date -Format s)`r`n" -ErrorAction Stop | Out-Null
-      break
-    } catch { "$(Get-Date -Format HH:mm:ss) lost the race for run.lock" }
-  }
-  Start-Sleep 5
-}
+. (Join-Path $PSScriptRoot 'run_lock.ps1')  # run.lock with the fair queue (_shared\locks\queue.txt)
+Enter-RunLock -Label "installer proof ($Step)"
 
 # The driver cache of this install (cold at install, then kept for the later steps).
 $env:__GL_SHADER_DISK_CACHE = '1'
@@ -106,5 +89,5 @@ try {
     Get-ChildItem $d -Filter *.log -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $t0 } | ForEach-Object FullName })
   "step ${Step}: $([math]::Round(((Get-Date) - $t0).TotalSeconds, 1)) s, exit code $($p.ExitCode)"
 } finally {
-  Remove-Item $lock -Force -ErrorAction SilentlyContinue
+  Exit-RunLock
 }

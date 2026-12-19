@@ -11,7 +11,7 @@
 # is copied to work\runs\<Name>.log.
 param([Parameter(Mandatory = $true)][string]$Script, [int[]]$At = @(), [string]$Name = '',
       [int]$Timeout = 300, [string]$Save = '', [string[]]$GameArgs = @(), [string]$Cache = '', [switch]$RenderDoc,
-      [ValidateSet('front', 'campaign')][string]$Program = 'front', [string]$AfterLaunch = '')
+      [ValidateSet('front', 'campaign')][string]$Program = 'front', [string]$AfterLaunch = '', [switch]$NoLock)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'gpu_guard.ps1')  # RTX 4090 only (owner's rule)
@@ -41,6 +41,10 @@ New-Item -ItemType Directory -Force $userData | Out-Null
 if ($Save) { Copy-Item (Join-Path (Resolve-Path $Save).Path '*') $userData -Recurse -Force; "save: $Save" }
 $cache = if ($Cache) { [IO.Path]::GetFullPath((Join-Path $root $Cache)) } else { Join-Path $root 'work\cache' }; New-Item -ItemType Directory -Force $cache | Out-Null
 
+# The shared run lock with the fair queue (tools/run_lock.ps1); -NoLock when the caller holds it.
+. (Join-Path $PSScriptRoot 'run_lock.ps1')
+if (-not $NoLock) { Enter-RunLock -Label "run_script $Name ($Program)" }
+try {
 $before = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object FullName
 # Start-Process joins arguments with spaces, so a path with spaces needs its own quotes.
 # `snap <name>` lines in the script save the game's own frames to work\snaps\<Name>\<name>.bmp
@@ -99,3 +103,4 @@ if (Test-Path $snapDir) {
   python -c "import glob,os,sys;from PIL import Image;fs=glob.glob(os.path.join(sys.argv[1],'*.bmp'));[(Image.open(f).save(f[:-4]+'.png'),os.remove(f)) for f in fs];print(f'snaps: {len(fs)} in work/snaps/{os.path.basename(sys.argv[1])}')" $snapDir
 }
 Select-String -Path $log.FullName -Pattern 'input_script|critical|FATAL|\[error\]' | ForEach-Object { $_.Line.Substring([Math]::Min(26, $_.Line.Length)) }
+} finally { if (-not $NoLock) { Exit-RunLock } }
