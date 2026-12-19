@@ -11,6 +11,7 @@
 # Takes _shared\locks\perf.lock for the whole run (waits while another game holds it, up to 1 hour old).
 param([string]$Prefix = 'pc', [int[]]$Missions = (0..12), [switch]$NoFront, [switch]$Setup, [switch]$DriverCache)
 $root = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'gpu_guard.ps1')  # RTX 4090 only (owner's rule)
 Set-Location $root
 $lock = Join-Path (Split-Path $root -Parent) '_shared\locks\perf.lock'
 # Owner 2026-12-18: games run side by side, no waiting; perf.lock is only a note of who is measuring.
@@ -58,8 +59,9 @@ try {
     $before = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log | ForEach-Object FullName
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $p = Start-Process (Join-Path $bin 'graw2.exe') -WorkingDirectory $bin -PassThru -Wait -ArgumentList @(
-      '--build_shaders=true', '--launcher=false', "--cache_root=`"$full`"", "--user_data_root=`"$ud`"")
+      '--build_shaders=true', '--launcher=false', "--cache_root=`"$full`"", "--user_data_root=`"$ud`"", $Rtx4090Args[0])
     $new = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log | Where-Object { $before -notcontains $_.FullName }
+    Test-Rtx4090Logs -Files @($new | ForEach-Object FullName)
     foreach ($l in $new) { Copy-Item $l.FullName "work\runs\${name}_setup_$($l.BaseName -replace '_\d+$','').log" -Force }
     "$(Get-Date -Format HH:mm:ss) $name setup shader step: {0:N1} s, exit code {1}" -f $sw.Elapsed.TotalSeconds, $p.ExitCode
   }

@@ -9,6 +9,7 @@
 param([Parameter(Mandatory = $true)][ValidateSet('switch', 'settings', 'controls', 'keys')][string]$Step, [string]$Name = 'input1', [int]$Focus = -1)
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'gpu_guard.ps1')  # RTX 4090 only (owner's rule)
 $root = Split-Path $PSScriptRoot -Parent
 $shared = Join-Path (Split-Path $root -Parent) '_shared'
 $lock = Join-Path $shared 'locks\run.lock'
@@ -52,7 +53,8 @@ try {
   if ($Step -eq 'controls') {
     $p = Start-Process -FilePath (Join-Path $bin 'graw2_campaign.exe') -WorkingDirectory $bin -PassThru -ArgumentList @(
       "--log_file=`"$log`"", "--input_script=`"$root\tests\input\controls_m00.txt`"", '--graw2_test_all_missions=true',
-      "--input_script_snap_dir=`"$work`"")
+      "--input_script_snap_dir=`"$work`"", $Rtx4090Args[0])
+    Assert-Rtx4090 -Process $p -LogPath $log
     if (-not $p.WaitForExit(330 * 1000)) { "timeout: stopping pid $($p.Id)"; Stop-Process -Id $p.Id -Force }
     return
   }
@@ -65,7 +67,8 @@ try {
     $args2 = $common + @("--input_script=`"$root\tests\input\input_settings.txt`"", '--graw2_open_pc_settings_now=true',
                          '--options_menu_tab=4', '--present_capture_interval_ms=3000', "--options_menu_focus_row=$Focus")  # the overlay is in the presented frame
   }
-  $p = Start-Process -FilePath (Join-Path $bin 'graw2.exe') -ArgumentList $args2 -WorkingDirectory $bin -PassThru
+  $p = Start-Process -FilePath (Join-Path $bin 'graw2.exe') -ArgumentList ($args2 + $Rtx4090Args) -WorkingDirectory $bin -PassThru
+  Assert-Rtx4090 -Process $p -LogPath $log
   $t0 = Get-Date
   function At($s) { while (((Get-Date) - $t0).TotalSeconds -lt $s) { Start-Sleep -Milliseconds 100 } }
   At 6; $p.Refresh(); $h = $p.MainWindowHandle

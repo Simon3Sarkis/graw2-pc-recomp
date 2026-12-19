@@ -546,6 +546,11 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
 - RenderDoc: `-RenderDoc` + `set renderdoc_capture_guest_frame true`; scripts in `tools/rd/` (from Forza 3). Their
   `RD_OUT` is a file for inputs/drawio and a folder for stages; a folder given to drawio hangs qrenderdoc.
 - Timing: the title screen accepts START from ~19 s.
+- **RTX 4090 only** (owner's rule, 2026-12-19): no game run, shader build, tour or measurement on the integrated
+  Radeon 780M. `tools/gpu_guard.ps1` is dot-sourced by run_script, proof_pc_pages, proof_input, proof_cold and
+  proof_install: they pass `--vulkan_device=0` (the 4090 here), wait for the log's `Vulkan device '...'` line and stop
+  their own pid if it isn't the 4090, and check every log of the run at the end (the installed copy that setup starts
+  gets no arguments: auto pick, checked from its log). Players keep `vulkan_device = -1` (auto, prefers the discrete GPU).
 
 ## Tried and wrong
 - **"0 shader libraries while playing" in oc7 (NOTES 23).** proof_summary.py's libs column said 9 for the

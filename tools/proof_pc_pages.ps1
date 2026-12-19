@@ -6,6 +6,7 @@
 param([Parameter(Mandatory = $true)][ValidateSet('front', 'campaign')][string]$Step, [string]$Name = 'pcpages1', [int]$Timeout = 420)
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'gpu_guard.ps1')  # RTX 4090 only (owner's rule)
 $root = Split-Path $PSScriptRoot -Parent
 $shared = Join-Path (Split-Path $root -Parent) '_shared'
 $lock = Join-Path $shared 'locks\run.lock'
@@ -38,7 +39,7 @@ try {
   if (Test-Path $userData) { throw "user data folder $userData exists; pick another -Name" }
   New-Item -ItemType Directory -Force $userData | Out-Null
   $args2 = @("--log_file=`"$log`"", "--input_script_snap_dir=`"$work`"", '--mnk_mode=true',
-             "--user_data_root=`"$userData`"", "--cache_root=`"$(Join-Path $root 'work\cache')`"")
+             "--user_data_root=`"$userData`"", "--cache_root=`"$(Join-Path $root 'work\cache')`"") + $Rtx4090Args
   if ($Step -eq 'front') {
     $exe = 'graw2.exe'
     $args2 += "--input_script=`"$root\tests\input\front_pc_pages.txt`""
@@ -48,6 +49,7 @@ try {
   }
   $p = Start-Process -FilePath (Join-Path $bin $exe) -ArgumentList $args2 -WorkingDirectory $bin -PassThru
   "started $exe pid $($p.Id)"
+  Assert-Rtx4090 -Process $p -LogPath $log
   if (-not $p.WaitForExit($Timeout * 1000)) { "timeout: stopping pid $($p.Id)"; Stop-Process -Id $p.Id -Force }
 } finally {
   if ($p -and -not $p.HasExited) { "stopping pid $($p.Id)"; Stop-Process -Id $p.Id -Force }
@@ -56,4 +58,5 @@ try {
   Remove-Item $lock -ErrorAction SilentlyContinue
   "lock released"
 }
+if (Test-Path $log) { Test-Rtx4090Logs -Files $log }
 if (Test-Path $log) { Select-String -Path $log -Pattern 'graw2 pc|PC SETTINGS|pause pc|key capture|\[graw2\] main menu|Input: ' | ForEach-Object { $_.Line } | Select-Object -First 80 }

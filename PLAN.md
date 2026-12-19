@@ -2,6 +2,8 @@
 
 Written 2026-12-17. Shared brief for the four ports: `F:\Xbox 360 Recomps\RECOMP_BRIEF.md` (its rules and the Forza 3
 brief's rules apply word for word). Disc facts: [docs/ANALYSIS.md](docs/ANALYSIS.md). Running log: [NOTES.md](NOTES.md).
+Every test (game runs, shader builds, tours, measurements) uses the RTX 4090 only, never the integrated 780M
+(owner's rule 2026-12-19; the scripts check it: NOTES "Test loop").
 
 Three stages, in order, never mixed:
 

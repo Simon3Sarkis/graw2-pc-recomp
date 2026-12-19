@@ -14,6 +14,7 @@ param([Parameter(Mandatory = $true)][ValidateSet('install', 'refuse', 'later', '
       [string]$Name = 'inst1', [int]$Seconds = 60, [string]$Disc = '')
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'gpu_guard.ps1')  # RTX 4090 only (owner's rule)
 $root = Split-Path $PSScriptRoot -Parent
 $shared = Join-Path (Split-Path $root -Parent) '_shared'
 $lock = Join-Path $shared 'locks\run.lock'
@@ -64,21 +65,21 @@ try {
     'install' {
       $iso = if ($Disc) { $Disc } else { Join-Path (Split-Path $root -Parent) "Tom Clancy's Ghost Recon - Advanced Warfighter 2.iso" }
       $argList = @("--setup_test_choices=`"$iso|$install`"", "--setup_shortcut_folder=`"$(Join-Path $work 'shortcuts')`"",
-                "--setup_test_snap_dir=`"$(Join-Path $work 'pages')`"")
+                "--setup_test_snap_dir=`"$(Join-Path $work 'pages')`"") + $Rtx4090Args
       $p = Start-Process (Join-Path $bin 'graw2.exe') -WorkingDirectory $bin -ArgumentList $argList -PassThru
       Wait-Game $p 900
     }
     'refuse' {
       $iso = Join-Path (Split-Path $root -Parent) "Tom Clancy's Ghost Recon - Advanced Warfighter.iso"
       $argList = @("--setup_test_choices=`"$iso|$install`"", "--setup_shortcut_folder=`"$(Join-Path $work 'shortcuts')`"",
-                "--setup_test_snap_dir=`"$(Join-Path $work 'pages')`"")
+                "--setup_test_snap_dir=`"$(Join-Path $work 'pages')`"") + $Rtx4090Args
       $p = Start-Process (Join-Path $bin 'graw2.exe') -WorkingDirectory $bin -ArgumentList $argList -PassThru
       Wait-Game $p 120
     }
     'later' {
       $snaps = Join-Path $work 'later'
       $p = Start-Process (Join-Path $install 'graw2.exe') -WorkingDirectory $install -PassThru -ArgumentList @(
-        "--present_capture_interval_ms=10000", "--input_script_snap_dir=`"$snaps`"")
+        "--present_capture_interval_ms=10000", "--input_script_snap_dir=`"$snaps`"", $Rtx4090Args[0])
       Start-Sleep $Seconds
       Wait-Game $p 1
     }
@@ -89,17 +90,20 @@ try {
         Set-Content $gpu
       $p = Start-Process (Join-Path $install 'graw2.exe') -WorkingDirectory $install -PassThru -ArgumentList @(
         "--input_script=`"$(Join-Path $root 'tests\input\front_snaps_timed.txt')`"",
-        "--input_script_snap_dir=`"$(Join-Path $work 'gpu')`"", "--setup_test_snap_dir=`"$(Join-Path $work 'gpu_pages')`"")
+        "--input_script_snap_dir=`"$(Join-Path $work 'gpu')`"", "--setup_test_snap_dir=`"$(Join-Path $work 'gpu_pages')`"", $Rtx4090Args[0])
       Wait-Game $p 600
       "now: $((Get-Content $gpu -Raw).Trim())"
     }
     'play' {
       $p = Start-Process (Join-Path $install 'graw2_campaign.exe') -WorkingDirectory $install -PassThru -ArgumentList @(
         "--input_script=`"$(Join-Path $root 'tests\input\res_m00.txt')`"", '--graw2_test_all_missions=true',
-        "--input_script_snap_dir=`"$(Join-Path $work 'play')`"")
+        "--input_script_snap_dir=`"$(Join-Path $work 'play')`"", $Rtx4090Args[0])
       Wait-Game $p 300
     }
   }
+  # The setup's own start of the installed copy passes no arguments (auto pick): check every log of this step.
+  Test-Rtx4090Logs -Files @(foreach ($d in @((Join-Path $bin 'logs'), (Join-Path $install 'logs'))) {
+    Get-ChildItem $d -Filter *.log -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $t0 } | ForEach-Object FullName })
   "step ${Step}: $([math]::Round(((Get-Date) - $t0).TotalSeconds, 1)) s, exit code $($p.ExitCode)"
 } finally {
   Remove-Item $lock -Force -ErrorAction SilentlyContinue

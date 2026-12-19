@@ -14,6 +14,7 @@ param([Parameter(Mandatory = $true)][string]$Script, [int[]]$At = @(), [string]$
       [ValidateSet('front', 'campaign')][string]$Program = 'front', [string]$AfterLaunch = '')
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'gpu_guard.ps1')  # RTX 4090 only (owner's rule)
 $root = Split-Path $PSScriptRoot -Parent
 $exeName = if ($Program -eq 'campaign') { 'graw2_campaign' } else { 'graw2' }
 $bin = if ($Program -eq 'campaign') { Join-Path $root 'campaign\out\build\win-amd64-relwithdebinfo' } else { Join-Path $root 'out\build\win-amd64-relwithdebinfo' }
@@ -46,7 +47,7 @@ $before = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log -ErrorAction Silen
 # (converted to .png at the end). They can't be covered by other windows, unlike -At screen copies.
 $snapDir = Join-Path $root "work\snaps\$Name"
 $args = @("--input_script=`"$scriptPath`"", "--user_data_root=`"$userData`"", "--cache_root=`"$cache`"",
-          "--input_script_snap_dir=`"$snapDir`"", "--log_max_file_size_mb=1024") + $GameArgs
+          "--input_script_snap_dir=`"$snapDir`"", "--log_max_file_size_mb=1024") + $Rtx4090Args + $GameArgs
 # -AfterLaunch: the script the next program runs after a title relaunch (front end -> campaign).
 if ($Program -eq 'campaign' -and -not ($GameArgs -match 'launch_data_file')) {
   $args += "--launch_data_file=`"$(Join-Path $root 'tests\input\launch_campaign.bin')`""
@@ -62,6 +63,7 @@ if ($RenderDoc) {
 }
 Start-Sleep -Seconds 1
 "run $Name"
+if (-not $RenderDoc) { Assert-Rtx4090 -Process $game -LogFolder (Join-Path $bin 'logs') -Before $before }
 if ($At.Count -gt 0) { & (Join-Path $PSScriptRoot 'snap.ps1') -NoLaunch -At $At -Prefix $Name }
 
 $deadline = (Get-Date).AddSeconds($Timeout)
@@ -92,6 +94,7 @@ if ($next) {
   if ($nlog) { Copy-Item $nlog.FullName (Join-Path $runs "${Name}_$nextName.log") -Force; "log: work\runs\${Name}_$nextName.log"
     Select-String -Path $nlog.FullName -Pattern 'input_script|critical|FATAL|\[error\]' | Select-Object -Last 12 | ForEach-Object { $_.Line.Substring([Math]::Min(26, $_.Line.Length)) } }
 }
+Test-Rtx4090Logs -Files @($log.FullName, $(if ($nlog) { $nlog.FullName }))
 if (Test-Path $snapDir) {
   python -c "import glob,os,sys;from PIL import Image;fs=glob.glob(os.path.join(sys.argv[1],'*.bmp'));[(Image.open(f).save(f[:-4]+'.png'),os.remove(f)) for f in fs];print(f'snaps: {len(fs)} in work/snaps/{os.path.basename(sys.argv[1])}')" $snapDir
 }
