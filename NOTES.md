@@ -588,7 +588,24 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       called from `sub_82464338` < `sub_82465010` < `sub_82466A50` < `sub_82466B40` < `sub_82466BC8`.
     - The stick: `sub_8233D4F0(control, value)` sets a stick control's value (after the dead zone, at +16).
       `graw2_debug_stick_watch_file` (testing, off) writes the first moved control's value address to a file that
-      `debug_watch_guest_file` watches, to find what reads it (the code that turns the camera).
+      `debug_watch_guest_file` watches, to find what reads it (the code that turns the camera). stickwatch3: only
+      writes (the pad poll), no reads, as PLAN 7.3 said (the controls post events); a button had been picked (fixed:
+      0.3 < |value| < 0.95).
+    - **The camera object's state** (yawscan4): the pitch angle in radians at 0x423ABA30 (negative = up, -0.2282 after
+      the 13 degree look up; the node and the matrices hold its sine), and 0x120 after it the yaw as a 2D rotation
+      (+0x120 sin(yaw), +0x124 -cos(yaw); unchanged by pitch). Not at the same address in every run (pitchwatch1 on
+      0x423ABA30 saw other data). `tools/armwatch.py` finds it in the run (that pattern, at memsnap I of
+      tests/input/pitch_watch.txt) and moves the SDK's write watch onto it; pitchwatch2 (pitch alone, armed a GPU
+      constant copy at 0xDF13339C) didn't find it, which is why the yaw pattern was added.
+    - **pitchwatch3** (armed on the one match, 0x42397310): the writer is the AI DLL's `sub_8821F350`
+      (graw2_campaign_recomp.58.cpp ~13430, called from `sub_88222070` < `sub_88226460` < `sub_8821EB78`, from the exe's
+      `sub_822DBFB0` / `sub_822DC520`): `stfs f1, 208(*(r30 + 4))`, f1 = the math table's method +704
+      (`*(*(r31 - 25172)) + 704`) of two vectors that `sub_88088168(r1 + 600, r27)` and `sub_8805E7F0(r1 + 616, r27)`
+      take from r27. So the pitch angle too is worked out each frame from directions: the state that the stick turns
+      is r27's (the soldier's aim, probably). **Next:** what r27 is and its direction's writer (a write watch on
+      it, armed the same way), then the mouse hook there (`tests/input/camp_mouse_look.txt` is ready for its proof).
+      The 0x8821xxxx functions seen earlier on the node's copies (`sub_8821BB20`, `sub_882199D8`, `sub_88219858`) are
+      the same camera code.
 34. **Render scale live (2026-12-19, night list item 6).** The game-drawn PC SETTINGS pages (both programs) give the
     SDK's settings model `reset_gpu_context` (`IGraphicsSystem::RequestContextReset`, as GRAW and Forza 3): a new
     render scale at the same resolution preset applies at Apply instead of at the next start; the Resolution row then

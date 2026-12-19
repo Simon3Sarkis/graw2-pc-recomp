@@ -4,7 +4,8 @@ armwatch.py LOGDIR WATCHFILE
 Waits for the newest graw2_campaign_*.log in LOGDIR, takes the guest base and the pid as tools/yawscan.py does, and
 reads the committed guest memory at the script's "memsnap H" and "memsnap I" (tests/input/pitch_watch.txt: I is after
 a 13 degree look up from level; at the first one, 1.6 degrees, the angle and its sine can't be told apart). The camera node's forward vector is at 0x40281F80 in every mission-0 run, so its z gives the
-pitch: the heap float that was 0 at H and is -asin(z) at I (to 3e-4; the matrices hold -sin, 0.002 off) is the camera's pitch angle (radians, negative =
+pitch: the heap float that was 0 at H and is -asin(z) at I (to 3e-4; the matrices hold -sin, 0.002 off),
+with sin(yaw) / -cos(yaw) 0x120 / 0x124 after it (the camera object's yaw rotation, yawscan4) is the camera's pitch angle (radians, negative =
 up; 0x423ABA30 in yawscan4, elsewhere in other runs). Its address goes into WATCHFILE as "ADDR:4" for the run's
 --debug_watch_guest_file, so the steps after I (pitch_watch.txt's K..N) log the code that writes it.
 Opens the process with PROCESS_VM_READ | PROCESS_QUERY_INFORMATION only; never writes to it."""
@@ -75,6 +76,8 @@ while True:
             snaps[m.group(1)] = read_snap(pid, base); print('snap', m.group(1), flush=True)
             if m.group(1) == 'I' and 'H' in snaps:
                 z = value_at(snaps['I'], FORWARD_Z); pitch = math.asin(max(-1.0, min(1.0, z)))
+                fx, fy = value_at(snaps['I'], FORWARD_Z - 8), value_at(snaps['I'], FORWARD_Z - 4)
+                yaw = math.atan2(fy, fx); sy, cy = math.sin(yaw), math.cos(yaw)
                 print(f'forward z {z:.5f}: pitch {pitch:.5f}', flush=True)
                 found = []
                 for ga, b in snaps['I'].items():
@@ -82,8 +85,13 @@ while True:
                     a = snaps['H'].get(ga)
                     if a is None or len(a) != len(b): continue
                     with np.errstate(invalid='ignore'):
-                        idx = np.nonzero((np.abs(a) < 5e-4) & (np.abs(b + pitch) < 3e-4))[0]
-                    found += [ga + 4 * int(i) for i in idx]
+                        idx = np.nonzero((np.abs(a) < 0.02) & (np.abs(b + pitch) < 3e-4))[0]
+                    # The camera object (yawscan4: pitch at 0x423ABA30) keeps the yaw as a 2D rotation 0x120 after
+                    # the pitch: sin(yaw) at +0x120, -cos(yaw) at +0x124 (no other float matches all three).
+                    for i in idx:
+                        j = int(i) + 0x48
+                        if j + 1 < len(b) and abs(b[j] - sy) < 3e-3 and abs(b[j + 1] + cy) < 3e-3:
+                            found.append(ga + 4 * int(i))
                 found.sort()
                 print('candidates', ' '.join(f'{x:08X}' for x in found[:20]), flush=True)
                 if found:
