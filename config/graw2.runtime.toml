@@ -50,3 +50,37 @@ graw2_prepare_created_shaders = true
 # center, the rest at the centroid; 0-1 and 0-2 rarely). The SDK predicts only none / all at the centroid; without these, 83
 # pixel shader libraries were made while playing mission 0 (run offl1_m00, 5.4 s in all).
 vulkan_offline_centroid_patterns = 'F,3F,7F,3,7'
+
+# Controllers through SDL (Xbox, PlayStation, Nintendo and Steam pads; the SDK default on Windows is XInput only).
+input_backend = "sdl"
+
+# Keyboard and mouse (owner's Round 3 C): GRIN's GRAW 2 PC keys (PC manual) on the console's Controller configuration
+# A (pause menu > Options > Controller setup). docs/CONTROLS.md has the table. The mouse turns the camera through the
+# right stick for now (mnk_mouse_to_stick); a raw-delta camera hook is PLAN 7.3.
+mnk_mode = true
+mnk_mouse = true
+mnk_modifiers_exact = false            # bare Ctrl is a stance key, and keys still work with Shift held
+keybind_lstick_up = "W"
+keybind_lstick_down = "S"
+keybind_lstick_left = "A"
+keybind_lstick_right = "D"
+keybind_lstick_press = "C,Control,V"   # stance (GRIN: C crouch, Ctrl prone, V stand)
+keybind_left_trigger = "RMB"           # aim
+keybind_right_trigger = "LMB"          # fire
+keybind_a = "R,Z,Return,Space"        # reload / fire mode (GRIN: R reload, Z rate of fire); Enter / Space confirm in menus
+keybind_b = "F,WheelDown,Backspace"    # select weapon; Backspace goes back in menus
+keybind_x = "N"                        # vision (night / thermal)
+keybind_y = "E,X"                      # action / use (owner: E; GRIN: X)
+keybind_left_shoulder = "T"            # engagement mode
+keybind_right_shoulder = "G,Q"         # switch camera side / Cross-Com view (GRIN: G Cross-Com)
+keybind_rstick_press = "MMB"           # scope
+keybind_dpad_up = "Up,F5"              # give orders (GRIN: F5 execute order)
+keybind_dpad_down = "Down,F6"
+keybind_dpad_left = "Left,1"           # cycle speaker
+keybind_dpad_right = "Right,2"
+keybind_rstick_up = ""                 # the mouse looks; arrows are the d-pad
+keybind_rstick_down = ""
+keybind_rstick_left = ""
+keybind_rstick_right = ""
+keybind_back = "Tab"                   # tactical map
+keybind_start = "Escape"               # pause menu

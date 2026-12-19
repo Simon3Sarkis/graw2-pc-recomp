@@ -1,0 +1,7 @@
+# PC SETTINGS, Controls tab (tools/proof_input.ps1 -Step settings): the page as it opens, then scrolled down by
+# mouse wheel messages the script's PowerShell posts at ~12 s and ~15 s.
+0      log input settings: start
++9000  snap 01_controls_top
++5000  snap 02_controls_wheel1
++3000  snap 03_controls_wheel2
++1000  log input settings: done

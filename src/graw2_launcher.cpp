@@ -157,6 +157,16 @@ std::filesystem::path IconPath() { return rex::filesystem::GetExecutableFolder()
 
 }  // namespace
 
+namespace {
+std::string g_display_defaults_note;  // logged by LogDisplayDefaults (the log isn't up yet here)
+}
+
+void LogDisplayDefaults() {
+  REXLOG_INFO("graw2: internal resolution {}x ({})", REXCVAR_QUERY(int32_t, draw_resolution_scale_x),
+              g_display_defaults_note.empty() ? std::string("chosen in PC SETTINGS or given")
+                                              : g_display_defaults_note);
+}
+
 void ApplyDisplayDefaults(const std::filesystem::path& user_settings) {
 #if defined(_WIN32)
   // A scale the player chose (PC SETTINGS writes it) or one given on the command line stays.
@@ -175,8 +185,8 @@ void ApplyDisplayDefaults(const std::filesystem::path& user_settings) {
   if (!EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &mode) || !mode.dmPelsHeight) return;
   const double ratio = double(mode.dmPelsHeight) / 720.0;
   const int scale = std::clamp(int(std::ceil(ratio - 0.15)), 1, 4);
-  REXLOG_INFO("graw2: internal resolution {}x for the {}x{} display (not chosen in PC SETTINGS yet)", scale,
-              mode.dmPelsWidth, mode.dmPelsHeight);
+  g_display_defaults_note = fmt::format("matches the {}x{} display; not chosen in PC SETTINGS yet",
+                                        mode.dmPelsWidth, mode.dmPelsHeight);
   rex::cvar::SetFlagByName("draw_resolution_scale_x", std::to_string(scale));
   rex::cvar::SetFlagByName("draw_resolution_scale_y", std::to_string(scale));
 #else
@@ -311,6 +321,27 @@ std::unique_ptr<rex::ui::LauncherDialog> MakePcSettings(rex::ui::ImGuiDrawer* dr
   options.in_game = true;
   options.in_game_note = "B: back to the game";
   options.game_menus_note.clear();
+  // Controls tab: the game's actions (controller configuration A, docs/CONTROLS.md), in the order a player reads them.
+  options.key_bindings = {{"Move forward", "keybind_lstick_up"},
+                          {"Move back", "keybind_lstick_down"},
+                          {"Move left", "keybind_lstick_left"},
+                          {"Move right", "keybind_lstick_right"},
+                          {"Stance", "keybind_lstick_press"},
+                          {"Fire", "keybind_right_trigger"},
+                          {"Aim", "keybind_left_trigger"},
+                          {"Reload / fire mode", "keybind_a"},
+                          {"Select weapon", "keybind_b"},
+                          {"Action", "keybind_y"},
+                          {"Vision", "keybind_x"},
+                          {"Scope", "keybind_rstick_press"},
+                          {"Engagement mode", "keybind_left_shoulder"},
+                          {"Camera side / Cross-Com", "keybind_right_shoulder"},
+                          {"Give orders (up)", "keybind_dpad_up"},
+                          {"Give orders (down)", "keybind_dpad_down"},
+                          {"Cycle speaker (left)", "keybind_dpad_left"},
+                          {"Cycle speaker (right)", "keybind_dpad_right"},
+                          {"Tactical map", "keybind_back"},
+                          {"Pause menu", "keybind_start"}};
   return std::make_unique<rex::ui::LauncherDialog>(
       drawer, window, std::move(options), CheckGame,
       [close = std::move(on_close)](const std::filesystem::path&) { close(); }, std::move(on_quit));

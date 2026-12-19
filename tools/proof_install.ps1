@@ -29,7 +29,7 @@ function Get-GrawProcess {
 }
 while ($true) {
   if (Test-Path $lock) {
-    "$(Get-Date -Format HH:mm:ss) waiting: run.lock says $((Get-Content $lock -Raw).Trim())"
+    if ((Get-Date).Second -lt 5) { "$(Get-Date -Format HH:mm:ss) waiting: run.lock says $((Get-Content $lock -Raw -ErrorAction SilentlyContinue))".Trim() }
   } elseif ($g = @(Get-GrawProcess)) {
     "$(Get-Date -Format HH:mm:ss) waiting: GRAW is running: $(($g | ForEach-Object { "$($_.Name) pid $($_.ProcessId)" }) -join ', ')"
   } else {
@@ -39,7 +39,7 @@ while ($true) {
       break
     } catch { "$(Get-Date -Format HH:mm:ss) lost the race for run.lock" }
   }
-  Start-Sleep 60
+  Start-Sleep 5
 }
 
 # The driver cache of this install (cold at install, then kept for the later steps).

@@ -1,0 +1,8 @@
+# Keyboard drives the menus (tools/proof_input.ps1 -Step keys): the title screen is up at ~21 s; the script's PowerShell
+# posts Esc (~26 s, Start), Down (~30 s, d-pad down) and Enter (~34 s, A) to the window; a snap before and after each.
+0      log input keys: start
++23000 snap 01_title
++5000  snap 02_after_esc
++4000  snap 03_after_down
++4000  snap 04_after_enter
++1000  log input keys: done

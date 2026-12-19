@@ -135,6 +135,24 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
    the 2x-4x tile edges is fixed (pixel position at scaled resolution, SDK cd38a5e8, NOTES 26): 1440p, 4K and
    5120x2880 match 1x at the same spots. The game's 1080p mode draws 720p: hidden.
 5. Owner play checks when eyes are needed.
+6. **Open: 9 shader libraries at the campaign's first frames** (NOTES 27; ~0.35 s at the loading screen, before
+   the mission list; shaders with host geometry-shader types 1-3 the start-up preparation doesn't cover).
+
+7. **Input (owner's Round 3 C, 2026-12-18).** Shared SDK layer done (SDK-FIXES "shared input layer"): automatic
+   controller <-> keyboard/mouse switching with the cursor hidden on a controller, prompt sets, SDL families,
+   remappable back paddles, Controls tab with bindings and mouse rows. Game side, in this order:
+   1. The console layout from the game's own pages (pause menu > Options; `tools/proof_input.ps1 -Step controls`),
+      into docs/CONTROLS.md next to GRIN's PC layout.
+   2. Keyboard defaults (config): GRIN's PC keys mapped onto those pad buttons, `mnk_modifiers_exact=false` for
+      Shift run / Ctrl prone, the bindings list named after the game's actions (`Options::key_bindings`).
+      Owner's brief says "E use"; GRIN's PC game uses X for Action/Use and E for peek right: to ask.
+   3. **Raw mouse into yaw / pitch** (`mnk_mouse_to_stick=false` + `TakeMouseLook` in a campaign hook). Leads: the
+      pad poll `sub_82345FE8` -> per pad `sub_82345BB0` turns XINPUT_STATE into control objects (buttons
+      `sub_82344970`, triggers `sub_8233D328`, sticks `sub_8233D4F0(control, v/32768)`: value at +16 after the dead
+      zone at +20 / +24; controls +64 LX, +68 LY, +72 RX, +76 RY of the pad's list at +12). Controls post events to
+      a queue (`sub_8233BB70` singleton, `sub_8233CB90`); nothing reads +16 directly, so the camera reads the events.
+      Next: find the player's yaw float by memory diff during a scripted turn (`tools/memscan.py`), then its writer.
+   4. Mouse in the menus (Red Storm front end and the YETI menus), keyboard prompts in the game's style.
 
 ## 5. Stage C: Steam Deck
 

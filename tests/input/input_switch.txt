@@ -1,0 +1,9 @@
+# Automatic device switching (tools/proof_input.ps1 -Step switch): a virtual DualSense press, then the script's
+# PowerShell posts a mouse move (~16 s) and a key press (~20 s) to the window. The log says what was used.
+0      log input switch: start
++10000 press A 150
++1500  snap 01_pad
++1000  log input switch: pad pressed, mouse next
++6000  snap 02_mouse
++4000  snap 03_key
++1000  log input switch: done

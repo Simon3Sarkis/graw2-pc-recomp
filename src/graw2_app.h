@@ -94,6 +94,7 @@ class Graw2App : public rex::ReXApp {
   }
 
   void OnPostSetup() override {
+    graw2::LogDisplayDefaults();
     if (auto* w = window()) graw2::ApplyWindowIcon(w->GetNativeWindowHandle());
     if (REXCVAR_GET(graw2_capture_boot_shaders)) {
       StartBootCapture();

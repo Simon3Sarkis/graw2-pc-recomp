@@ -354,9 +354,10 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       least 30 s (773 shaders).
     - **oc7, the proof** (empty store, empty driver cache of 10 GiB, setup step, front-end tour, Campaign ->
       relaunch -> mission 0 tour; nothing else running): setup step 219.4 s; front end 3,143 libraries in
-      626 ms at start, campaign 32,088 in 2,387 ms; while playing **0 shader libraries, 0 pipelines, 0 held
-      frames, 0 waits** in both (only 9-10 fragment-output libraries, under 0.05 ms each); worst frame 268 ms
-      at the mission load (not shaders).
+      626 ms at start, campaign 32,088 in 2,387 ms; while playing 0 pipelines, 0 held frames, 0 waits in both;
+      **correction (NOTES 27): the campaign made 9 shader libraries (~0.35 s) in its first second, at the loading
+      screen; this line said 0 (only the fragment-output ones were counted).** Worst frame 268 ms at the mission
+      load (not shaders).
 
 24. **Frame rate above 60: right game speed without engine work (2026-12-18, owner's item 4).** Campaign,
     mission 0 tour (`tests/input/tour_m00.txt`), `--video_mode_refresh_rate` 60 / 120 / 144 on the 144 Hz
@@ -452,6 +453,44 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       campaign + front end prepared again without the boot capture (warm driver cache here: 2.5 s + 0.6 s), gpu.txt
       back to the real driver, then the game: title and main menu (work/inst1/gpu), `proof_summary.py`: 0 held
       frames, 0 translations, 0 background libraries (4 fragment-output libraries, no shader, as in oc7).
+    - Then mission 0 from the installed copy (installed graw2_campaign.exe, `res_m00.txt`): 32,088 libraries in
+      2.4 s at start, 0 held frames, 0 translations, 0 background libraries in play. **But 9 libraries are made on
+      the GPU thread in the campaign's first second** (19:49:18, the loading screen before the mission list; 3
+      pre-rasterization ones of 51-64 ms, the rest under 11 ms; ~0.35 s in all; shaders 4A44C517 / DD4DBB1B /
+      60CF4DCD / C049A8C9 / 8213724E / AE541120 with host geometry-shader types 1-3). oc7 has the same 9 (its
+      summary says libs 9): NOTES 23's "0 shader libraries" was wrong. Not from the installer; open item (PLAN).
+    - Owner's ~19:30 additions (215f622, SDK d61f7bf0): **a folder as well as an ISO**, the window's title-bar /
+      taskbar icon from the disc's thumbnail, refusals in the owner's words, "60 FPS (Recommended)", internal
+      resolution from the display at first start. GRAW 1's ISO: "This isn't Tom Clancy's Ghost Recon Advanced
+      Warfighter 2 for Xbox 360 (title ID 555307D5 is another game). It can't be installed.", Install greyed
+      (work/instref3). Extracted folder `GRAW2\game` (6.8 GB): accepted with the amber note "A game folder: the
+      game's programs are the version this port was made from. Its other files weren't compared with the tested
+      dump." under the folder path (work/inst2/pages/00_choose); install **230 s** cold (campaign 160 s for 32,088
+      libraries, boot capture 30.0 s / 773 shaders, front end 28.8 s / 3,143), the same as from the ISO.
+      Later start of that install (no arguments, 45 s): borderless 2560x1440 swapchain, 3,143 libraries in 0.48 s,
+      title screen ("Press START", work/inst2/later).
+    - Not proven yet: the first-start scale on a fresh install is logged only from now on ("graw2: internal
+      resolution 2x (matches the 2560x1440 display ...)" in `OnPostSetup`); the shader step runs unscripted, so it
+      takes the same auto scale as play.
+
+28. **Input layer and keyboard defaults (2026-12-18 evening, owner's Round 3 C).** SDK `graw2` 08eec254 (SDK-FIXES
+    "shared input layer"); `tools/proof_input.ps1` (run.lock, GRAW-process wait, our pid only).
+    - The SDK's default input driver on Windows is XInput: no SDL, so no PlayStation / Nintendo / Steam pads and no
+      virtual test pad (first switch run: no "[vpad]" line, nothing logged). `input_backend = "sdl"` in the config,
+      as GRAW and Top Spin 3 have.
+    - Switching (front end, virtual DualSense, mouse move and key posted to the window, `--mnk_mouse=false`): "now
+      playstation (was keyboard)" at the scripted press, "cursor hidden" 10 ms later, "now keyboard" and "cursor
+      back" at the posted mouse move (work/input3-switch). With mouse look on the cursor is already hidden by the
+      capture; the hide is skipped (work/input2-switch).
+    - The console layout, read from the game (pause menu > Options > Controller setup, configuration A;
+      work/input1-controls/34): docs/CONTROLS.md. The tour scripts' comments had X reload / Y switch / A stance:
+      wrong; A is reload / fire mode, B select weapon, X vision, Y action, left stick click stance.
+    - Keyboard defaults in the config: GRIN's PC keys onto configuration A (docs/CONTROLS.md); the bindings list in
+      PC SETTINGS > Controls is named after the game's actions. Pictured through the presenter
+      (`--present_capture_interval_ms`; the input script's snap is the guest frame, without the overlay):
+      work/input2-settings, input4-settings.
+    - Not proven: wheel messages posted to the window didn't scroll the settings page (a real wheel: owner check);
+      the raw mouse camera (PLAN 7.3) is not done, so the mouse still moves the right stick.
 
 ## Test loop
 
@@ -472,6 +511,9 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
 - Timing: the title screen accepts START from ~19 s.
 
 ## Tried and wrong
+- **"0 shader libraries while playing" in oc7 (NOTES 23).** proof_summary.py's libs column said 9 for the
+  campaign; the note counted only the fragment-output libraries. The 9 are made at the campaign's first frames
+  (NOTES 27).
 - 2026-12-18: "tiles 2 and 3 are placed one host row off at 4K" (from a RenderDoc capture where the first row of
   tiles 2/3 equalled the next): that was the resolve's half-pixel fill. The line was the pixel position (NOTES 26).
 - 2026-12-17: "the simulator fly-in renders black" (one snap of a black screen behind the radio inset): that

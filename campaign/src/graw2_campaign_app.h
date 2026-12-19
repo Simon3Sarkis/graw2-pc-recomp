@@ -50,6 +50,7 @@ class Graw2CampaignApp : public rex::ReXApp {
   std::string GetWindowTitle() const override { return graw2::kGameName; }
 
   void OnPostSetup() override {
+    graw2::LogDisplayDefaults();
     if (auto* w = window()) graw2::ApplyWindowIcon(w->GetNativeWindowHandle());
     // Pause menu > PC settings (the AI DLL hook sets graw2_open_pc_settings_now): the PC SETTINGS pages over the
     // paused game. Exit game > Yes (graw2_exit_now): close the game the way the window's close does. Checked 10
