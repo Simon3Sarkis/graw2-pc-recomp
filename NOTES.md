@@ -729,8 +729,17 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       pause 33.0 / 7-8 ms. **The GPU is busy 7-9 ms of a 33 ms frame there**, and the command processor waits for the
       game only 0-24 ms (`wait_reg_mem`): the frame's span on the GPU is as long as the frame (e.g. frame 2234: 83 ms
       span, 9.4 ms busy), so the game thread hands its commands over slowly: **guest CPU time, not GPU and not
-      pipelines** (0 made while drawing). The 333 ms frame (1041) is the intro's start (GPU busy 15 ms). Next: sample
-      the game threads in that view (where the time goes in the recompiled code).
+      pipelines** (0 made while drawing). The 333 ms frame (1041) is the intro's start (GPU busy 15 ms).
+    - **Where the 33 ms frames go (run samp1_m04, tools/sample_threads.py 8 s at 16_back, and hitch3's counters).**
+      Game thread (92% of a core): 40% in `sub_8258FF50` + 12% in its caller `sub_825A6420`, D3D's wait for a GPU
+      fence: `sub_825A6420(device, fence)` compares the fence with the GPU's write-back at `*(device + 0x2A10)` and
+      spins (`or r31, r31, r31` yields x 8, a 5000-tick time-out) until the command processor has passed it. So the
+      game waits for the **command processor**, the SDK thread (80% of a core: driver 16%, WriteRegister 9%,
+      IssueSwap 7%, ExecutePacketType0 4%, IssueCopy_ReadbackResolvePath 3%; `readback_resolve` is "none"). Its
+      counters in those frames: ~7800 draws and ~50 copies a frame, `wait_reg_mem` (waiting for the game) ~7 ms,
+      `submit` ~4.8 ms, swap ~3 ms: about 26 ms of the 33 at work, **~3.3 us a draw**, so 60 needs it under ~2 us
+      a draw (or the draws spread). The 83 ms hitch (frame 2234) is a **39 ms `vkQueueSubmit`** (`submit_us`
+      39148). Both are SDK costs, the same for every port with many draws: reported to the SDK session.
     - **Front end menu dispatch** (for a front-end menu signal): the main menu's key handler `sub_82239818` is called
       from 823EF584 in `sub_823EF478(manager, event)`, which walks the screen list at manager + 0x24 from the top and
       calls each active screen's method + 0x20 (screen, manager, event) until one takes it: MAGMA's input path. In a
