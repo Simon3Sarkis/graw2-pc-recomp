@@ -719,6 +719,14 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       own folder, the run's own log. **Campaign (camprestart1):** the question reads the same in the pause menu's
       Graphics page (r12), but the test pressed A on the popup's first row, No (the game's default), so it answered no;
       camp_pc_restart.txt now presses UP first (camprestart2).
+    - **Mission 4, GPU spans (run hitch3_m04, `-Timing`, frame timing + `vulkan_gpu_timestamp_buckets`):** per
+      stretch (frame median / GPU busy median): mission list 17.0 / 2.6 ms; the intro 33.4 / 8.7 ms (30 a second
+      all through); loadout and first looks 16.6-17.4 / 6-7 ms; from the turn back towards the town (16_back) to the
+      pause 33.0 / 7-8 ms. **The GPU is busy 7-9 ms of a 33 ms frame there**, and the command processor waits for the
+      game only 0-24 ms (`wait_reg_mem`): the frame's span on the GPU is as long as the frame (e.g. frame 2234: 83 ms
+      span, 9.4 ms busy), so the game thread hands its commands over slowly: **guest CPU time, not GPU and not
+      pipelines** (0 made while drawing). The 333 ms frame (1041) is the intro's start (GPU busy 15 ms). Next: sample
+      the game threads in that view (where the time goes in the recompiled code).
     - **Front end menu dispatch** (for a front-end menu signal): the main menu's key handler `sub_82239818` is called
       from 823EF584 in `sub_823EF478(manager, event)`, which walks the screen list at manager + 0x24 from the top and
       calls each active screen's method + 0x20 (screen, manager, event) until one takes it: MAGMA's input path. In a
