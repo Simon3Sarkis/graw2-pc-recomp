@@ -834,6 +834,26 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - Left (REC items): the README badge (K5) until there is a release, `dumps` (C5) only from Redump, the Vulkan
       minimum (B6) unchecked.
 
+39. **Glitch sweep at defaults (2026-12-19 21:05-22:41, coordinator "Focus 20:40"; RTX 4090).** Runs sw_front (front
+    end > Campaign > mission 1), sw2x_m04 (2x), sw_m10, sw21_m04 / sw21_front (2520 x 1080 window, defaults = the 16:9
+    picture with bars), sw3x_m01 (3x), sw_restart_front / sw_restart_camp; plus the pc2 tours of 2026-12-18 (all 13
+    missions). `tools/contact_sheet.py <run>` makes one picture of a run's snaps (work/sheets/).
+    - **G1 (worst): the detection goggles wash out by day.** sw_front 20-29 (mission 1), pc2_m02 / pc2_m04 / pc2_m12
+      20-26: near white, faint outlines, bluish, grain; means 210 (m04), 236 (m12). Night (pc2_m05, pc2_m10): grey with
+      contrast, mean 120. Console: FlLbosCt93Q (Series X back-compat, 360 code), storyboard L1 frames 4650-4910 s:
+      mean 173-188, pale grey-green, detail clear (L3 sheet M52). The effect is YETI's HDR night vision (exe strings
+      `HDRNightVisionXenon.h`, `NightVisionHDRData`, `RemapNightVision`, `nightvision.remap`). Not fixed yet (PLAN).
+    - **G3: GPU device fault at 3x in mission 1's intro** (sw3x_m01, 22:11:46, "instruction pointer invalid at
+      0x237C87130"), right after snap 01_intro (3840 x 2160). Not repeated yet.
+    - Seen, not called glitches without a console frame: the Weapons page's turning gun model is near black in some
+      missions (pc2_m02 02-07); the player's light ACU very bright in close-ups by day (sw2x_m04 15-19).
+    - Checked fine: menus, briefings, loadout, HUD, pause menu, map at 1x / 2x and in the 21:9 window; PC SETTINGS >
+      Resolution > Apply > restart in both programs (sw_restart_front r20, sw_restart_camp r20: no popup crash).
+    - Key prompts: the game's own pad glyphs everywhere (no keycaps in the port or the SDK), so the wide-key overlap
+      Forza 3 has can't happen; keyboard players see pad glyphs (PLAN).
+    - `present_capture_interval_ms` wrote no presented frames in the 21:9 runs (swapchain format 44); the guest snaps
+      are the same as at 16:9.
+
 ## Test loop
 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Timeout s] [-Program front|campaign] [-GameArgs @(...)]`
