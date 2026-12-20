@@ -2,6 +2,8 @@
 
 ## Paused 2026-12-19: where I am (owner pauses GRAW 2 until after Dec 25)
 
+> **Coordinator 2026-12-19 20:10:** don't turn on the SDK's three offline-shader switches on restart yet. KC's cold run made hitching worse (40 hitches against 17); the SDK session withdrew the advice (SDK-FIXES) and is finding the cause first (suspect: param_gen_variants).
+
 Main e9cdfce+ and SDK `graw2` 438acce7 pushed; no runs, wait files or slots held. Done today: render scale by restart
 (both programs), menu mouse in the front end, hitch measurements (NOTES 37). Open, with the next step:
 - **Hor+ world (7.6).** The projection is a pure one in VS constants **c4-c7** of every 3D draw (rows, z-up:
