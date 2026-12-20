@@ -103,6 +103,8 @@ latency. Reference: a copy of Xenia Canary in `work/xenia` set for accuracy (vsy
 real console footage. The owner signs off.
 
 ### Phase 6: package
+**RecompLauncher (2026-12-19, NOTES 38): done and tested locally** (manifest, release zip, launcher variables, handover).
+Parked until a release: the README badge, Redump `dumps`, the Vulkan minimum, building both programs from one SDK commit.
 Portable folder (both exes, the AI DLL, runtime DLLs, settings, README, licences, `recomplauncher.json`), no game
 files; tested from a clean folder.
 

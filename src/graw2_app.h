@@ -32,6 +32,7 @@ REXCVAR_DECLARE(bool, graw2_front_end_own_store);
 REXCVAR_DECLARE(bool, graw2_exit_now);
 REXCVAR_DECLARE(bool, graw2_open_pc_settings_now);
 REXCVAR_DECLARE(bool, graw2_capture_boot_shaders);
+REXCVAR_DECLARE(bool, graw2_prepare);
 REXCVAR_DECLARE(std::string, graw2_front_end_centroid_patterns);
 
 namespace graw2 {
@@ -57,6 +58,7 @@ class Graw2App : public rex::ReXApp {
       paths.config_path = graw2::UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
       graw2::ApplyDisplayDefaults(paths.config_path);
+      graw2::ApplyRecompLauncherMode();
     } else if (graw2::IsRestart() && !paths.user_data_root.empty()) {
       // A scripted run restarted by PC SETTINGS: the settings it saved (its own user-data folder).
       paths.config_path = paths.user_data_root / "graw2.user.toml";
@@ -64,6 +66,8 @@ class Graw2App : public rex::ReXApp {
     }
     // game_data_root (command line or settings), else game\ or a .iso next to the exe.
     if (const auto found = graw2::FindGame(exe_dir); !found.empty()) paths.game_data_root = found;
+    // RecompLauncher's setup step (packaging/recomplauncher.json "prepare"): the shaders, no window, then exit.
+    if (REXCVAR_GET(graw2_prepare)) std::exit(graw2::RunPrepare(exe_dir, paths.game_data_root));
     // No playable game (the first start), an update that redoes part of the install, or a new graphics
     // driver: the setup window (graw2_install.cpp) before the game's window. Closed, or the installed copy
     // started in this one's place: this process ends here.

@@ -40,6 +40,23 @@ Details are in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md), [docs/PARITY.md](docs/P
 game. [config/supported-discs.json](config/supported-discs.json) lists the version the port is built
 from.
 
+## RecompLauncher
+
+The port is ready for [RecompLauncher](https://recomplauncher.com): [packaging/recomplauncher.json](packaging/recomplauncher.json)
+is the game's manifest (`python -I tools/check_manifest.py` checks it against the launcher's schema), and
+`tools/make_release.ps1` makes the portable zip, `graw2-v<version>-windows-x64.zip`, with the manifest at its top.
+Under the launcher:
+
+- The launcher checks your copy (title ID 555307F0), writes its path and your settings to `graw2.user.toml`,
+  and its setup step (`graw2.exe --graw2_prepare=true`) compiles the shaders, with progress lines.
+- `RECOMPLAUNCHER_DATA` holds the saves, the profile and the shader cache (`cache\`) for both programs; the
+  campaign program, started by the front end as on the console, inherits the launcher's variables.
+- With `RECOMPLAUNCHER=1` the setup window never opens: nothing is copied elsewhere, no shortcuts.
+- `RECOMPLAUNCHER_MODE=bigpicture` starts full screen; `RECOMPLAUNCHER_PAD` sets the first button prompts.
+
+Without the launcher's variables nothing changes. `tools/launcher_test.ps1` imitates the launcher on the
+release build and lists every file it wrote.
+
 ## Building
 
 ```powershell

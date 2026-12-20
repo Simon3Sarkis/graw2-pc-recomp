@@ -44,8 +44,18 @@ void ApplyDisplayDefaults(const std::filesystem::path& user_settings);
 void LogDisplayDefaults();
 
 // portable.txt next to the exe (the setup writes it): saves, settings, logs and caches stay in the install
-// folder (userdata\, userdata\cache\), unless user_data_root / cache_root are given.
+// folder (userdata\, userdata\cache\), unless user_data_root / cache_root are given. Started by RecompLauncher
+// (RECOMPLAUNCHER_DATA set): that folder instead, caches in its cache\ (it wins over portable.txt).
 void ApplyPortablePaths(rex::PathConfig& paths);
+
+// RecompLauncher (README "RecompLauncher", packaging/recomplauncher.json): RECOMPLAUNCHER=1 when it started this
+// program (also for the other program, which inherits the environment); its data folder, or empty.
+bool UnderRecompLauncher();
+std::filesystem::path RecompLauncherData();
+// RECOMPLAUNCHER_MODE=bigpicture: full screen (a value on the command line still wins); RECOMPLAUNCHER_PAD
+// (xbox, playstation): Automatic prompts start with that pad's buttons. Call after the player's settings are
+// loaded. Desktop mode keeps the player's own window choice.
+void ApplyRecompLauncherMode();
 
 // PC SETTINGS: the SDK's settings pages in their in-game form (title, game name, B closes). Saves to
 // graw2.user.toml next to the exes (scripted runs: in their user data folder, so tests never touch the player's

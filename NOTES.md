@@ -809,6 +809,31 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       0x820A9740 whose method 0 (`sub_827231D0`) copies it holds "Invalid reverb effect Id" and "Dynamic Pitch is too
       high or too low". The camera object of NOTES 33 (AI DLL) stands.
 
+38. **RecompLauncher ready (2026-12-19, coordinator: _shared/RECOMPLAUNCHER-TASK.md, audit 2.5).**
+    - `packaging/recomplauncher.json`: game input with `check.ids ["555307F0"]`, `start graw2.exe --graw2_setup=false`,
+      `prepare` (`--graw2_prepare=true --game_data_root={input:game}`, done `{data}/cache/prepared.txt`), config
+      `{install}/graw2.user.toml` (`game_data_root`), saves `{data}/B13E07DFF9AB6772` + `{data}/555307F0/profile` (seen on
+      the test's data folder), logs `{install}/logs`, a shader-cache clear, exit code 3 = no playable copy, settings
+      from the PC SETTINGS rows (cvars as the SDK's settings model writes them). `tools/check_manifest.py` (KC's
+      checker, no packages) passes it.
+    - Code, opt-in (nothing changes without the variables): `ApplyPortablePaths` takes `RECOMPLAUNCHER_DATA` (it wins
+      over portable.txt; caches in its `cache\`); `RunSetup` under `RECOMPLAUNCHER=1` never opens the window, copies
+      or makes shortcuts (no playable copy: exit 3); `RunPrepare` = the setup window's shader step headless, printing
+      `progress` lines, `wrong-input game` for a wrong copy, `progress 1 Already built` when release + copy + GPU match;
+      `RECOMPLAUNCHER_MODE=bigpicture` = full screen, `RECOMPLAUNCHER_PAD` = the first prompts.
+    - `tools/make_release.ps1` (was FIFA Street 3's): both programs, the AI DLL, SDK DLLs, CRT, graw2.toml +
+      graw2_campaign.toml, supported-discs.json, manifest at the top -> `dist/graw2-v0.1.0-windows-x64.zip` (39.4 MB).
+    - **Test** (`tools/launcher_test.ps1`, report in work/rltest/report.txt): prepare from cold 2807 + 786 shaders,
+      exit 0; again "Already built"; front end -> Campaign -> graw2_campaign.exe (pid 35572) logs "started by
+      RecompLauncher" with the same data folder and reads `recompdata\launch_data.bin`; the unscripted start reads
+      the game from graw2.user.toml and goes full screen under bigpicture although the file says windowed. Written:
+      only `{install}\logs`, `{install}\gpu.txt`, `{install}\recompdata\...`; Documents\graw2, work\cache and the
+      build's logs unchanged; no shipped file changed. All logs name the RTX 4090.
+    - Seen in passing: the campaign exe's build title says SDK ad40aec3 (its own SDK build in campaign/out) while
+      the shipped DLLs are 438acce7; it runs, but a release should build both from one SDK commit.
+    - Left (REC items): the README badge (K5) until there is a release, `dumps` (C5) only from Redump, the Vulkan
+      minimum (B6) unchecked.
+
 ## Test loop
 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Timeout s] [-Program front|campaign] [-GameArgs @(...)]`

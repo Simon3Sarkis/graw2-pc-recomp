@@ -25,6 +25,8 @@
 #include <rex/filesystem/devices/disc_image_device.h>
 #include <rex/filesystem/entry.h>
 #include <rex/filesystem/file.h>
+#include <rex/input/active_device.h>
+#include <rex/input/device.h>
 #include <rex/logging.h>
 #include <rex/runtime.h>
 #include <rex/system/xtypes.h>
@@ -181,6 +183,10 @@ void LogDisplayDefaults() {
   REXLOG_INFO("graw2: internal resolution {}x ({})", REXCVAR_QUERY(int32_t, draw_resolution_scale_x),
               g_display_defaults_note.empty() ? std::string("chosen in PC SETTINGS or given")
                                               : g_display_defaults_note);
+  if (UnderRecompLauncher()) {
+    REXLOG_INFO("graw2: started by RecompLauncher (data {}, fullscreen {})", rex::path_to_utf8(RecompLauncherData()),
+                rex::cvar::GetFlagByName("fullscreen"));
+  }
 }
 
 void ApplyDisplayDefaults(const std::filesystem::path& user_settings) {
@@ -213,9 +219,51 @@ void ApplyDisplayDefaults(const std::filesystem::path& user_settings) {
 #endif
 }
 
+namespace {
+std::string EnvValue(const char* name) {
+#if defined(_WIN32)
+  wchar_t buffer[32768];
+  const DWORD n = GetEnvironmentVariableW(std::filesystem::path(name).wstring().c_str(), buffer, 32768);
+  if (n == 0 || n >= 32768) return {};
+  return rex::path_to_utf8(std::filesystem::path(std::wstring(buffer, n)));
+#else
+  const char* v = std::getenv(name);
+  return v ? std::string(v) : std::string();
+#endif
+}
+}  // namespace
+
+bool UnderRecompLauncher() {
+  const std::string v = EnvValue("RECOMPLAUNCHER");
+  return !v.empty() && v != "0";
+}
+
+std::filesystem::path RecompLauncherData() {
+  const std::string v = EnvValue("RECOMPLAUNCHER_DATA");
+  return v.empty() ? std::filesystem::path() : std::filesystem::u8path(v);
+}
+
+void ApplyRecompLauncherMode() {
+  // RECOMPLAUNCHER_PAD: Automatic prompts start with that controller's buttons instead of the keys (the device
+  // used last still takes over at its first press).
+  const std::string pad = EnvValue("RECOMPLAUNCHER_PAD");
+  if (pad == "playstation") rex::input::NoteInputUsed(rex::input::InputFamily::kPlayStation);
+  if (pad == "xbox") rex::input::NoteInputUsed(rex::input::InputFamily::kXbox);
+  if (EnvValue("RECOMPLAUNCHER_MODE") != "bigpicture") return;
+#if defined(_WIN32)
+  if (std::wstring_view(GetCommandLineW()).find(L"--fullscreen") != std::wstring_view::npos) return;
+#endif
+  rex::cvar::SetFlagByName("fullscreen", "true");
+}
+
 void ApplyPortablePaths(rex::PathConfig& paths) {
   const auto exe_dir = rex::filesystem::GetExecutableFolder();
   std::error_code ec;
+  if (const auto data = RecompLauncherData(); !data.empty()) {
+    if (!rex::cvar::HasNonDefaultValue("user_data_root")) paths.user_data_root = data;
+    if (!rex::cvar::HasNonDefaultValue("cache_root")) paths.cache_root = paths.user_data_root / "cache";
+    return;
+  }
   if (!std::filesystem::exists(exe_dir / "portable.txt", ec)) return;
   if (!rex::cvar::HasNonDefaultValue("user_data_root")) paths.user_data_root = exe_dir / "userdata";
   if (!rex::cvar::HasNonDefaultValue("cache_root")) paths.cache_root = paths.user_data_root / "cache";

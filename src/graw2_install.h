@@ -13,4 +13,10 @@ namespace graw2 {
 // never show the install window (a new graphics driver is still handled for an installed copy).
 bool RunSetup(const std::filesystem::path& exe_dir, bool scripted, std::filesystem::path* game_path);
 
+// RecompLauncher's setup step (graw2.exe --graw2_prepare=true --game_data_root=<the copy>): checks the copy
+// ("wrong-input game <reason>"), then compiles every shader as the setup window's step does, printing
+// "progress <0-1> <text>" lines; "progress 1 Already built" when this release already built them for this
+// copy and graphics driver. Writes <data>\cache\prepared.txt last (the manifest's "done"). Returns the exit code.
+int RunPrepare(const std::filesystem::path& exe_dir, const std::filesystem::path& game);
+
 }  // namespace graw2

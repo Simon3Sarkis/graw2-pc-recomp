@@ -49,6 +49,7 @@ class Graw2CampaignApp : public rex::ReXApp {
       paths.config_path = graw2::UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
       graw2::ApplyDisplayDefaults(paths.config_path);
+      graw2::ApplyRecompLauncherMode();
     } else if (graw2::IsRestart() && !paths.user_data_root.empty()) {
       // A scripted run restarted by PC SETTINGS: the settings it saved (its own user-data folder).
       paths.config_path = paths.user_data_root / "graw2.user.toml";

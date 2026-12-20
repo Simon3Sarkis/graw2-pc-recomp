@@ -48,3 +48,4 @@ Still open:
 - Front-end main menu and campaign menus against footage (none found yet with these screens).
 - Mission 1 proper (gunship ride) against the 360 capture: our scripted runs stop in the training.
 - Audio by ear (I cannot listen; the checker finds no dropouts beyond two short gaps in the menus, at 8 and 10 s).
+| Started by RecompLauncher | its data folder, no setup window, full screen in Big Picture (`RECOMPLAUNCHER*` variables) | n/a (PC) | **PC** (only with the launcher's variables) |

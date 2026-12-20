@@ -1,0 +1,9 @@
+# RecompLauncher imitation (tools/launcher_test.ps1): Press START (twice: a fresh data folder boots slower),
+# main menu > Campaign (A): the front end relaunches into the campaign program.
+0      log boot
++19500 press START 150
++5000  press START 150
++5000  snap r_menu
++500   press A 150
++3000  snap r_launch
++20000 quit

@@ -18,6 +18,7 @@
 
 #include "graw2_install.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -43,6 +44,9 @@ REXCVAR_DEFINE_BOOL(graw2_setup, true, "GRAW 2",
                     "and after an update that has to redo part of the install");
 REXCVAR_DEFINE_BOOL(graw2_setup_force, false, "GRAW 2/Debug",
                     "Tests: show the setup window even when a playable game is found");
+REXCVAR_DEFINE_BOOL(graw2_prepare, false, "GRAW 2",
+                    "RecompLauncher's setup step: check the game given by game_data_root, compile every shader with "
+                    "progress lines on the console, then exit (no window)");
 REXCVAR_DEFINE_BOOL(graw2_gpu_check, true, "GRAW 2",
                     "Installed copies: when the graphics card or driver changed since the shaders were prepared "
                     "(gpu.txt), prepare them again in a small window before the game starts");
@@ -55,6 +59,7 @@ namespace setup = rex::ui::setup;
 #if !REX_PLATFORM_WIN32
 
 bool RunSetup(const fs::path&, bool, fs::path*) { return true; }
+int RunPrepare(const fs::path&, const fs::path&) { return 0; }
 
 #else
 
@@ -123,7 +128,7 @@ void MakePortable(const fs::path& install) {
 // first, then (install only) boots the front end hidden for ~30 s to capture the shaders it compiles at every
 // start, then builds the front end's. Both builds write the same progress file: the first total seen is the
 // campaign's. Then the graphics card and driver the pipelines were built for go to gpu.txt.
-setup::Step ShaderStep(const fs::path& install, bool boot_capture) {
+setup::Step ShaderStep(const fs::path& install, bool boot_capture, std::vector<std::string> extra_args = {}) {
   return {"Compiling shaders", 2.0, [=](setup::StepContext& ctx) {
             const fs::path exe = install / "graw2.exe";
             const fs::path progress = install / "setup_progress.txt";
@@ -135,6 +140,7 @@ setup::Step ShaderStep(const fs::path& install, bool boot_capture) {
             std::vector<std::string> args = {"--build_shaders=true",
                                              "--shader_build_progress_file=" + rex::path_to_utf8(progress)};
             if (!boot_capture) args.push_back("--graw2_build_boot_capture=false");
+            args.insert(args.end(), extra_args.begin(), extra_args.end());
             std::string error = setup::RunProgram(exe, args, install, ctx, [&]() {
               uint64_t done, total;
               ReadProgress(progress, &done, &total);
@@ -280,10 +286,105 @@ bool StartInstalled(const fs::path& install) {
   return true;
 }
 
+// RecompLauncher's setup step prints to the console it is given (a pipe): progress lines and the reason last.
+class ConsoleContext : public setup::StepContext {
+ public:
+  void Progress(double fraction) override {
+    fraction_ = std::clamp(fraction, 0.0, 0.99);
+    Print();
+  }
+  void Detail(std::string text) override {
+    detail_ = std::move(text);
+    Print();
+  }
+  bool Cancelled() const override { return false; }
+
+ private:
+  void Print() {
+    std::printf("progress %.3f Compiling shaders: %s\n", fraction_, detail_.c_str());
+    std::fflush(stdout);
+  }
+  double fraction_ = 0;
+  std::string detail_;
+};
+
+// What a build is for: this release (VERSION next to the exe, else the exe's size), the copy, the GPU.
+std::string PrepareKey(const fs::path& exe_dir, const fs::path& game) {
+  std::string version;
+  if (FILE* f = rex::filesystem::OpenFile(exe_dir / "VERSION", "rb")) {
+    char buffer[64] = {};
+    if (fgets(buffer, sizeof(buffer), f)) version = buffer;
+    fclose(f);
+  }
+  std::error_code ec;
+  if (version.empty()) version = std::to_string(fs::file_size(exe_dir / "graw2.exe", ec));
+  return fmt::format("{} {}\n{}\n{}\n", kSetupVersion, version, rex::path_to_utf8(game), setup::GpuFingerprint());
+}
+
+}  // namespace
+
+int RunPrepare(const fs::path& exe_dir, const fs::path& game) {
+  std::printf("progress 0 Checking your copy of the game\n");
+  std::fflush(stdout);
+  const auto check = CheckGame(game);
+  if (!check.ok) {
+    std::printf("wrong-input game %s\n", check.message.c_str());
+    std::fflush(stdout);
+    return 2;
+  }
+  const fs::path data = RecompLauncherData().empty() ? exe_dir / "userdata" : RecompLauncherData();
+  const fs::path marker = data / "cache" / "prepared.txt";
+  const std::string key = PrepareKey(exe_dir, game);
+  std::string saved;
+  if (FILE* f = rex::filesystem::OpenFile(marker, "rb")) {
+    char buffer[4096] = {};
+    saved.assign(buffer, fread(buffer, 1, sizeof(buffer) - 1, f));
+    fclose(f);
+  }
+  if (saved == key) {
+    std::printf("progress 1 Already built\n");
+    std::fflush(stdout);
+    return 0;
+  }
+  std::error_code ec;
+  fs::remove(marker, ec);  // a build cut short never looks finished
+  fs::create_directories(marker.parent_path(), ec);
+  ConsoleContext ctx;
+  const std::string error = ShaderStep(exe_dir, true, {"--game_data_root=" + rex::path_to_utf8(game)}).run(ctx);
+  if (!error.empty()) {
+    std::printf("The shaders couldn't be compiled: %s\n", error.c_str());
+    std::fflush(stdout);
+    return 1;
+  }
+  if (FILE* f = rex::filesystem::OpenFile(marker, "wb")) {
+    fwrite(key.data(), 1, key.size(), f);
+    fclose(f);
+  }
+  std::printf("progress 1 Shaders compiled\n");
+  std::fflush(stdout);
+  return 0;
+}
+
+namespace {
+
+// Exit code for Play under RecompLauncher without a playable copy (the manifest's exit_codes explains it).
+constexpr int kNoGameExitCode = 3;
+
 }  // namespace
 
 bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
   const bool test = !rex::cvar::GetFlagByName("setup_test_choices").empty();
+  // Under RecompLauncher the launcher installs, checks the copy (title ID) and runs the shader step ("prepare"):
+  // Play goes straight into the game, never copies the program, makes shortcuts or opens a window first.
+  if (UnderRecompLauncher() && !test) {
+    if (CheckGame(*game_path).ok || IsRelaunch() || rex::cvar::GetFlagByName("build_shaders") == "true" ||
+        rex::cvar::GetFlagByName("graw2_capture_boot_shaders") == "true") {
+      return true;
+    }
+    REXLOG_ERROR("Setup: RecompLauncher started the game without a playable copy ({})",
+                 rex::path_to_utf8(*game_path));
+    std::exit(kNoGameExitCode);
+  }
   // The setup's own runs (shader build, the front end's hidden boot) and relaunches from the campaign.
   if (!REXCVAR_GET(graw2_setup) || rex::cvar::GetFlagByName("build_shaders") == "true" ||
       rex::cvar::GetFlagByName("graw2_capture_boot_shaders") == "true" || IsRelaunch()) {
