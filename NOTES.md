@@ -854,6 +854,28 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - `present_capture_interval_ms` wrote no presented frames in the 21:9 runs (swapchain format 44); the guest snaps
       are the same as at 16:9.
 
+40. **Cold first-boot shader proof (2026-12-20 16:43-17:22, `tools/proof_cold.ps1 -Prefix cz1 -Missions 1,4,10
+    -Setup -DriverCache`, RTX 4090 only, no other game running; empty shader store per tour + empty NVIDIA driver
+    cache of its own + the setup's shader step first).** With the SDK's offline-pipeline fixes ported from GRAW
+    (`graw2` 55267d7f, c3027ce6, d06b90c6, c7e6556e: flush prepared shaders before draws, prepare already-loaded
+    shaders, fragment output libraries for stored render states at boot, prepare any shader at `LoadShader`, guard
+    for already-prepared vertex fetch templates) and the game's `graw2_prepare_created_shaders = true`:
+
+    | run | prepared at start | made while playing | GPU-thread waits | worst frame | frames >33 ms |
+    |---|---|---|---|---|---|
+    | front end (`cz1_front`) | 3143 libs in 29.2 s | 0 | 0 | 44.4 ms | 352 |
+    | mission 1 (`cz1_m01`) | 32114 libs in 156.4 s | 3 fragment-output libs (0.00-0.01 ms each) | 0 | 267.1 ms | 36 |
+    | mission 4 (`cz1_m04`) | 32114 libs in 158.1 s | 4 fragment-output libs | 1 (60CF4DCD, 4 libs, 93 ms) | 382.9 ms | 1403 |
+    | mission 10 (`cz1_m10`) | 32114 libs in 157.7 s | 4 fragment-output libs | 0 | 316.4 ms | 1212 |
+
+    - **0 shader libraries built in play on a cold start** (held frames 0, GPU-thread builds 0 except one 93 ms
+      wait, shader translations 0, background builds 0, fragment-shader/pre-rasterization libraries made while
+      playing 0). The 3-4 fragment-output libraries per campaign run are render states not in the stored recipe
+      (no shader, 0.01 ms). The >33 ms frames in missions 4 and 10 include the game's own 30 FPS stretches
+      (every 33.35 ms frame counts) and cold-driver first frames.
+    - Still open: the 3-4 fragment-output libraries (recipe extension), 1 GPU-thread wait, G1 goggles, G3 3x
+      fault, mouse aim, ultra-wide world, keyboard pad glyphs, native Linux build.
+
 ## Test loop
 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Timeout s] [-Program front|campaign] [-GameArgs @(...)]`

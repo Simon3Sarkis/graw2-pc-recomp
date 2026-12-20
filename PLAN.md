@@ -1,5 +1,14 @@
 # Ghost Recon Advanced Warfighter 2 (Xbox 360) PC port: plan
 
+## Update (2026-12-20 17:25, DeepSeek later session): cold first-boot proof done - 0 shader libraries built in play (NOTES 40)
+
+- Ported GRAW's SDK offline fixes to `graw2` (55267d7f, c3027ce6, d06b90c6, c7e6556e); rebuilt. `tools/proof_cold.ps1
+  -Prefix cz1 -Missions 1,4,10 -Setup -DriverCache`: front end 0 made while playing; missions 1, 4, 10: 0 shader
+  libraries, 3-4 fragment-output libraries (0.01 ms, render states not in the recipe), 1 GPU-thread wait (93 ms,
+  m04). Prepared at start 3143 / 32114 libs. Still open: those fragment-output libraries (extend the recipe),
+  G1 goggles, G3 3x fault, mouse aim, ultra-wide world, keyboard pad glyphs, native Linux build.
+- Commit 74b5408 (glitch sweep notes) is the last main commit before this; SDK pointer updated with the port.
+
 ## Paused 2026-12-19 23:15: where I am (owner: focus on Top Spin 3, Forza 3, Knights Contract)
 
 Main pushed (RecompLauncher 62da7cf + the glitch sweep notes); SDK `graw2` 438acce7 untouched. No runs, wait files or
