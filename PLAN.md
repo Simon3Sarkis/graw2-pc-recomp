@@ -8,6 +8,12 @@
   m04). Prepared at start 3143 / 32114 libs. Still open: those fragment-output libraries (extend the recipe),
   G1 goggles, G3 3x fault, mouse aim, ultra-wide world, keyboard pad glyphs, native Linux build.
 - Commit 74b5408 (glitch sweep notes) is the last main commit before this; SDK pointer updated with the port.
+- G3 3x fault: sw3x2_m01 repeated the whole mission 1 tour at 3x (29 snaps) with no fault (NOTES 39/40); intermittent.
+- G1 goggles (NOTES 41): the capture's NV pass (event 11687, ps D1B8605470DC75BC) is fully decoded and reproduced
+  numerically (work/rdc/rdgog1/an/spv_eval.py). The white-out comes from `out = sat(Znew + C0*(r2 - Znew))` with
+  `r2 = 0.55 + LUT...` (any C0 > 0 clips to white) and `Znew = 0.55 + K*(1 - sat(r0w))` driven by the bloom red
+  (tf6 63842/104454, dark orange-red, mean 0.19). Next: find why the guest's bloom/luminance/LUT inputs differ from
+  what the console's `nightvision.remap` preset would give (lightbloom Line 1 Scale 1.6 Bias -0.16 Desat 1).
 
 ## Paused 2026-12-19 23:15: where I am (owner: focus on Top Spin 3, Forza 3, Knights Contract)
 

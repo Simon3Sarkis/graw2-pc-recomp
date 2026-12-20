@@ -844,7 +844,10 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       mean 173-188, pale grey-green, detail clear (L3 sheet M52). The effect is YETI's HDR night vision (exe strings
       `HDRNightVisionXenon.h`, `NightVisionHDRData`, `RemapNightVision`, `nightvision.remap`). Not fixed yet (PLAN).
     - **G3: GPU device fault at 3x in mission 1's intro** (sw3x_m01, 22:11:46, "instruction pointer invalid at
-      0x237C87130"), right after snap 01_intro (3840 x 2160). Not repeated yet.
+      0x237C87130"), right after snap 01_intro (3840 x 2160). Not repeated yet: sw3x2_m01 (2026-12-20 17:22-17:25,
+      tour_m01, campaign, `--draw_resolution_scale_x=3 --draw_resolution_scale_y=3`, no other game running) ran
+      the whole tour (29 snaps, 00_list .. 29_end) with no fault and 0 log errors; peak GPU memory about 6.2 GB of
+      24 GB, process working set 21.5 GB. So the fault is intermittent (also rs2b_m00 at 2x, rs3nohpo_m00 at 3x).
     - Seen, not called glitches without a console frame: the Weapons page's turning gun model is near black in some
       missions (pc2_m02 02-07); the player's light ACU very bright in close-ups by day (sw2x_m04 15-19).
     - Checked fine: menus, briefings, loadout, HUD, pause menu, map at 1x / 2x and in the 21:9 window; PC SETTINGS >
@@ -875,6 +878,57 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       (every 33.35 ms frame counts) and cold-driver first frames.
     - Still open: the 3-4 fragment-output libraries (recipe extension), 1 GPU-thread wait, G1 goggles, G3 3x
       fault, mouse aim, ultra-wide world, keyboard pad glyphs, native Linux build.
+
+41. **G1 detection goggles (2026-12-20 17:25-17:55): what the night-vision pass actually does, from the RenderDoc capture.**
+    Analysis files in `work/rdc/rdgog1/an/` (scripts `tools/rd/summary.py`, `reslist.py`, `usage.py`, `bindings.py`,
+    `inputs.py`, `drawstate.py`, `texdump.py`, `psinputs.py`, `attinfo.py`, `spv_eval.py`).
+    - **The pass**: event 11687 (`vkCmdDraw`, one full-screen quad into 63908 = the 1280x720 frame buffer;
+      viewport 8192, scissor 1280x736), pixel shader guest hash `D1B8605470DC75BC` (mod 0000400000000003;
+      dumped with `--dump_shaders=work/shdump1 --vulkan_offline_pipelines=false`, 37-instruction Xenos ucode
+      disassembly at `campaign/out/.../work/shdump1/shader_D1B8605470DC75BC.ucode.frag`, SPIR-V `an/nv.spvasm`).
+      After it 11767 (ps 19726) adds two 64x64 noise textures, then the HUD/UI draws.
+    - **Inputs** (guest texture swizzles from fetch-constant word 3 bits 1..12; host views A2B10G10R10 / RGBA8):
+      tf0 63739 1280x720 R10G10B10A2 swizzle XY ZW = scene/night-vision HDR copy (raw R = highlights only,
+      max 0.149; G = sky/mid, max 0.051; B = the whole image, max 0.251); tf1 72309 64x80 R10G10B10A2 swizzle
+      ZYXW, uniform texel (0.0196, 0.3763, 0.0196, 0), sampled at (0.5, 0.5), `.y` = 0.3763 (luminance); tf3
+      104457 256x16 RGBA8 swizzle ZYXW = the pale-green remap LUT, all 16 rows identical: (0.667,0.863,0.667) at
+      x=0 to white at x>=0.5; tf4 104458 64x64 = noise (raw R = 1 constant, G/B speckle), swizzle ZYXW; tf5
+      104454 256x160 and tf6 63842 256x200 = the dark orange-red bloom image (raw R mean 0.19, max 0.71; both
+      textures the same picture), swizzle ZYXW.
+    - **The shader** (all in the guest ucode; `an/spv_eval.py` interprets the SPIR-V and reproduces the captured
+      target: 0.889/0.886, 0.564/0.549, 1.0/1.0, 0.918/0.890 at test pixels):
+      `M = max(tf5.x, tf6.x)`, `x = sat(M - 0.1)`, `r50 = 1.1111*x`;
+      `r0z = 0.01*(n.x - 4*s.x) + 4*s.x`, `r0w = 0.01*(n.y - 4*s.y) + 4*s.y`;
+      `X = 0.44*(r0z - r50) + r50`; `C0 = sat(10*max(X,0))`;
+      `A = 16*s.z*L` (L = 0.3763), `A1 = A*(1+0.6667A)`, `B = A1/(1+A1)`, `r2x = B + 0.01*(n.z - B)`;
+      `C1 = sat(20*r0w)`, `Y = sat(C1*(b6 - r2x) + r2x)` with `b6 = tf6.z` (raw R of bloom);
+      `K = 0.7*sat((1 - Y - 0.9)*2.2 + 0.9)`; `Znew = 0.55 + K*(1 - sat(r0w))`;
+      `r2 = (0.55 + Lr + 0.08*(n.z - Lb), 0.55 + Lg + 0.08*(n.x - Lr), 0.55 + Lb + 0.08*(n.y - Lg))`;
+      `out = sat(Znew + C0*(r2 - Znew))`.
+    - **Why it is white**: `r2` carries `+0.55` (constant c18.w) on top of the LUT (>= 0.667), so any pixel with
+      `C0 > 0` is >= 1.21 and clips to white; the LUT colour path can never produce the console's pale green.
+      `C0` is ~0 almost everywhere (X ~ 1.76*s.R and the scene's R is 0 except the highlights), so the screen is
+      `Znew = 0.55 + K*(1 - sat(r0w))`; `K` is large wherever the bloom red `b6 = tf6.z` is small (0.19 mean;
+      0.5 in the sky -> the sky is the only grey part, 0.57). The captured target's mean is 244/255.
+    - **What the console look would need**: mean 173-188 and `pale grey-green` matches the *LUT's own minimum*
+      (0.667, 0.863, 0.667 = mean 187): i.e. on console the output is about the LUT without the +0.55 and/or with
+      a much larger `Y` (brighter bloom: `K ~ 0.2` needs `Y ~ 0.39` against our 0.19 mean bloom, or the LUT/curve
+      and bias differ). The guest's constants c18 = (0.9, 2.2, 0.44, 0.55) come from the exe, identical on both.
+      Candidates left, in order: (1) the *bloom* texture tf6 fed to the NV pass (63842/104454, built by the passes
+      11165/11402/11589 from 63750/63760/63770/63807/63819/63865) is not what the console's NV preset
+      (`nightvision.remap`: lightbloom Line 1, Scale 1.6, Bias -0.16, Desat 1) should give - it is still dark
+      orange-red and not desaturated; (2) the 256x16 LUT (104457, all 16 rows identical, generated in memory) or
+      the 64x80 luminance (72309 = uniform 0.3763) differ from what the console's preset produces.
+      **Note the LUT offset**: the captured LUT's dark end is (0.667, 0.863, 0.667) and c18.w is exactly 0.55:
+      (0.667 - 0.55, 0.863 - 0.55, 0.667 - 0.55) = (0.117, 0.313, 0.117), and out = 0.55 + LUT would then be
+      exactly the console's pale grey-green (170, 220, 170 = mean 187) with detail up to white. So either the PC's
+      LUT is the console's LUT + 0.55 (e.g. the LUT is made in memory / by a pass with an offset), or the console
+      had c18.w = 0. Next: find where the campaign sets the NV constant block c0/c16/c18/c253-c255 or makes texture
+      104457 (no float-literal match in the generated code; the values come from data).
+    - **Also**: the frame's scene RT is RGBA8 host (R8G8B8A8_UNORM, MSAA 4x) in the EDRAM emulation buffer;
+      textures 63739 (guest k_2_10_10_10_AS_16_16_16_16), 104454/63842 (RGBA8) and the LUT are all created from
+      guest memory by the texture cache. Not a 7e3 (k_2_10_10_10_FLOAT) RT here (no R16G16B16A16_SFLOAT target in
+      the frame).
 
 ## Test loop
 
