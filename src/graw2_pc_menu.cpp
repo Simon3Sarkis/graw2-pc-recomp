@@ -56,8 +56,6 @@ REXCVAR_DEFINE_BOOL(graw2_pc_menu_rows, true, "GRAW2/PC",
                     "game's own popup; Exit game closes the game, PC settings shows the PC SETTINGS pages on the same page)");
 REXCVAR_DEFINE_BOOL(graw2_exit_now, false, "GRAW2/PC",
                     "Set by Exit game > Yes (not a setting): the app closes");
-REXCVAR_DEFINE_BOOL(graw2_open_pc_settings_now, false, "GRAW2/PC",
-                    "Set by PC Settings with graw2_test_overlay_settings (testing only): the app opens the overlay pages");
 
 namespace {
 constexpr int kStockRows = 2;  // Campaign, Multiplayer
@@ -433,9 +431,6 @@ REX_HOOK_RAW(sub_8223A460) {
   if (row == kRowExitGame) {
     REXLOG_INFO("[graw2] main menu: Exit Game");
     ShowPopup(ctx, base, kDialogExitGame, kIdExitTitle, kIdExitMessage);
-  } else if (REXCVAR_QUERY(bool, graw2_test_overlay_settings)) {
-    REXLOG_INFO("[graw2] main menu: PC Settings: overlay pages (testing switch)");
-    rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "true");
   } else {
     EnterPc(ctx, base, page);
   }

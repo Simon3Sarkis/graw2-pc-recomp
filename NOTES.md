@@ -968,3 +968,8 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
 
 - Treating the green movies as a Bink/VMX codegen bug: the decoded planes were right all along (boot log 3).
 - `tools/rd/drawio.py` with `RD_OUT` set to a folder: qrenderdoc waits forever (stopped by task id).
+
+42. **2026-12-21 - GPU command optimizations, old settings overlay removed (SDK `graw2` 7eef125b, pushed):**
+    - SDK (same code as GRAW / Top Spin 3 / Knights Contract): `gpu_batch_type0_writes` and `gpu_fast_state_register_writes` default on; `gpu_skip_unchanged_fetch_constant_writes` now always invalidates vertex buffer residency for the written fetch-constant range (in-place dynamic vertex updates); `texture/cache.cpp` reads the team-profile debug cvar with `REXCVAR_GET` instead of a registry lookup on every candidate binding.
+    - Main: removed the old SDK ImGui `LauncherDialog` / settings overlay hooks from `graw2_app.h`, `graw2_launcher.*`, `graw2_pc_menu.cpp`, `campaign/src/graw2_campaign_app.h`, `campaign/src/graw2_ai_hooks.cpp`; `config/graw2.runtime.toml` gains `vblank_from_display = true`.
+    - Smoke check `graw2_dec22_smoke` (`tests/input/to_main_menu.txt`, 38 s, PC RTX 4090, front-end `graw2.exe` + DLL built 04:40 with these edits): boots to the main menu, snaps written, exits cleanly. The `ResolvePath(HDRToneMap.h/HDRColorRemap.h)` lines in the log are the usual offline-preparation misses. Cold shader proof (cz1 was on the previous build) and 4K cost measurement vs the performance bar still to redo on this exact build.

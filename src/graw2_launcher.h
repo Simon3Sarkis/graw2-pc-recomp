@@ -57,16 +57,6 @@ std::filesystem::path RecompLauncherData();
 // loaded. Desktop mode keeps the player's own window choice.
 void ApplyRecompLauncherMode();
 
-// PC SETTINGS: the SDK's settings pages in their in-game form (title, game name, B closes). Saves to
-// graw2.user.toml next to the exes (scripted runs: in their user data folder, so tests never touch the player's
-// file); shipped_config = this program's shipped settings file next to the exe ("Restore defaults").
-// on_close: back to the game; on_quit: the pages' Quit game.
-std::unique_ptr<rex::ui::LauncherDialog> MakePcSettings(rex::ui::ImGuiDrawer* drawer, rex::ui::Window* window,
-                                                        const std::filesystem::path& user_data_root,
-                                                        const std::string& shipped_config,
-                                                        std::function<void()> on_close,
-                                                        std::function<void()> on_quit);
-
 // The window title: just the game's name (no version or build numbers).
 inline constexpr const char* kGameName = "Tom Clancy's Ghost Recon Advanced Warfighter 2";
 

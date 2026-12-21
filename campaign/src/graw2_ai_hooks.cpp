@@ -93,11 +93,7 @@ REX_HOOK_RAW(sub_8827EEF8) {
     REXLOG_INFO("[graw2] pause menu: PC settings picked");
     rex::cvar::SetFlagByName("graw2_exit_armed", "false");
     REX_STORE_U32(event_ptr, kEventNone);
-    if (REXCVAR_QUERY(bool, graw2_test_overlay_settings)) {
-      rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "true");
-    } else {
-      graw2::OpenPausePcSettings(ctx, base, menu);
-    }
+    graw2::OpenPausePcSettings(ctx, base, menu);
   } else {
     rex::cvar::SetFlagByName("graw2_exit_armed", "false");
   }

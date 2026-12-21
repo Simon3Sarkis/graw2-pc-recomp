@@ -81,15 +81,10 @@ class Graw2CampaignApp : public rex::ReXApp {
     graw2::LogDisplayDefaults();
     if (auto* w = window()) graw2::ApplyWindowIcon(w->GetNativeWindowHandle());
     graw2::AttachMenuMouse(window());  // the mouse and Esc in the campaign's menus (graw2_menu_mouse.cpp)
-    // Pause menu > PC settings (the AI DLL hook sets graw2_open_pc_settings_now): the PC SETTINGS pages over the
-    // paused game. Exit game > Yes (graw2_exit_now): close the game the way the window's close does. Checked 10
+    // Exit game > Yes (graw2_exit_now): close the game the way the window's close does. Checked 10
     // times a second.
     exit_watch_ = std::thread([this]() {
       while (!exit_watch_stop_.load()) {
-        if (REXCVAR_QUERY(bool, graw2_open_pc_settings_now)) {
-          rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "false");
-          app_context().CallInUIThreadDeferred([this]() { OpenPcSettings(); });
-        }
         if (REXCVAR_QUERY(bool, graw2_restart_now)) {
           rex::cvar::SetFlagByName("graw2_restart_now", "false");
           if (graw2::RestartSelf()) {
@@ -111,27 +106,6 @@ class Graw2CampaignApp : public rex::ReXApp {
     });
   }
 
-  // PC SETTINGS: the SDK's settings pages in their in-game form over the paused game (game input held back).
-  void OpenPcSettings() {
-    if (settings_ || !imgui_drawer() || !REXCVAR_QUERY(bool, graw2_test_overlay_settings)) return;
-    REXLOG_INFO("graw2: PC SETTINGS opened");
-    settings_ = graw2::MakePcSettings(
-        imgui_drawer(), window(), user_data_root_, "graw2_campaign.toml",
-        [this]() {
-          app_context().CallInUIThreadDeferred([this]() {
-            settings_.reset();
-            SetGuestInputBlocked(false);
-          });
-        },
-        [this]() {
-          app_context().CallInUIThreadDeferred([this]() {
-            settings_.reset();
-            if (auto* w = window()) w->RequestClose();
-          });
-        });
-    SetGuestInputBlocked(true);
-  }
-
   void OnShutdown() override {
     exit_watch_stop_ = true;
     if (exit_watch_.joinable()) exit_watch_.join();
@@ -150,5 +124,4 @@ class Graw2CampaignApp : public rex::ReXApp {
   std::filesystem::path user_data_root_;
   std::thread exit_watch_;
   std::atomic<bool> exit_watch_stop_{false};
-  std::unique_ptr<rex::ui::LauncherDialog> settings_;  // PC SETTINGS
 };

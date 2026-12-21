@@ -66,9 +66,6 @@ REXCVAR_DEFINE_BOOL(graw2_build_boot_capture, true, "GRAW 2",
                     "every start (the install's step; a new graphics driver only needs the pipelines, so "
                     "its update turns this off)");
 
-REXCVAR_DEFINE_BOOL(graw2_test_overlay_settings, false, "GRAW2/Debug",
-                    "Testing only: PC Settings opens the SDK's overlay pages instead of the game's own pages");
-
 namespace graw2 {
 
 namespace {
@@ -391,46 +388,6 @@ std::string MakeIconFromGame(const std::filesystem::path& game_path, const std::
   }
   REXLOG_INFO("graw2: icon made from the game's thumbnail ({}x{}): {}", w, h, rex::path_to_utf8(ico));
   return {};
-}
-
-std::unique_ptr<rex::ui::LauncherDialog> MakePcSettings(rex::ui::ImGuiDrawer* drawer, rex::ui::Window* window,
-                                                        const std::filesystem::path& user_data_root,
-                                                        const std::string& shipped_config,
-                                                        std::function<void()> on_close,
-                                                        std::function<void()> on_quit) {
-  rex::ui::LauncherDialog::Options options;
-  options.title = "PC SETTINGS";
-  options.subtitle = kGameName;
-  options.settings_path = IsScriptedRun() && !user_data_root.empty() ? user_data_root / "graw2.user.toml"
-                                                                     : UserSettingsPath();
-  options.defaults_path = rex::filesystem::GetExecutableFolder() / shipped_config;
-  options.in_game = true;
-  options.in_game_note = "B: back to the game";
-  options.game_menus_note.clear();
-  // Controls tab: the game's actions (controller configuration A, docs/CONTROLS.md), in the order a player reads them.
-  options.key_bindings = {{"Move forward", "keybind_lstick_up"},
-                          {"Move back", "keybind_lstick_down"},
-                          {"Move left", "keybind_lstick_left"},
-                          {"Move right", "keybind_lstick_right"},
-                          {"Stance", "keybind_lstick_press"},
-                          {"Fire", "keybind_right_trigger"},
-                          {"Aim", "keybind_left_trigger"},
-                          {"Reload / fire mode", "keybind_a"},
-                          {"Select weapon", "keybind_b"},
-                          {"Action", "keybind_y"},
-                          {"Vision", "keybind_x"},
-                          {"Scope", "keybind_rstick_press"},
-                          {"Engagement mode", "keybind_left_shoulder"},
-                          {"Camera side / Cross-Com", "keybind_right_shoulder"},
-                          {"Give orders (up)", "keybind_dpad_up"},
-                          {"Give orders (down)", "keybind_dpad_down"},
-                          {"Cycle speaker (left)", "keybind_dpad_left"},
-                          {"Cycle speaker (right)", "keybind_dpad_right"},
-                          {"Tactical map", "keybind_back"},
-                          {"Pause menu", "keybind_start"}};
-  return std::make_unique<rex::ui::LauncherDialog>(
-      drawer, window, std::move(options), CheckGame,
-      [close = std::move(on_close)](const std::filesystem::path&) { close(); }, std::move(on_quit));
 }
 
 void ApplyWindowIcon(void* native_window_handle) {

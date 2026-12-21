@@ -30,7 +30,6 @@
 REXCVAR_DECLARE(bool, graw2_build_boot_capture);
 REXCVAR_DECLARE(bool, graw2_front_end_own_store);
 REXCVAR_DECLARE(bool, graw2_exit_now);
-REXCVAR_DECLARE(bool, graw2_open_pc_settings_now);
 REXCVAR_DECLARE(bool, graw2_capture_boot_shaders);
 REXCVAR_DECLARE(bool, graw2_prepare);
 REXCVAR_DECLARE(std::string, graw2_front_end_centroid_patterns);
@@ -118,10 +117,6 @@ class Graw2App : public rex::ReXApp {
     // over the menu, or close the game the way the window's close does. Checked 10 times a second.
     exit_watch_ = std::thread([this]() {
       while (!exit_watch_stop_.load()) {
-        if (REXCVAR_GET(graw2_open_pc_settings_now)) {
-          rex::cvar::SetFlagByName("graw2_open_pc_settings_now", "false");
-          app_context().CallInUIThreadDeferred([this]() { OpenPcSettings(); });
-        }
         if (REXCVAR_QUERY(bool, graw2_restart_now)) {
           rex::cvar::SetFlagByName("graw2_restart_now", "false");
           if (graw2::RestartSelf()) {
@@ -141,28 +136,6 @@ class Graw2App : public rex::ReXApp {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
       }
     });
-  }
-
-  // PC SETTINGS: the SDK's settings pages in their in-game form over the paused menu (game input held back while
-  // they are open). Choices go to graw2.user.toml; those the running game can't take apply at the next start.
-  void OpenPcSettings() {
-    if (settings_ || !imgui_drawer() || !REXCVAR_QUERY(bool, graw2_test_overlay_settings)) return;
-    REXLOG_INFO("graw2: PC SETTINGS opened");
-    settings_ = graw2::MakePcSettings(
-        imgui_drawer(), window(), user_data_root_, "graw2.toml",
-        [this]() {
-          app_context().CallInUIThreadDeferred([this]() {
-            settings_.reset();
-            SetGuestInputBlocked(false);
-          });
-        },
-        [this]() {
-          app_context().CallInUIThreadDeferred([this]() {
-            settings_.reset();
-            if (auto* w = window()) w->RequestClose();
-          });
-        });
-    SetGuestInputBlocked(true);
   }
 
   // Shader build's boot run (CaptureFrontEndBootShaders): hidden window; closes once the game has made
@@ -204,5 +177,4 @@ class Graw2App : public rex::ReXApp {
   std::filesystem::path user_data_root_;
   std::thread exit_watch_;
   std::atomic<bool> exit_watch_stop_{false};
-  std::unique_ptr<rex::ui::LauncherDialog> settings_;  // PC SETTINGS
 };
