@@ -1,19 +1,15 @@
 # Ghost Recon Advanced Warfighter 2 (Xbox 360) PC port: plan
 
-## Update (2026-12-20 17:25, DeepSeek later session): cold first-boot proof done - 0 shader libraries built in play (NOTES 40)
+## Update (2026-12-21, light round; code only, nothing run): NOTES 43, 44
 
-- Ported GRAW's SDK offline fixes to `graw2` (55267d7f, c3027ce6, d06b90c6, c7e6556e); rebuilt. `tools/proof_cold.ps1
-  -Prefix cz1 -Missions 1,4,10 -Setup -DriverCache`: front end 0 made while playing; missions 1, 4, 10: 0 shader
-  libraries, 3-4 fragment-output libraries (0.01 ms, render states not in the recipe), 1 GPU-thread wait (93 ms,
-  m04). Prepared at start 3143 / 32114 libs. Still open: those fragment-output libraries (extend the recipe),
-  G1 goggles, G3 3x fault, mouse aim, ultra-wide world, keyboard pad glyphs, native Linux build.
-- Commit 74b5408 (glitch sweep notes) is the last main commit before this; SDK pointer updated with the port.
-- G3 3x fault: sw3x2_m01 repeated the whole mission 1 tour at 3x (29 snaps) with no fault (NOTES 39/40); intermittent.
-- G1 goggles (NOTES 41): the capture's NV pass (event 11687, ps D1B8605470DC75BC) is fully decoded and reproduced
-  numerically (work/rdc/rdgog1/an/spv_eval.py). The white-out comes from `out = sat(Znew + C0*(r2 - Znew))` with
-  `r2 = 0.55 + LUT...` (any C0 > 0 clips to white) and `Znew = 0.55 + K*(1 - sat(r0w))` driven by the bloom red
-  (tf6 63842/104454, dark orange-red, mean 0.19). Next: find why the guest's bloom/luminance/LUT inputs differ from
-  what the console's `nightvision.remap` preset would give (lightbloom Line 1 Scale 1.6 Bias -0.16 Desat 1).
+- G1 (goggles white by day) is closed: the console looks the same (NOTES 43).
+- Written, not run yet: Unlocked frame rate and late frames shown at once, the match clock's exact step, the mouse on
+  menu rows. Mapped: the pause menu, for the owner's own menu (design first, from the coordinator).
+- **Next runs, in this order (tests in NOTES 44):** (1) mouse rows and menus, both programs; (2) campaign mission 0 and 4
+  with `-Timing` at 60 / 144 / Unlocked; (3) mission 4 with `vulkan_submit_on_primary_buffer_end` on and off; (4) a
+  multiplayer match: state byte, mouse mode, clock.
+- Still open: 4K cost against Top Spin 3's bar (host render targets, the Vulkan 4K cuts in this SDK), G3 3x fault,
+  fragment-output libraries (recipe), mouse aim (GRAW's), ultra-wide world, keyboard pad glyphs, native Linux, Steam Deck.
 
 ## Paused 2026-12-19 23:15: where I am (owner: focus on Top Spin 3, Forza 3, Knights Contract)
 
@@ -21,7 +17,7 @@ Main pushed (RecompLauncher 62da7cf + the glitch sweep notes); SDK `graw2` 438ac
 slots held. Owner's target for all five (ORDER.md "Focus 20:40" / "21:20"): no graphical glitches at defaults, **0
 shader or pipeline builds in play on a player's first cold boot**, Steam Deck, and a **native Linux build** (RECOMP_BRIEF
 Stage C). Next on restart, in this order:
-1. **G1, detection goggles wash out white by day (NOTES 39), first.** Missions 1, 2, 4, 12 (day): the goggles view
+1. **G1: closed 2026-12-21, not a bug (NOTES 43).** Was: detection goggles wash out white by day (NOTES 39). Missions 1, 2, 4, 12 (day): the goggles view
    (pad X) is near white (snap means 210-236, faint detail, bluish); night missions 5, 10 are grey with contrast. The
    console (Series X back-compat walkthrough FlLbosCt93Q, storyboard frames ~4650-4910 s) is pale grey-green, mean
    ~180, with clear detail. The effect is the YETI HDR night vision (`HDRNightVisionXenon.h`, `NightVisionHDRData`,

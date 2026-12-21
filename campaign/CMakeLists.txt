@@ -34,6 +34,9 @@ set(CAMPAIGN_SOURCES
     src/main.cpp
     src/graw2_campaign_hooks.cpp
     src/graw2_menu_mouse.cpp
+    src/graw2_frame_rate.cpp
+    src/graw2_menu_point.cpp
+    src/graw2_view.cpp
     ../src/graw2_shader_prep.cpp
     ../src/graw2_launcher.cpp
 )

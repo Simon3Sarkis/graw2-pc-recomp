@@ -11,6 +11,10 @@ gpu_plugin = 'xenos'
 vsync = true
 vblank_from_display = true
 
+# Both engines take their time step from the clock, not from frames (NOTES 24 / 44), so PC SETTINGS > Frame rate also
+# offers Unlocked (frame_rate_unlocked): each frame is shown as soon as it is drawn (campaign/src/graw2_frame_rate.cpp).
+game_unlocked_frame_rate = true
+
 # Video mode the game reads (VdQueryVideoMode): 720p, as a 360 set to 720p output.
 resolution = '720p'
 

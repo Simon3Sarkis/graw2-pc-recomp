@@ -11,11 +11,13 @@
 #include <cstdint>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <regex>
 #include <set>
 #include <span>
 #include <sstream>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include <fmt/format.h>
@@ -249,6 +251,10 @@ void ApplyRecompLauncherMode() {
   if (EnvValue("RECOMPLAUNCHER_MODE") != "bigpicture") return;
 #if defined(_WIN32)
   if (std::wstring_view(GetCommandLineW()).find(L"--fullscreen") != std::wstring_view::npos) return;
+#else
+  std::ifstream in("/proc/self/cmdline", std::ios::binary);
+  const std::string line((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  if (line.find("--fullscreen") != std::string::npos) return;
 #endif
   rex::cvar::SetFlagByName("fullscreen", "true");
 }
@@ -290,6 +296,21 @@ void WaitForRestartingProcess() {
   } else {
     REXLOG_INFO("graw2: restart: the previous process ({}) had already ended", pid);
   }
+#else
+  // It started this one, so it can't be waited for: until its id is gone (at most a minute). A process that has
+  // ended but whose parent hasn't collected it yet (state Z) counts as gone.
+  const auto start = std::chrono::steady_clock::now();
+  auto running = [pid]() {
+    std::ifstream in("/proc/" + std::to_string(pid) + "/stat");
+    std::string stat((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const size_t name_end = stat.rfind(')');
+    return name_end != std::string::npos && name_end + 2 < stat.size() && stat[name_end + 2] != 'Z';
+  };
+  while (running() && std::chrono::steady_clock::now() - start < std::chrono::seconds(60)) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+  REXLOG_INFO("graw2: restart: waited {} ms for the previous process ({})",
+              std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), pid);
 #endif
 }
 

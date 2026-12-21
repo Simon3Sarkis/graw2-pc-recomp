@@ -68,6 +68,12 @@ const std::vector<CvarRow>& CvarRows() {
                   {"1.25", "1.250000"}, {"1.5", "1.500000"}, {"2", "2.000000"}, {"3", "3.000000"}}});
     r.push_back({kKeyboardPage, "mnk_invert_y", "Invert mouse", "On: moving the mouse forward looks down.",
                  {{"Off", "false"}, {"On", "true"}}});
+    r.push_back({kKeyboardPage, "menu_cursor", "Game cursor",
+                 "On: the mouse cursor in the menus has the game's look. Off: the system's arrow.",
+                 {{"On", "true"}, {"Off", "false"}}});
+    r.push_back({kKeyboardPage, "menu_cursor_scale", "Cursor size", "The size of the game's cursor.",
+                 {{"75%", "0.750000"}, {"100%", "1.000000"}, {"125%", "1.250000"}, {"150%", "1.500000"},
+                  {"200%", "2.000000"}}});
     return r;
   }();
   return rows;

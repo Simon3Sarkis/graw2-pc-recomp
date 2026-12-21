@@ -838,6 +838,7 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     end > Campaign > mission 1), sw2x_m04 (2x), sw_m10, sw21_m04 / sw21_front (2520 x 1080 window, defaults = the 16:9
     picture with bars), sw3x_m01 (3x), sw_restart_front / sw_restart_camp; plus the pc2 tours of 2026-12-18 (all 13
     missions). `tools/contact_sheet.py <run>` makes one picture of a run's snaps (work/sheets/).
+    - **Corrected 2026-12-21 (NOTES 43): G1 is not a bug, the console is just as white by day.** What was seen then:
     - **G1 (worst): the detection goggles wash out by day.** sw_front 20-29 (mission 1), pc2_m02 / pc2_m04 / pc2_m12
       20-26: near white, faint outlines, bluish, grain; means 210 (m04), 236 (m12). Night (pc2_m05, pc2_m10): grey with
       contrast, mean 120. Console: FlLbosCt93Q (Series X back-compat, 360 code), storyboard L1 frames 4650-4910 s:
@@ -880,6 +881,8 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       fault, mouse aim, ultra-wide world, keyboard pad glyphs, native Linux build.
 
 41. **G1 detection goggles (2026-12-20 17:25-17:55): what the night-vision pass actually does, from the RenderDoc capture.**
+    **Read with NOTES 43: the console is white by day too, so the "why it is white" below is the game's own look.** The
+    "console mean 173-188" used below came from gunner view frames taken for goggles.
     Analysis files in `work/rdc/rdgog1/an/` (scripts `tools/rd/summary.py`, `reslist.py`, `usage.py`, `bindings.py`,
     `inputs.py`, `drawstate.py`, `texdump.py`, `psinputs.py`, `attinfo.py`, `spv_eval.py`).
     - **The pass**: event 11687 (`vkCmdDraw`, one full-screen quad into 63908 = the 1280x720 frame buffer;
@@ -973,3 +976,110 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - SDK (same code as GRAW / Top Spin 3 / Knights Contract): `gpu_batch_type0_writes` and `gpu_fast_state_register_writes` default on; `gpu_skip_unchanged_fetch_constant_writes` now always invalidates vertex buffer residency for the written fetch-constant range (in-place dynamic vertex updates); `texture/cache.cpp` reads the team-profile debug cvar with `REXCVAR_GET` instead of a registry lookup on every candidate binding.
     - Main: removed the old SDK ImGui `LauncherDialog` / settings overlay hooks from `graw2_app.h`, `graw2_launcher.*`, `graw2_pc_menu.cpp`, `campaign/src/graw2_campaign_app.h`, `campaign/src/graw2_ai_hooks.cpp`; `config/graw2.runtime.toml` gains `vblank_from_display = true`.
     - Smoke check `graw2_dec22_smoke` (`tests/input/to_main_menu.txt`, 38 s, PC RTX 4090, front-end `graw2.exe` + DLL built 04:40 with these edits): boots to the main menu, snaps written, exits cleanly. The `ResolvePath(HDRToneMap.h/HDRColorRemap.h)` lines in the log are the usual offline-preparation misses. Cold shader proof (cz1 was on the previous build) and 4K cost measurement vs the performance bar still to redo on this exact build.
+
+43. **2026-12-21 - G1 (detection goggles white by day) is not a bug: the console looks the same.**
+    - Footage of the 360 code on a Series X (YouTube FlLbosCt93Q), goggles on by day at 3870, 6070, 6100, 10250, 10270,
+      11420, 11630, 12180, 12190, 12300, 12310, 12660 and 13060 s: mean RGB 225-248. Ours: mission 1 (227,230,238),
+      2 (232,234,246), 4 (204,207,219), 12 (231,233,244); at night 5 (149,152,151), 10 (116,124,119). The "pale
+      grey-green, mean 173-188" of NOTES 39 / 41 came from gunner view frames that were taken for goggles.
+    - `graw2_nv_floor_zero` (a hook on `sub_8238BD80` that zeroed the pass's +0.55 floor) would have made the picture
+      wrong. It was never committed or run, and is removed. What the pass does (NOTES 41) stays right: `c18.w` = 0.55
+      comes from the effect's field +260 (`DirectionalIntensity`), the game's own data.
+
+44. **2026-12-21 - light round (code only; no game run, nothing timed): Unlocked frame rate, mission 4, mouse on rows, the
+    pause menu's map.** Everything here is **not run yet** unless it says otherwise; the test is with each point.
+    - **What halved 144 to 72.** The game's D3D swap interrupt (campaign `sub_825A0BE0`, front end `sub_822C5C78`; r3 =
+      front buffer | interval << 8 | late threshold % in bits 0-7) shows a frame at once only if it is late by less than
+      the threshold of one refresh; later than that it waits for the next one. At 144 Hz a frame of 7.5 ms waits until
+      13.9 ms = 72. Two switches (campaign/src/graw2_frame_rate.cpp, both programs):
+      - `frame_rate_unlocked` (SDK cvar; PC SETTINGS "Unlocked", on offer with `game_unlocked_frame_rate = true`): swap
+        interval 0 and no pacing hold in the presenter. Front end: only in a match, its menus stay at the display's rate.
+      - `graw2_late_frame_at_once` (on): threshold 100%, so a late frame is shown when it is ready and not a refresh
+        later. Also at 60: an 18 ms frame shows after 18 ms, not 33. Off = the console's.
+      - **Test:** campaign mission 0 tour and mission 4 with `-Timing` at 60, 144 and Unlocked. FPS must lie between 72
+        and 144 instead of on one of them, and snaps at the same script times must show the same place (as NOTES 24).
+    - **Speed at any rate.** Campaign: `sub_8232B960` steps by the exact float time since the last frame, right at any
+      rate. Front end and multiplayer (Red Storm engine): `sub_825D75D8` steps three clocks by GetTickCount in whole
+      milliseconds: the right speed on average, but at 144 FPS the steps are 6 or 7 ms, uneven. `graw2_fine_match_clock`
+      (on) writes the exact step to +28 above 60 FPS when it agrees with the game's within 2.1 ms; the totals stay the
+      game's. **Test:** a multiplayer match at 60 and Unlocked: same distance walked in 10 s, even camera turns.
+    - **"In a match" (front end):** the state manager's pointer [82A8DD54], byte +436 == 6 (the state its own frame
+      limiter asks for). **Test:** start a match on one box, `graw2_log_menu_input`: "play" in it, "menu" outside.
+    - **Mission 4's stretches (from the hitch3_m04 and samp1_m04 logs of before NOTES 42; no new run).** The command
+      thread is the limit: 3.7 us a draw at every load (4500-6000 draws 20.1 ms, of which submits 3.5 and swap 1.9;
+      7000-8000 draws 28.6 ms). About 20% of its samples were register writes, type-0 packets and a cvar looked up by
+      name: SDK 7eef125b already removes those, so ~16 ms is **expected, not measured**. The rest of the per-draw path has
+      no lock or lookup left. Next: (1) the late-frame switch above; (2) try `vulkan_submit_on_primary_buffer_end = false`
+      (Top Spin 3 and Knights Contract run it off); (3) replay and submit on a second thread (4.5-5 ms of 28), an SDK job.
+      **Test:** mission 4 with `-Timing`, position 16_back: 7eef125b as it is, then with (2).
+    - **Mouse on rows** (`graw2_mouse_rows`, on; campaign/src/graw2_menu_point.cpp, both programs): the row under a moving
+      mouse gets the focus; LMB = A as before. Each row's rectangle is the engine's own: its corners (or the grid's row
+      template) through the matrix the renderer has at that draw. The focus moves by the functions the D-pad uses, only
+      to widgets the engine calls selectable, visible and enabled, and only on the page the keys go to. LMB still
+      presses A when the mouse is on no row, until the rectangles are checked.
+      **Test:** `--graw2_log_mouse_rows=true` in the campaign's pause menu, PC settings and the Quit popup, and in the front
+      end's main menu: the logged rectangles against a snap; then `set graw2_test_mouse move:X:Y` on a row (the focus
+      must move there), on a popup over the pause menu (only the popup's rows), and at 2x scale and in a window.
+      Mouse aim: not started here; GRAW's is taken over when it lands. The new cursor (SDK `menu-cursor`) neither needs
+      nor does any of this: it draws, this points.
+    - **MAGMA, for the other YETI / Red Storm ports** (campaign | front end): grid draw `826CE4E0` | `823E2A80`, one row of it
+      `826CD618` | `823E1AB0` (grid, row, s16 x/y), row bounds `826B2AB8` | `823EA2B8` {x0, x1, y0, y1}, list row draw
+      `826DD988` | `823F9998`, its four corners `826DDA78` | `823F9A88`; set a grid's row `826CC620` | `823E0B20` (grid, row,
+      force, scroll), row number at +172 | +164; set focus `826B7A10(page, widget)` | widget vt+28 (widget, pad, 1);
+      renderer matrix [828A8A3C] + 32 + 32 * depth(+976) {sx, sy, tx, ty} | [82AA320C], `824A6AC8` gives a 4x4.
+      Screen: campaign x + manager[380], y in 1280x720 (projection in `8237C3E0`) | the matrix gives pixels.
+      Keys go to the topmost non-empty input stack (manager [8287EF00] + 272 + 32 * i), from its top page down.
+      **AI DLL's engine API:** the table is built in `822D2E18`; the entry at API + K is the table object's slot K + 72.
+    - **The pause menu's map (for the owner's own menu; nothing changed yet).** AI DLL, r3 = the menu `this`, d =
+      *(this + 4). Every pick is: sound 4, a page or popup, a state, then `sub_88587620(host + 0x10, 1)` if *(host +
+      0x154) <= 0. State = `mgr->vt[0x38](mgr, state)`.
+      - **In:** Start makes the game call `sub_88277578(this, 1)`: the pause count goes up (`sub_88037468`, world +598,
+        read in the code) and d+240 = 1. State 2's handler `sub_88289650` runs every frame in play; with d+240 set, d+239
+        clear and the wait d+232 over it plays sound 24, fills the rows (`sub_88277188`), opens page 0
+        (`sub_88276A20(this, 0, 0)`) and goes to state 3. State 3's handler is `sub_88289A48`.
+      - **Out (Play, B, Start):** sound (4; B 2 + 25; Start 22 + 25), `sub_88276F00(this, 0)` closes page 0,
+        `sub_88277578(this, 0)` lets the world go, state 2, `sub_88289650(this, r4)`.
+      - **Rows** (event 47 = picked, with the row's key): Play 0x0DA8F792 = out. Restart 0x2F431AA0 = popup 2, state 12.
+        Last savepoint 0xED61C6E1 = popup 3 (10 when `sub_880788E0(API+4300())` is 1), state 12. Skip training 0xE384BEBF
+        = page 2, state 4. Options 0x188FC220 = page 5, state 8. HQ 0x70A57E81 = `sub_88283100(this)`, page 16, state 33.
+        Quit 0x8BCDF569 = popup 1, state 12. Popup = `sub_8827EE08(this, type)`; its Yes is in `sub_8828B200` (switch on
+        d+236 at 0x8828BA78 onwards): 1 at 8828CF04, 2 at 8828CD7C, 3 at 8828CBFC, 10 at 8828C8D4; the first three call
+        `sub_88288DA8` first.
+      - **What a menu of ours has to hide:** only page 0. Skip `sub_88276A20` for page 0 and the matching
+        `sub_88276F00`, draw ours while the state is 3, and hand the stock handler the pick: `sub_8827EEF8` (its only input)
+        returns event 47 and the row's key. Then sounds, popups, savepoints and the world's pause stay the game's code.
+        Popups, Options and HQ would still open as the game's pages on top. A row's place in the list says which rows are
+        on offer now (`sub_88277188`: Skip training, HQ and last savepoint come and go).
+        **Open:** whether page 0 also draws the dark background (it holds the class 0 pictures) or the scene does: look at
+        one frame with page 0 skipped. Multiplayer's in-match menu (front end) is not mapped.
+    - `campaign/` has no devenv.bat, which `_shared/light_build.sh` needs: a local copy, now in the repo.
+
+45. **2026-12-21 (evening) - the world's projection found: ultra-wide and field of view at the source; native Linux code;
+    the game-style cursor.** Not run yet unless it says otherwise.
+    - **Campaign.** Each render view is set up by `sub_823518E8(view, matrix)`: width / height of its viewport (u16 at
+      +618 / +620) = the aspect at +600; `sub_8232EA98(out, fov f1, aspect f2, near f3, far f4)` makes the projection,
+      y = cot(fov / 4), x = y / aspect, from the camera's +72 FOV (1.6 in play), +76, +80. The view's +280 (world to clip)
+      and +344 (projection) are uploaded by all its passes. So no 16/9 is stored anywhere, which is why the searches of
+      NOTES 37 found none. `campaign/src/graw2_view.cpp` hooks `sub_8232EA98` for calls with aspect 16:9 (its nine other
+      callers are shadows, lights, lists): `graw2_wide_aspect` widens the aspect (Hor+), `graw2_field_of_view` (degrees
+      side to side at 16:9, 0 = the console's 74) scales the tangent, in play only.
+    - **Multiplayer** (front end): `sub_821338D8(camera)` is GRAW's `sub_823464B8` (its NOTES 50) with the same fields: FOV
+      +56, aspect +60, near +84, far +88, projection at +172. Same file, same two settings, in a match only. Its 2D layer
+      isn't kept in shape yet, so `graw2_wide_aspect` stays a test switch there.
+    - **Tests:** wide_m00.txt at 2520 x 1080 with `--graw2_wide_aspect=2.3333 --graw2_log_views=true`: the presented
+      picture shows more at the sides than ov at 16:9, round things stay round, nothing disappears at the left and right
+      edges (the game's own culling), the objective's square sits on its target, shadows, water and the cross-com are
+      right. Then `--graw2_field_of_view=95` at 16:9: the same checks, the weapon, zoom and the intro (must not change).
+    - **Cursor** (SDK d48eb132 = menu-cursor a9788050; `src/graw2_cursor.h`, set in `AttachMenuMouse`, both programs):
+      `menu_cursor`, `menu_cursor_scale`; rows "Game cursor" and "Cursor size" on PC SETTINGS > Keyboard and mouse. It
+      shows in menus with the mouse used last: in play the mouse is captured, a pad press hides it. **Test:** size at 1080p
+      and 4K, orange when pressed, no flicker on resize, hidden after a pad press and in play.
+    - **Linux:** `src/graw2_relaunch.h` starts the other program, restarts and runs the two shader-build helpers with fork +
+      execv; `graw2_restart_wait_pid` watches /proc. `tools/wsl_sync.sh`, `tools/build_linux.sh`.
+    - **No frame interpolation** is in this port or its SDK branch (searched), so there was no smoothed row to remove.
+    - `_shared/light_build.sh` prints "rc=0" also when ninja failed: read the log for "FAILED:".
+    - **Mouse aim, multiplayer: GRAW's functions found here** (its NOTES 58; read, no hook yet: the SDK half,
+      `TakeMouseLookDirect`, isn't committed in GRAW's branch). Local player's update `sub_82552DD0` (GRAW sub_824C4DF0) calls
+      yaw `sub_824E2CF0`(player, rate f1 = +960, f2 = +964) and pitch `sub_824DF1B0`(player, +968, +972); aim assist
+      `sub_8254E798`. Player: zoom +1288, last yaw rate +1292, last pitch rate +1296, yaw +596, pitch +600. Frame time:
+      [82AB3718] + 184.

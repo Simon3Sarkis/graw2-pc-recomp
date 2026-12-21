@@ -1,0 +1,17 @@
+# Front end: pointing at menu rows (campaign/src/graw2_menu_point.cpp). Main menu, then the mouse on each row.
+# Needs --graw2_log_mouse_rows=true --graw2_log_menu_input=true. The log lists the rows' rectangles (1280x720).
+0      log front rows start
++0     waitpixel 300 590 199 68 12 30 300000
++1500  waitpixel 300 590 199 68 12 30 30000
++2500  press START 150
++0     waitpixel 200 173 252 251 251 30 30000
++2000  snap r00_main_menu
++300   set graw2_test_mouse move:330:285
++800   snap r01_move_a
++300   set graw2_test_mouse move:330:330
++800   snap r02_move_b
++300   set graw2_test_mouse move:330:250
++800   snap r03_move_c
++300   set graw2_test_mouse move:1200:60
++800   snap r04_move_off
++500   quit

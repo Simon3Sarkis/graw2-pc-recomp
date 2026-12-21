@@ -1,0 +1,32 @@
+# Campaign: pointing at menu rows: the single-player menu, mission 0, then the pause menu, PC settings and the Quit
+# popup. Needs --graw2_test_all_missions=true --graw2_log_mouse_rows=true --graw2_log_menu_input=true.
+0      log camp rows start
++0     waitpixel 300 196 184 92 65 45 90000
++2500  snap c00_menu
++300   set graw2_test_mouse move:300:290
++800   snap c01_menu_move
++800   press A 150
++3000  log mission list
++300   set graw2_test_mouse move:640:250
++800   snap c02_list
++0     log loading
++300   press A 150
++3000  press A 150
++83500 press A 150
++4300  press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  snap c03_play
++500   press START 150
++2500  snap c04_pause
++300   set graw2_test_mouse move:300:430
++800   snap c05_pause_move_a
++300   set graw2_test_mouse move:300:500
++800   snap c06_pause_move_b
++300   set graw2_test_mouse move:300:570
++800   snap c07_pause_move_c
++300   press B 150
++3000  snap c08_play_again
++500   quit

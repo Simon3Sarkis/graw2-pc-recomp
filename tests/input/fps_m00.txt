@@ -1,0 +1,63 @@
+# Frame cost in mission 0: at the start and after tour_m00.txt's walk (16_back), standing still, the same spot at the
+# display's rate, Unlocked, Unlocked without the submit at each buffer's end, Unlocked again. Needs --graw2_test_all_missions
+# =true --frame_rate_match_display=true --log_frame_stats=true and a -Timing run; tools/frame_stats.py reads the phases.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++800   log step
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++500   press A 150
++4000  log step
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  log step
++500   log step
++500   snap start_spot
++0     log phase: start_match
++9000  set frame_rate_unlocked true
++0     log phase: start_unlocked
++9000  set vulkan_submit_on_primary_buffer_end false
++0     log phase: start_submit_off
++9000  set vulkan_submit_on_primary_buffer_end true
++0     log phase: start_unlocked2
++9000  set frame_rate_unlocked false
++0     log phase: change
++500   log play
++300   stick R 1 0 2500
++2600  log step
++300   stick R -1 0 2500
++2600  log step
++300   stick R 0 0.6 2500
++2600  log step
++300   stick R 0 -0.6 2500
++2600  log step
++300   stick L 0 1 4000
++0     stick R 0.4 0 4000
++4200  log step
++300   stick L 0 -1 3000
++3200  log step
++500   snap back_spot
++0     log phase: back_match
++9000  set frame_rate_unlocked true
++0     log phase: back_unlocked
++9000  set vulkan_submit_on_primary_buffer_end false
++0     log phase: back_submit_off
++9000  set vulkan_submit_on_primary_buffer_end true
++0     log phase: back_unlocked2
++9000  set frame_rate_unlocked false
++0     log phase: change
++500   quit

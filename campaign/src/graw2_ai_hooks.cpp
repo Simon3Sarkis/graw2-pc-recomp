@@ -66,10 +66,7 @@ REX_HOOK_RAW(sub_88222070) {
   rex::cvar::SetFlagByName("graw2_play_tick", std::to_string(++tick & 0x3FFFFFFF));
 }
 
-// Hor+ (PLAN 7.6): widening the camera's field of view (camera + 0 after this update, or the f1 it passes to
-// sub_88225DF8 with the view) changed nothing on screen (runs wide1_m00, wide2_m00): the view's projection keeps
-// y = cot(fov / 4) and makes x = y * 9/16 elsewhere (hud2_m00's VS constants c4-c7), so Hor+ is an aspect change
-// at the projection's builder, which tools/armwatch.py proj looks for.
+// Hor+ and the field of view: campaign/src/graw2_view.cpp (the projection is made in the exe).
 
 REX_HOOK_RAW(sub_8827EEF8) {
   const uint32_t menu = ctx.r3.u32, event_ptr = ctx.r4.u32, key_ptr = ctx.r5.u32;

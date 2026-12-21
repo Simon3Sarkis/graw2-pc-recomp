@@ -4,6 +4,7 @@
 // menus (pause menu and its pages, PC settings, Team mates / Weapons / Missions, popups) those binds would be
 // wrong, so while a menu is up:
 // - the cursor is free (the SDK's mouse look is off);
+// - moving the mouse over a row selects it (graw2_menu_point.cpp);
 // - LMB confirms (A), RMB goes back (B), the wheel moves up / down (the D-pad), Esc goes back (B);
 // - LMB / RMB / Esc / the wheel don't also give their play buttons (RT fire, LT aim, START pause, B weapon);
 // - the X key gives X (PC settings: Apply, Default settings), not its play bind Y (Action).
@@ -15,13 +16,14 @@
 // Switch: graw2_menu_mouse (off = the keys and mouse of mnk_mode only, as before).
 //
 // The front end (graw2.exe, Red Storm MAGMA menus; built with GRAW2_FRONT_END) uses the same code on its own pad read
-// `sub_8260CF98(user, state)`. Every screen of it reached in the port is a menu (a multiplayer match was never
-// reached: NOTES 23 / 37), so there it is always menu mode; a match signal is still to find (PLAN 7.4). Esc stays
+// `sub_8260CF98(user, state)`. There it is menu mode unless the engine's own state says a match runs
+// (graw2::InMatch, found in the code; no match was reached in the port yet: NOTES 23 / 37 / 44). Esc stays
 // START there (the title's "press START"), as in GRAW's front end.
 
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
 #include <deque>
 #include <mutex>
 #include <string>
@@ -34,6 +36,8 @@
 #include <rex/ui/virtual_key.h>
 #include <rex/ui/window.h>
 #include <rex/ui/window_listener.h>
+
+#include "../../src/graw2_cursor.h"
 
 #if defined(GRAW2_FRONT_END)
 #include "generated/default/graw2_init.h"
@@ -59,10 +63,17 @@ REXCVAR_DEFINE_BOOL(graw2_log_menu_input, false, "GRAW2/Debug",
                     "Log menu / play changes and the presses the mouse and Esc give in the campaign's menus");
 REXCVAR_DEFINE_STRING(graw2_test_mouse, "", "GRAW2/Debug",
                       "Test runs (input script `set graw2_test_mouse lmb`): acts as if lmb / rmb / esc / key_x / "
-                      "wheel_up / wheel_down happened in the window, then clears itself");
+                      "wheel_up / wheel_down / `move:X:Y` (1280x720 points) happened in the window, then clears "
+                      "itself");
 REXCVAR_DECLARE(bool, mnk_mode);
 
 namespace graw2 {
+#if defined(GRAW2_FRONT_END)
+bool InMatch(uint8_t* base);  // graw2_frame_rate.cpp
+#endif
+// graw2_menu_point.cpp: the row under the mouse gets the focus.
+void PointMouseMoved(rex::ui::Window* window, int32_t x, int32_t y);
+void PointMouseAt(float x, float y);
 namespace {
 
 constexpr uint16_t kDpadUp = 0x0001, kDpadDown = 0x0002, kStart = 0x0010;
@@ -90,8 +101,14 @@ struct Input {
   uint32_t packet_bump = 0;
 } g_in;
 
+std::atomic<bool> g_menu_on{false};       // g_in.menu, for the other threads
+rex::ui::Window* g_window = nullptr;       // UI thread
+
 class Listener : public rex::ui::WindowInputListener {
  public:
+  void OnMouseMove(rex::ui::MouseEvent& e) override {
+    if (g_menu_on.load()) PointMouseMoved(g_window, e.x(), e.y());
+  }
   void OnMouseDown(rex::ui::MouseEvent& e) override {
     std::lock_guard lock(g_in.mutex);
     if (e.button() == rex::ui::MouseEvent::Button::kLeft) {
@@ -157,6 +174,8 @@ void TakeTestEvent() {
                         false, false, false, false);
     g_listener.OnKeyDown(e);
     g_listener.OnKeyUp(e);
+  } else if (float x, y; std::sscanf(what.c_str(), "move:%f:%f", &x, &y) == 2) {
+    PointMouseAt(x, y);  // 1280x720 points
   }
 }
 
@@ -167,8 +186,15 @@ int64_t g_tick_ms = -1000000, g_play_ms = -1000000;
 }  // namespace
 
 void AttachMenuMouse(rex::ui::Window* window) {
-  if (window) window->AddInputListener(&g_listener, 0);
+  g_window = window;
+  if (!window) return;
+  window->AddInputListener(&g_listener, 0);
+  // The cursor in the menus' style (cvars menu_cursor, menu_cursor_scale). It shows only in menus with the mouse in
+  // use: in play the mouse is captured, and a pad press hides it (SDK, input_hide_cursor_with_pad).
+  window->SetMenuCursor(MakeMenuCursor());
 }
+
+bool MenuMouseOn() { return g_menu_on.load(); }
 
 }  // namespace graw2
 
@@ -176,18 +202,22 @@ void AttachMenuMouse(rex::ui::Window* window) {
 REX_HOOK_RAW(GRAW2_PAD_READ) {
   const uint32_t state = ctx.r4.u32;
   GRAW2_PAD_READ_IMP(ctx, base);
-  if (!REXCVAR_GET(graw2_menu_mouse) || !REXCVAR_GET(mnk_mode)) return;
+  if (!REXCVAR_GET(graw2_menu_mouse) || !REXCVAR_GET(mnk_mode)) {
+    graw2::g_menu_on.store(false);
+    return;
+  }
   const int64_t now = graw2::NowMs();
   const int32_t tick = REXCVAR_GET(graw2_menu_input_tick);
   if (tick != graw2::g_last_tick) graw2::g_last_tick = tick, graw2::g_tick_ms = now;
   const int32_t play = REXCVAR_GET(graw2_play_tick);
   if (play != graw2::g_last_play) graw2::g_last_play = play, graw2::g_play_ms = now;
 #if defined(GRAW2_FRONT_END)
-  const bool menu = true;
+  const bool menu = !graw2::InMatch(base);  // the front end's own game state (graw2_frame_rate.cpp)
 #else
   const bool menu = now - graw2::g_tick_ms < 200 || now - graw2::g_play_ms > 300;
 #endif
   rex::input::mnk::SetMouseLookActive(!menu);
+  graw2::g_menu_on.store(menu);
   graw2::TakeTestEvent();
   std::lock_guard lock(graw2::g_in.mutex);
   if (menu != graw2::g_in.menu) {

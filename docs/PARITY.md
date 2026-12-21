@@ -26,6 +26,8 @@ References (YouTube, frames grabbed by seeking in the browser pane; NOTES boot l
 | Training gameplay (HUD, texts, lighting) | 60.0 fps on the 4090 | One X 140-240 s | looks the same |
 | Campaign frame rate | 60 steady (vsync) | **360: 39-55 fps, vsync, uncapped** (same target; the console drops under load) | matches the game's target |
 | Campaign above 60 (option) | 120 Hz: 90-120 FPS; 144 Hz: 70-144; same game speed as 60 (NOTES 24) | console: 60 max | **PC option**, default 60 |
+| Unlocked frame rate, late frames shown at once | **not run yet** (`frame_rate_unlocked`, `graw2_late_frame_at_once`; NOTES 44) | console: vsync, a late frame waits a refresh past its threshold | **PC option** / PC default on |
+| Detection goggles by day | mean RGB 204-232 / 207-234 / 219-246 (missions 1, 2, 4, 12) | Series X, 360 code: 225-248 | **matches** (white on the console too; NOTES 43) |
 | Streamed level audio (4 mono XMA streams) | decodes clean (was ~350 errors/s, looping one packet) | - | **fixed** (SDK 0792b2db) |
 | Audio overall | levels sensible, 0 decoder errors | not compared by ear | owner listen test |
 | Campaign pause menu | + PC settings, + Exit game rows (8 rows, spacing 28 px instead of 30) | 6 rows | **PC addition** (`graw2_pc_menu_rows`) |
@@ -42,7 +44,10 @@ References (YouTube, frames grabbed by seeking in the browser pane; NOTES boot l
 | Performance overlay | Off by default; Basic / Advanced in GRAW 2's HUD style (its IKE font from the disc, its colours), kept off the HUD | - | **PC addition** (Display > Overlay, `show_fps_counter`) |
 | Achievement pop-ups / list | none | the console dashboard's toast | **PC** (`achievement_overlays`, off) |
 | Mouse in the campaign's menus (pause menu and pages, Missions list, Team mates / Weapons) and the front end's | LMB A, RMB B, wheel up / down, X key X, Esc B (campaign; START in the front end); cursor free | - | **PC addition** (`graw2_menu_mouse`, on) |
-| Campaign Hor+ on wide windows | test switch only (`graw2_wide_aspect`, 0) | 16:9 picture | **PC** (in progress, PLAN 7.6) |
+| Mouse over a menu row selects it (both programs) | **not run yet** (`graw2_mouse_rows`, on; NOTES 44) | - | **PC addition** |
+| Hor+ on wide windows, campaign and multiplayer | made at the projection, **not run yet**; test switch (`graw2_wide_aspect`, 0; NOTES 45) | 16:9 picture | **PC** (in progress, PLAN 7.6) |
+| Field of view in play | **not run yet** (`graw2_field_of_view`, 0 = the console's 74 degrees; NOTES 45) | fixed | **PC addition** |
+| Mouse cursor in the menus' style (both programs) | **not run yet** (`menu_cursor`, on; `menu_cursor_scale`; NOTES 45) | - | **PC addition** |
 
 Still open:
 - Front-end main menu and campaign menus against footage (none found yet with these screens).

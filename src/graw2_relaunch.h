@@ -25,6 +25,14 @@
 #if defined(_WIN32)
 #include <windows.h>
 #include <shellapi.h>
+#else
+#include <cerrno>
+#include <csignal>
+#include <iterator>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <thread>
+#include <unistd.h>
 #endif
 
 REXCVAR_DEFINE_STRING(input_script_after_launch, "", "Input",
@@ -72,6 +80,52 @@ inline std::wstring QuoteArgument(const std::wstring& a) {
   q.append(backslashes * 2, L'\\');
   q.push_back(L'"');
   return q;
+}
+#else
+// This process's arguments (without the program name), as given.
+inline std::vector<std::string> OwnArguments() {
+  std::ifstream in("/proc/self/cmdline", std::ios::binary);
+  const std::string all((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  std::vector<std::string> out;
+  for (size_t at = 0; at < all.size();) {
+    const size_t end = std::min(all.find('\0', at), all.size());
+    out.push_back(all.substr(at, end - at));
+    at = end + 1;
+  }
+  if (!out.empty()) out.erase(out.begin());
+  return out;
+}
+
+// Starts exe with these arguments in its own folder; its process id, or -1.
+inline pid_t Spawn(const std::filesystem::path& exe, std::vector<std::string> args) {
+  args.insert(args.begin(), exe.string());
+  std::vector<char*> argv;
+  for (std::string& a : args) argv.push_back(a.data());
+  argv.push_back(nullptr);
+  const std::string dir = exe.parent_path().string();
+  const pid_t pid = fork();
+  if (pid == 0) {  // only async-signal-safe calls here: the parent has threads
+    if (chdir(dir.c_str()) == 0) execv(argv[0], argv.data());
+    _exit(127);
+  }
+  return pid;
+}
+
+// Waits for a program Spawn started: its exit code; -1 when it was stopped after the time limit (0 = no limit).
+inline int WaitFor(pid_t pid, std::chrono::seconds limit) {
+  const auto start = std::chrono::steady_clock::now();
+  int status = 0;
+  for (;;) {
+    const pid_t r = waitpid(pid, &status, limit.count() ? WNOHANG : 0);
+    if (r == pid) return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+    if (r < 0 && errno != EINTR) return -1;
+    if (limit.count() && std::chrono::steady_clock::now() - start > limit) {
+      kill(pid, SIGKILL);
+      waitpid(pid, &status, 0);
+      return -1;
+    }
+    if (r == 0) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
 }
 #endif
 
@@ -126,11 +180,41 @@ inline bool LaunchProgram(const std::string& guest_path, uint32_t flags, const s
               launch_data.size(), exe.filename().string(), pi.dwProcessId);
   return true;
 #else
-  (void)flags;
-  (void)launch_data;
-  (void)user_data_root;
-  REXLOG_ERROR("graw2: switching programs is not done on this platform yet ('{}')", guest_path);
-  return false;
+  const auto exe = rex::filesystem::GetExecutableFolder() / exe_name;
+  std::error_code ec;
+  if (!std::filesystem::exists(exe, ec)) {
+    REXLOG_ERROR("graw2: '{}' needs {}, which is not next to this program", guest_path, exe.string());
+    return false;
+  }
+  // The launch data goes in the user-data folder: a release's own folder may be read-only.
+  const auto root = std::filesystem::absolute(user_data_root.empty() ? exe.parent_path() : user_data_root, ec);
+  std::filesystem::create_directories(root, ec);
+  const auto data_file = root / "launch_data.bin";
+  {
+    std::ofstream out(data_file, std::ios::binary | std::ios::trunc);
+    out.write(reinterpret_cast<const char*>(launch_data.data()), std::streamsize(launch_data.size()));
+    if (!out) {
+      REXLOG_ERROR("graw2: could not write {}", data_file.string());
+      return false;
+    }
+  }
+  const std::string next_script = REXCVAR_GET(input_script_after_launch);
+  std::vector<std::string> args;
+  for (const auto& a : OwnArguments()) {
+    if (a.rfind("--launch_data_file", 0) == 0 || a.rfind("--input_script_after_launch", 0) == 0) continue;
+    if (!next_script.empty() && a.rfind("--input_script=", 0) == 0) continue;
+    args.push_back(a);
+  }
+  if (!next_script.empty()) args.push_back("--input_script=" + next_script);
+  args.push_back("--launch_data_file=" + data_file.string());
+  const pid_t pid = Spawn(exe, std::move(args));
+  if (pid < 0) {
+    REXLOG_ERROR("graw2: could not start {} (error {})", exe.string(), errno);
+    return false;
+  }
+  REXLOG_INFO("graw2: '{}' (flags {:08X}, {} bytes of launch data) -> started {} (pid {})", guest_path, flags,
+              launch_data.size(), exe_name, pid);
+  return true;
 #endif
 }
 
@@ -171,8 +255,26 @@ inline bool RestartSelf() {
   REXLOG_INFO("graw2: restart: started {} (pid {}); this one closes", exe.filename().string(), pi.dwProcessId);
   return true;
 #else
-  REXLOG_ERROR("graw2: restart is not done on this platform yet");
-  return false;
+  std::error_code ec;
+  const auto exe = std::filesystem::read_symlink("/proc/self/exe", ec);
+  if (ec) return false;
+  const std::string next_script = REXCVAR_GET(input_script_after_launch);
+  std::vector<std::string> args;
+  for (const auto& a : OwnArguments()) {
+    if (a.rfind("--input_script=", 0) == 0 || a == "--input_script" || a.rfind("--input_script_after_launch", 0) == 0 ||
+        a.rfind("--graw2_restart_wait_pid", 0) == 0)
+      continue;
+    args.push_back(a);
+  }
+  if (!next_script.empty()) args.push_back("--input_script=" + next_script);
+  args.push_back("--graw2_restart_wait_pid=" + std::to_string(getpid()));
+  const pid_t pid = Spawn(exe, std::move(args));
+  if (pid < 0) {
+    REXLOG_ERROR("graw2: restart: could not start {} (error {})", exe.string(), errno);
+    return false;
+  }
+  REXLOG_INFO("graw2: restart: started {} (pid {}); this one closes", exe.filename().string(), pid);
+  return true;
 #endif
 }
 
@@ -215,6 +317,24 @@ inline void CaptureFrontEndBootShaders() {
   CloseHandle(pi.hProcess);
   REXLOG_INFO("graw2: shader build: front end's boot shaders captured in {:.1f} s (exit code {})",
               std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(), code);
+#else
+  std::vector<std::string> args;
+  for (const auto& a : OwnArguments()) {
+    if (a.rfind("--build_shaders", 0) == 0 || a.rfind("--shader_build_progress_file", 0) == 0) continue;
+    args.push_back(a);
+  }
+  for (const char* a : {"--build_shaders=false", "--graw2_capture_boot_shaders=true", "--headless=true",
+                        "--audio_mute=true", "--fullscreen=false", "--vulkan_offline_pipelines=false"})
+    args.push_back(a);
+  const auto start = std::chrono::steady_clock::now();
+  const pid_t pid = Spawn(rex::filesystem::GetExecutableFolder() / "graw2", std::move(args));
+  if (pid < 0) {
+    REXLOG_ERROR("graw2: shader build: could not start the front end's boot (error {})", errno);
+    return;
+  }
+  const int code = WaitFor(pid, std::chrono::seconds(300));
+  REXLOG_INFO("graw2: shader build: front end's boot shaders captured in {:.1f} s (exit code {})",
+              std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(), code);
 #endif
 }
 
@@ -245,7 +365,15 @@ inline void BuildOtherProgramShaders(const std::string& exe_name) {
   CloseHandle(pi.hProcess);
   REXLOG_INFO("graw2: shader build: {} finished (exit code {})", exe.filename().string(), code);
 #else
-  (void)exe_name;
+  const auto exe = rex::filesystem::GetExecutableFolder() / exe_name;
+  std::error_code ec;
+  if (!std::filesystem::exists(exe, ec)) return;
+  const pid_t pid = Spawn(exe, OwnArguments());
+  if (pid < 0) {
+    REXLOG_ERROR("graw2: shader build: could not start {} (error {})", exe.string(), errno);
+    return;
+  }
+  REXLOG_INFO("graw2: shader build: {} finished (exit code {})", exe_name, WaitFor(pid, std::chrono::seconds(0)));
 #endif
 }
 
