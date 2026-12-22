@@ -1148,11 +1148,12 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       Windows file times, so ninja saw an edited file as older than its object; `tools/wsl_sync.sh` now touches what it
       copies). **dk11_texload (Deck, mission 1 at the start, 1280x720 drawn, one run, sides alternated):** stock 29.82 / 29.29 /
       29.32 ms (33.5 / 34.1 / 34.1 FPS, 12.4 / 12.3 / 12.2 W), direct 27.82 / 27.28 ms (36.0 / 36.6 FPS, 12.5 / 12.6 W): **2.0 ms
-      less a frame**. In the trace the copies went from 3.1-3.5 to 0.85 ms, untiling from 2.2-2.6 to 3.2. The pictures look the
-      same by eye; the scene moves, so an exact comparison is still to do (pause_own.txt has one with the world paused).
+      less a frame**. In the trace the copies went from 3.1-3.5 to 0.85 ms, untiling from 2.2-2.6 to 3.2. Pictures with
+      the world paused (pause12, PC, one run): direct against stock differs by 0.37 / 0.44 (median row, of 255), stock against
+      stock by 0.52 (the menu's moving bands and noise), so no difference is seen.
       Still off: a second run is needed (dk12_texload). With the switch on at start its three pipelines are now built then.
     - Same switch, mip levels: each level has its own view now; only the packed mip tail still goes through the buffer.
-      Built on Windows, **not run yet:** pause12 (pictures), fps2_m01 (time).
+      Pictures: pause12 above. Time: **not run yet** (fps2_m01 on the PC, dk12_texload on the Deck).
     - Next if that holds: the full resolves (2x MSAA, 10-bit) and float depth resolves straight from the render target. A
       dump serves two resolves here, so about 0.4 ms for the color dumps is **expected, not measured**.
     - **`graw2_fence_wait_us` = 100 is the Linux default now.** Mission 1 again (dk6_m01): stock 15.0 / 15.0 / 15.0 W at 33.6 / 34.2 /
@@ -1164,10 +1165,11 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       the Deck. Off until a second run; `gpu_command_thread_cpu` 0 changes nothing.
     - **Pause menu hooks** (campaign/src/graw2_ai_pause.cpp + graw2_pause.cpp; `graw2_pause_own`, off): the stock page 0 isn't
       drawn, picks come from `graw2_pause_pick`, the game does the rest itself (sounds, popups, the world's pause).
-      dk9_pause (Deck): PC settings, Options, Restart and Play picks work and the world stops and goes on. Two faults: the
-      stock page was still drawn (the page is known by a handle there, not by its address), and a pick was taken while the
-      restart question was open. Both fixed in the code, **not run yet:** pause12 (pause_own.txt). Still to find: which rows
-      are switched off.
+      dk9_pause (Deck): PC settings, Options, Restart and Play picks work and the world stops and goes on. Two faults: a
+      pick was taken while the restart question was open (fixed, seen in pause12), and the stock page is still drawn (also in
+      pause12). A widget handle is 0x00WWPPSS (screen, page in it, widget in that: `sub_823E1E20`); the first fix took the
+      screen for the page. Fixed again, and `graw2_pause_rows_on` now lists the rows that can be picked. **Not run yet:**
+      pause13.
     - **Pointing in the campaign's pause menu** (rows6_camp_4): the row under the mouse is the one lit, on three rows.
     - **PC, mission 1 uncapped** (fps1_m01_4, `-Timing`, RTX 4090, 1280x720 drawn, one run; frames drawn): at the start 147.8 / 150.6
       FPS, with `vulkan_submit_thread` 165.7; after the walk 157.0 / 160.5, with it 179.1. The command thread's 1.5 ms a frame in

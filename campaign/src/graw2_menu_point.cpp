@@ -47,7 +47,7 @@ namespace graw2 {
 
 bool MenuMouseOn();  // graw2_menu_mouse.cpp: a menu is up and the mouse works in it
 void PointMouseAt(float x, float y);
-bool HidePage(uint8_t* base, uint32_t page);  // graw2_pause.cpp (campaign)
+bool HidePage(PPCContext& ctx, uint8_t* base, uint32_t page);  // graw2_pause.cpp (campaign)
 
 namespace {
 
@@ -295,6 +295,13 @@ bool Select(PPCContext& ctx, uint8_t* base, const Row& r, uint32_t) {
 
 }  // namespace
 
+#if !defined(GRAW2_FRONT_END)
+// A widget's own function without arguments (graw2_pause.cpp).
+uint32_t CallWidget(PPCContext& ctx, uint8_t* base, uint32_t widget, uint32_t slot) {
+  return CallSlot(ctx, base, widget, slot, {widget});
+}
+#endif
+
 // The row under the mouse gets the focus, if the mouse moved. On the thread that hands the menus their keys.
 void PointAtRows(PPCContext& ctx, uint8_t* base) {
   if (g_rows.empty()) return;
@@ -405,7 +412,7 @@ REX_HOOK_RAW(sub_823E1AB0) {
 
 // A page's draw (a sub-page draws inside its page's).
 REX_HOOK_RAW(sub_826B9288) {
-  if (graw2::HidePage(base, ctx.r3.u32)) return;
+  if (graw2::HidePage(ctx, base, ctx.r3.u32)) return;
   graw2::g_pages.push_back(ctx.r3.u32);
   __imp__sub_826B9288(ctx, base);
   graw2::g_pages.pop_back();
