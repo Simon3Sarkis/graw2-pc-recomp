@@ -1,12 +1,31 @@
 # Ghost Recon Advanced Warfighter 2 (Xbox 360) PC port: plan
 
+## Resume here (paused 2026-12-22 05:55 on the owner's word)
+
+Nothing of this port is running or waiting, on the PC or the Deck. The queued scripts are stopped: start them again as below (`work/` is on this PC only).
+
+**Unfinished code, not built** (NOTES 72, 76), or built in bin_49 but not run (NOTES 75): in the working tree, and saved as local branch `wip-pause` here and in the SDK (not pushed).
+To main only after its run. What it is: `debug_link_only_ps` and the texture layout lock; our menu stays up until the console's Options page is there; mouse aim in
+multiplayer; field of view leaves the intro alone; the drawing-step switch; mouse and keys posted in PC tests; direct texture loads as the Windows default; the driver cache's limit.
+
+**In this order:**
+1. `work/chain61.sh`: the build, into work/bin_50 and bin_50fe; then pause_handover_m00 (no bright game around Options; field of view 95 in the intro and in play).
+   Wait for "build done" (work/bin_50/.done) before the next.
+2. `work/chain60.sh`: g3f (the 4K crash: `debug_link_only_ps` first, then the one-colour shader), cache_cap2b (the driver cache's limit), pause_mouse_m00
+   (mouse and keys in our menu, and which step draws the yellow square). g3f and pause_mouse_m00 use bin_50 if it is there.
+3. `work/deck49.sh` (Deck, build bin_47 on it): dk22_mouse, our menu with mouse and keys to Quit to Desktop, in a 1920x1080 display.
+4. Then by their results: g3f says where the 4K fix goes; cap2 passed = the limit to main and SDK-FIXES for all five games; hide the yellow square; the menu on by
+   default only when mouse, keys and the hand-over are right. After that the list below.
+
+None of these runs has started, so their names are free.
+
 ## Update (2026-12-22, 03:00): NOTES 48 to 61
 
 1. **G3, the 4K crash in mission 0's intro: 14 of 14 runs that reached the moment with offline pipelines lost the GPU** (NOTES 57, 59, 60), at the cut to the
    soldier. 3x is the default on a 4K display, so this comes before a release. Found: only the draws of pixel shader
-   5F5A757A3BBA94EF, and only with offline pipelines (NOTES 62). Its library, link, SPIR-V inputs, layouts and formats are ruled out (NOTES 66, 71, 72). Next: g3f, then `debug_link_only_ps`; then a fix that builds nothing in play.
+   5F5A757A3BBA94EF, and only with offline pipelines (NOTES 62). Its library, link, SPIR-V inputs, layouts and formats are ruled out (NOTES 66, 71, 72). Next, after 14:30: `debug_link_only_ps` and g3f in one go (NOTES 76); then a fix that builds nothing in play.
 2. **The port's pause menu** (NOTES 53, 61): opens and looks right on PC and Deck (NOTES 63, 64), off by default (`graw2_pause_menu`). Every row but Quit to Desktop
-   seen with a controller (NOTES 69). Next: mouse and keyboard and the objective square (pause_mouse_m00), the squad's diamonds; then another language, 21:9, 4K.
+   seen with a controller (NOTES 69). Next: mouse and keyboard and the objective square (pause_mouse_m00), no bright game around the Options page (written, pause_handover_m00, NOTES 76), the squad's diamonds; then another language, 21:9, 4K.
 3. **Direct texture loads above 1x** (`vulkan_storage_image_texture_loads`): mission 1 at 4K 42-44 -> 95-98 FPS, mission 4 about 36 -> 70 at the start (NOTES 54).
    To be the Windows default (NOTES 70), held back until a run has had it on from the start.
 4. **60 on a variable refresh display** (`vblank_from_display_steady`, NOTES 55, 58): second version, effect not proven (the display didn't flap).
@@ -208,7 +227,7 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
       Shift run / Ctrl prone, the bindings list named after the game's actions (`Options::key_bindings`).
       Owner (2026-12-19): like GRIN, X = use, E = peek right (Q / E free until a peek exists; Q dropped from RB).
    3. **Direct mouse aim: written for both programs (2026-12-21, NOTES 48)**, `graw2_mouse_aim`, on. Test
-      `tests/input/camp_mouse_aim.txt` + `tools/aim_check.py`: right at 34-39 FPS (Deck), the 60 setting and 125-219 FPS (PC); multiplayer needs a match first.
+      `tests/input/camp_mouse_aim.txt` + `tools/aim_check.py`: right at 34-39 FPS (Deck), the 60 setting and 125-219 FPS (PC); multiplayer: three faults corrected by reading (NOTES 76), not built, needs a match.
    4. Mouse in the menus: done in the campaign (pause menu and pages, Missions list, Team mates / Weapons; NOTES 36 /
       37) and the front end (fmouse1; always menu mode there: no multiplayer match is reached in the port, the MAGMA
       dispatch `sub_823EF478` is where a match signal would come from). Open: keyboard prompts in the game's style.

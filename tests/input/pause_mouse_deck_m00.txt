@@ -1,0 +1,44 @@
+# Campaign, mission 0, Steam Deck: the port's pause menu with mouse and keyboard only, through the window's own events (RUN=run_nested.sh
+# SIZE=1920x1080, post_input.sh; at 1280x720 the menu makes its text larger and the rows lie lower). Flags and pictures 1-11 as pause_mouse_m00.txt; 12 = the Quit to Desktop question, then Yes ends the run.
+0      log pause mouse start
++0     waitpixel 300 196 184 92 65 45 90000
++2500  press DOWN 150
++800   press A 150
++3800  press A 150
++3000  press A 150
++0     waitset graw2_play_tick 1 90000
++0     set clock_test_speed 4
++10000 set clock_test_speed 1
++1500  snap do_01_key_Escape
++2500  require graw2_pause_menu_up 1
++0     set present_capture_burst 1
++500  snap do_02_move_200_393
++1000 set present_capture_burst 1
++500  snap do_03_key_Down
++1000 set present_capture_burst 1
++500  snap do_04_key_Return
++1200 set present_capture_burst 1
++500  snap do_05_click_479_240
++1000 set present_capture_burst 1
++500  snap do_06_click_904_415
++1000 set present_capture_burst 1
++500  snap do_07_click_697_240
++700  snap do_08_move_700_500
++500  snap do_09_wheel_-4
++1000 set present_capture_burst 1
++500  snap do_10_rclick_700_900
++1000 set present_capture_burst 1
++500  snap do_11_click_200_274
++1200 set present_capture_burst 1
++500  snap do_12_click_438_563
++1200 set present_capture_burst 1
++300   require graw2_pause_menu_up 1
++500  snap do_13_key_Escape
++1700 set present_capture_burst 1
++500  snap do_14_key_Escape
++2500 require graw2_pause_menu_up 1
++500  snap do_15_click_200_571
++1200 set present_capture_burst 1
++500  snap do_16_click_563_563
++8000 log Quit to Desktop did nothing
++0    quit

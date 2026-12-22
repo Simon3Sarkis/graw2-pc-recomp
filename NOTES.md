@@ -1555,3 +1555,31 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     Deck's pause_mouse_deck_m00 and pause_ref_m00, `vulkan_storage_image_texture_loads` as the Windows default, the driver pipeline cache's limit, the neutral
     volume text. **Not built either:** `debug_link_only_ps` and the texture layout lock (72).
     - In the pushed menu, built but not run since: `graw2_pause_hide_marks` on from the start (it was switched on in the runs) and the quieter log.
+
+76. **2026-12-22 (05:10) - written while the PC is taken; nothing here is built or run.** The build and its runs wait in work/chain61.sh (after 14:30, into work/bin_50).
+    - **The bright game between our menu and the console's Options page (74).** Our menu now stays up, without input, until a page of the game's own is drawn that was
+      not drawn while its list was up, then fades out over it; none within 1 s = it closes anyway, and the log says so. On the way back it opens in the frame
+      in which the game asks for its list again, on the same row, at full strength (SDK: a menu opened with a `focus` row doesn't fade in). **Test:**
+      pause_handover_m00: no picture of the bright game without a menu; the log says "the game's page is there" and "back with".
+    - **Mouse aim in multiplayer, by reading: the place is right, three faults.** The soldier's update (`sub_82552DD0`) goes aim assist, yaw (`sub_824E2CF0`), pitch
+      (`sub_824DF1B0`); the port turns there. (1) The computer's soldiers that this machine runs (a co-op host) take the same way with an angle instead of
+      a rate: they would have taken the mouse, or counted as a second player. Now only soldiers with the game's own person bit (+ 0x6A4, bit 1). (2) Left / right and up / down were
+      reversed: the stick's curve (`sub_821C1530`) is GRAW's, and GRAW's pictures show that a growing yaw turns left and a growing pitch looks down.
+      (3) "Sensitivity while aiming" applied always: + 0x508 is the magnification, 1 without a zoom, and the test was "> 0". Now "> 1.01". GRAW has (3) too. **Test:** a
+      multiplayer match with the mouse: right turns right, up looks up. No run has reached a match with the mouse yet, so the signs rest on GRAW.
+    - **Field of view in the intro (50): the camera's own far plane tells.** The AI DLL sets up the player's camera with near 0.1 and far 2100
+      (`sub_88220210`); the scenes get far 30000. Four logs of mission 0 and one of mission 1 have both: in mission 0 the
+      1.6 rad camera with 2100 first comes 30 s after the start, when the pictures (dk14_fov95_m00 03_intro) show the soldier in the street with the HUD; zoomed in it is 2100 too
+      (field 0.95). Before the scene's first frame there is one frame with 2100 (mission 0) or half a second (mission 1): those would be wide (**not looked at**). So the
+      setting now only widens a camera with near below 0.2 and far below 20000, instead of "the player camera's update ran". Other functions that set 30000 may
+      be a gunner's seat: there the console's view would stay (**not checked**, needs a mission with one). The loading's last frames have far 1500: widened. **Test:** the
+      same run with the setting at 95 (pause_handover_m00): f05, the only picture of the intro, as in fast_m00; f10-n1 wider.
+    - **G3:** g3f now starts with `debug_link_only_ps` on the new build, if that is ready; if that is fine, the same build without the switch, to see that it still loses the
+      GPU. Then the one colour; the two finer variants only if the one colour is fine.
+
+77. **2026-12-22 (05:20) - the console's own list never shows the bright game around Options; mouse and keys on the Deck, half checked** (dk21, bin_47).
+    - **dk21_ref** (the console's list, `graw2_pause_menu=false`, pictures 25-44 and 51-66 of 98 looked at): into Options and back, its head bar and the dimmed game stay up in every picture. So the
+      bright game of 74 was ours alone, and the hand-over of 76 is right to keep our menu up. Its three other bursts were not needed.
+    - **dk21_mouse** (nested display, 1280x720): Esc opens our menu, the mouse picks a row, DOWN moves on, Enter takes it, and the help line shows Enter and Esc. The rest
+      was **not checked**: the test's places are for 1080p and up, at 1280x720 the menu's text is larger and its rows lie lower, so the run ended up in the console's Options page
+      and stopped itself (there click, wheel and right click work as before). Again as dk22_mouse at 1920x1080. pause_mouse_m00 on the PC (2560x1440) has the right places.

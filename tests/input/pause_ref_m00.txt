@@ -1,0 +1,33 @@
+# Campaign, mission 0: the console's own pause list, every picture of its steps (graw2_pause_menu=false), to compare with the port's menu in
+# pause_menu_m00.txt: is there a bright moment between the list and Options, and back? Needs --graw2_test_all_missions=true
+# --graw2_pause_menu=false --hid_virtual_pad=xboxone --present_capture_interval_ms=600000. Fast way in.
+0      log pause reference start
++0     waitpixel 300 196 184 92 65 45 90000
++2500  press DOWN 150
++800   press A 150
++3800  press A 150
++3000  press A 150
++0     waitset graw2_play_tick 1 90000
++0     set clock_test_speed 4
++10000 set clock_test_speed 1
++1500  log 1 open with START
++0     set present_capture_burst 24
++30    press START 250
++2500  log 2 the list
++0     set present_capture_burst 1
++500   press DOWN 120
++500   press DOWN 120
++500   press DOWN 120
++700   log 3 the row for Options
++0     set present_capture_burst 1
++500   log 4 into Options
++0     set present_capture_burst 24
++30    press A 250
++2500  log 5 back with B
++0     set present_capture_burst 24
++30    press B 250
++2500  log 6 close with START
++0     set present_capture_burst 24
++30    press START 250
++2500  snap play
++500   quit
