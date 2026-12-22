@@ -1191,3 +1191,5 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       widget's slot 80 isn't what changes it. Nor do the page's listeners (tried, rows7_front_1: same old text). The widget's own do (widget + 36, their slot
       36), told by `sub_823EF318` at the end of `sub_823DB9D8` (`sub_8223A188`, codes 37-40). The mouse now calls that.
       **Not run yet:** rows8_front.
+    - **Goggles pictures on the current build:** mission 1 by day (gog1_m01, 20_reload) mean RGB (226, 229, 237), as before and
+      within the console footage's 225-248 (NOTES 43). Missions 2, 4 (day), 5, 10 (night): **not run yet** (gog1_m02 ... m10).
