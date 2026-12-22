@@ -1234,8 +1234,10 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       shooting 6.555, 6.580 / 6.600; 20 single counts 0.396 / 0.440 (the rest is under the 0.001 rad test and waits for the next
       turn). Furthest off 0.133. The stick turns before and after the mouse, up looks up.
       The first run had mouse up and down swapped; fixed, and right in dk15_aimunl (angles and pictures ma_down, ma_stick_up).
-    - **Not run yet:** aim60_m00 (PC, 60) and aim_unl_m00 (PC, unlocked, for the high rates and `graw2_high_fps_slow_turns`:
-      the slow stick step turned 11.821 degrees at 34-39 FPS; compare).
+    - **Unlocked on the PC** (aim_unl_m00, 1280x720 inside, 125-219 FPS during the steps): 500 counts 11.000, 300 up / down 6.600;
+      aiming 10.923 / 10.987 of 11.000, 44.101 of 44.000; shooting 6.461 of 6.600; furthest off 0.139. The slow stick step turned
+      11.475 degrees (11.821 at 34-39 FPS on the Deck, one run each), the full stick 42.498 (42.472): the stick keeps its speed.
+    - **Not run yet:** aim60_m00 (PC, a real 60), and how it feels in the hand: every step here comes from a script.
     - The tactical map's cursor turned up on the way: `sub_88261B88` / `sub_88262540` / `sub_88262E58`, position at + 24 / + 28. A mouse
       could move it directly too; not done.
 
@@ -1251,3 +1253,9 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       after mission 1 was picked, every switch stock at that point, no other game. The AI DLL was 22 s old (the exe 22 min): again right after a
       new build (the pattern in NOTES 21). **So whether direct loads give the same pixels at 4K is still not known**; queued again as
       loads_pause_4kb from a kept copy. The queue wrote "exit 0" for the crash: `work/gr4.sh` reads the game's own exit code.
+    - **Direct texture loads on the Deck, second run** (dk14_texload, mission 1 at the start, 1280x720, unlocked): stock 33.5 / 34.2 / 34.2 FPS
+      (29.8 / 29.2 / 29.2 ms), direct 37.0 / 37.6 (27.0 / 26.6 ms): 2.6 ms less a frame (first run 2.0). Power 12.2 W stock, 12.5-12.8 W
+      direct, at the higher rate. Before it becomes the Deck's default: the same pixels there, dk14_pause's p02 / p02b / p02c.
+    - **Goggles, missions 2, 4, 5, 10** (Deck, dk14_gog_m*, 20_reload): by day near white with faint outlines (mean RGB 231 233 245 in
+      mission 2, 203 207 218 in 4), by night grey and clear (143 146 145 in 5, 116 123 118 in 10). The same look as mission 1 and
+      the console's footage (NOTES 43); not laid beside console frames of these missions.
