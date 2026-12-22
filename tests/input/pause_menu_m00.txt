@@ -19,7 +19,7 @@
 +0     require graw2_play_tick 1
 +500   log 1 open with START, every picture
 +0     set present_capture_burst 24
-+30    press START 120
++30    press START 250
 +2500  log 2 main
 +0     set present_capture_burst 1
 +200   require graw2_pause_menu_up 1
@@ -28,10 +28,10 @@
 +500   press DOWN 90
 +700   log 3 two rows down
 +0     set present_capture_burst 1
-+300   set graw2_pause_hide_hud false
-+700   log 4 the same with the HUD
++300   set graw2_pause_hide_marks false
++700   log 4 the same with the marks over the world
 +0     set present_capture_burst 1
-+300   set graw2_pause_hide_hud true
++300   set graw2_pause_hide_marks true
 +500   press UP 90
 +500   press A 90
 +900   log 5 the restart question
@@ -43,20 +43,18 @@
 +400   press DOWN 90
 +400   log 7 options, every picture
 +0     set present_capture_burst 24
-+30    press A 90
++30    press A 250
 +2500  log 8 the game's options
 +0     set present_capture_burst 1
 +500   log 9 back with B, every picture
 +0     set present_capture_burst 24
-+30    press B 120
++30    press B 250
 +2500  log 10 our menu again
 +0     set present_capture_burst 1
 +200   require graw2_pause_menu_up 1
 +0     set present_capture_burst 1
 +400   press DOWN 90
-+400   press DOWN 90
-+400   press DOWN 90
-+400   press A 90
++400   press A 150
 +900   log 11 settings page
 +0     set present_capture_burst 1
 +400   press RB 90
@@ -74,7 +72,7 @@
 +0     set present_capture_burst 1
 +500   log 13 close with START, every picture
 +0     set present_capture_burst 24
-+30    press START 120
++30    press START 250
 +2500  log 14 play
 +0     set present_capture_burst 1
 +500   press START 120
@@ -83,11 +81,11 @@
 +0     set present_capture_burst 1
 +500   press START 120
 +1500  press DOWN 90
-+400   press A 90
-+700   press UP 90
++400   press A 150
++900   press RIGHT 90
 +500   log 16 restart, Yes, every picture
 +0     set present_capture_burst 40
-+30    press A 90
++30    press A 250
 +3000  set present_capture_burst 1
 +20000 log 17 the mission starts again
 +0     set present_capture_burst 1

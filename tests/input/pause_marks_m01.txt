@@ -1,0 +1,56 @@
+# Campaign, mission 1: what is still drawn over the world behind the port's pause menu, with graw2_pause_hide_marks off and on; in the
+# normal view and while aiming (LT held: is the weapon still there?). Flags: --graw2_test_all_missions=true
+# --graw2_pause_menu=true --hid_virtual_pad=xboxone --present_capture_interval_ms=600000 --graw2_log_views=true. To look at: m2 against
+# m1 and a2 against a1 (squad marks, orange ticks, arrows gone; the weapon and the soldiers still there), m3 = m1.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++800   log step
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++500   press A 150
++4000  log step
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  log step
++500   log step
++3000  log before
++0     require graw2_play_tick 1
++500   snap m0_play
++300   press START 120
++1500  require graw2_pause_menu_up 1
++0     snap m1_marks
++0     set debug_log_frame_timing 5
++0     set present_capture_burst 1
++500   set graw2_pause_hide_marks true
++700   snap m2_hidden
++0     set present_capture_burst 1
++500   set graw2_pause_hide_marks false
++700   snap m3_marks_again
++300   press START 120
++1500  trigger L 1 14000
++1500  snap a0_aim_play
++500   press START 120
++1500  require graw2_pause_menu_up 1
++0     snap a1_marks
++500   set graw2_pause_hide_marks true
++700   snap a2_hidden
++700   press DOWN 90
++500   set present_capture_burst 1
++700   press START 120
++1500  snap a3_after
++500   quit

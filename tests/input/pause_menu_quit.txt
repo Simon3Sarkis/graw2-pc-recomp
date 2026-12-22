@@ -25,15 +25,16 @@
 +2500  log 2 our menu again
 +0     require graw2_pause_menu_up 1
 +0     set present_capture_burst 1
-+400   press UP 90
-+400   press UP 90
-+700   press A 90
-+900   log 3 quit question or the row above the last
++400   press DOWN 90
++400   press DOWN 90
++400   press DOWN 90
++700   press A 150
++900   log 3 the quit question (the focus came back to the headquarters row)
 +0     set present_capture_burst 1
 +500   press RIGHT 90
 +500   log 4 Yes, every picture
 +0     set present_capture_burst 40
-+30    press A 90
++30    press A 250
 +15000 log 5 after quitting
 +0     set present_capture_burst 1
 +3000  set present_capture_burst 1

@@ -4,13 +4,13 @@
 
 1. **G3, the 4K crash in mission 0's intro: 14 of 14 runs that reached the moment with offline pipelines lost the GPU** (NOTES 57, 59, 60), at the cut to the
    soldier. 3x is the default on a 4K display, so this comes before a release. Found: only the draws of pixel shader
-   5F5A757A3BBA94EF, and only with offline pipelines (NOTES 62). Next: why, work/chain44.sh; then a fix that builds nothing in play.
-2. **The port's pause menu** (NOTES 53, 61): written, off by default (`graw2_pause_menu`), never seen open yet. Next: dk19_pausemenu, dk19_pausequit (Deck),
-   pause_often2_m01 (PC); then keys and mouse, another language, 21:9, 4K.
+   5F5A757A3BBA94EF, and only with offline pipelines (NOTES 62). Its library, link, SPIR-V inputs, layouts and formats are ruled out (NOTES 66, 71, 72). Next: g3f, then `debug_link_only_ps`; then a fix that builds nothing in play.
+2. **The port's pause menu** (NOTES 53, 61): opens and looks right on PC and Deck (NOTES 63, 64), off by default (`graw2_pause_menu`). Every row but Quit to Desktop
+   seen with a controller (NOTES 69). Next: mouse and keyboard and the objective square (pause_mouse_m00), the squad's diamonds; then another language, 21:9, 4K.
 3. **Direct texture loads above 1x** (`vulkan_storage_image_texture_loads`): mission 1 at 4K 42-44 -> 95-98 FPS, mission 4 about 36 -> 70 at the start (NOTES 54).
-   Default once loads_pause3_4k_m01 shows the same pixels.
+   To be the Windows default (NOTES 70), held back until a run has had it on from the start.
 4. **60 on a variable refresh display** (`vblank_from_display_steady`, NOTES 55, 58): second version, effect not proven (the display didn't flap).
-5. **Driver pipeline cache** grows without end (11 GB here): limit written (NOTES 60), cache_cap1 / cap2 not run yet.
+5. **Driver pipeline cache** grows without end (11 GB here): limit written (NOTES 60), cache_cap1 passed (NOTES 73), cache_cap2b not run yet.
 
 ## Update (2026-12-21, light round; code only, nothing run): NOTES 43, 44
 

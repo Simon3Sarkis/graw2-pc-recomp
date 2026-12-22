@@ -35,9 +35,10 @@ REXCVAR_DEFINE_INT32(graw2_pause_menu_up, 0, "GRAW2/Debug", "Internal: 1 while t
 // Off until a run has shown it working (NOTES 61).
 REXCVAR_DEFINE_BOOL(graw2_pause_menu, false, "GRAW 2",
                     "Campaign: the port's pause menu, with PC Settings and Quit to Desktop. Off: the console's");
-REXCVAR_DEFINE_BOOL(graw2_pause_hide_hud, true, "GRAW 2",
-                    "Hide the objective's square and the crosshair behind the port's pause menu. Off: they stay, as "
-                    "behind the console's");
+// Seen: the crosshair goes, the weapon stays (NOTES 69).
+REXCVAR_DEFINE_BOOL(graw2_pause_hide_marks, true, "GRAW 2",
+                    "Hide the crosshair and whatever else the game draws over the world as objects behind the port's "
+                    "pause menu. Off: they stay, as behind the console's");
 REXCVAR_DECLARE(bool, graw2_pause_own);
 REXCVAR_DECLARE(bool, graw2_pause_yes);
 REXCVAR_DECLARE(uint32_t, graw2_pause_page);
@@ -153,6 +154,7 @@ struct State {
   bool set_own = false;    // graw2_pause_own is on because of us
   bool open = false;       // our menu is up for this pause
   std::string rows;        // the rows it shows
+  std::string back_to;     // the row whose page the game shows: has the focus when the list is back
   bool chosen = false;     // a row was: wait until the game has left the list
   Clock::time_point since; // since when
   int uncover = 0;         // frames the game's pages stay hidden after its answered question
@@ -162,6 +164,7 @@ void Pick(const char* id, bool yes) {
   REXLOG_INFO("graw2 pause menu: {}{}", id, yes ? " (yes)" : "");
   REXCVAR_SET(graw2_pause_yes, yes);
   rex::cvar::SetFlagByName("graw2_pause_pick", id);
+  g.back_to = id;
   g.chosen = true;
   g.since = Clock::now();
 }
@@ -326,6 +329,7 @@ void PauseMenuFrame(PPCContext& ctx, uint8_t* base) {
   // After Quit and Restart the game doesn't say that the pause is over: play that goes on does.
   if (const int32_t play = REXCVAR_GET(graw2_play_tick); play != g.play) g.play = play, ++g.playing;
   // Counted from the pause's start: the page is there a frame before the list first ticks, after minutes of play.
+  if (!page) g.back_to.clear();
   if (!g.stalled || page != g.page) g.playing = 0;
   g.page = page;
   if (page && g.playing > 30) {
@@ -341,7 +345,7 @@ void PauseMenuFrame(PPCContext& ctx, uint8_t* base) {
 
   if (listed && (was_open ? on != g.rows && g_menu->IsOpen() : !g_menu->IsOpen())) {
     REXLOG_INFO("graw2 pause menu: {} with {}", g_menu->IsOpen() ? "new rows" : "open", on);
-    g_menu->Open(Rows(ctx, base, on));
+    g_menu->Open(Rows(ctx, base, on), g.back_to);
     g.open = true;
     g.rows = on;
   }
@@ -370,9 +374,18 @@ void PauseMenuFrame(PPCContext& ctx, uint8_t* base) {
 
 }  // namespace graw2
 
-// The renderer's lists of plain 2D shapes (view, list 0-7; the view keeps each list's count at + 1142 + 8 * list), drawn
-// after the world and before the menus: the objective's square and the crosshair.
-REX_HOOK_RAW(sub_823DCB10) {
-  if (graw2::PauseMenuCovers() && REXCVAR_GET(graw2_pause_hide_hud)) return;
-  __imp__sub_823DCB10(ctx, base);
+// The view's objects drawn over the finished world (list at + 752, count at + 758), the crosshair among them. Without a count
+// it also leaves out the 2D shapes after them.
+REX_HOOK_RAW(sub_8235FC78) {
+  const uint32_t view = ctx.r3.u32;
+  const bool hide = view && graw2::PauseMenuCovers() && REXCVAR_GET(graw2_pause_hide_marks);
+  const uint16_t count = view ? REX_LOAD_U16(view + 758) : 0;
+  static uint32_t logged = 0;  // a frame draws several views, the others without objects
+  if (count && graw2::PauseMenuCovers() && logged != count) {
+    logged = count;
+    REXLOG_INFO("graw2 pause menu: {} objects over the world{}", count, hide ? ", hidden" : "");
+  }
+  if (hide) REX_STORE_U16(view + 758, 0);
+  __imp__sub_8235FC78(ctx, base);
+  if (hide) REX_STORE_U16(view + 758, count);
 }

@@ -158,14 +158,12 @@ void LogCameraState(uint8_t* base, uint32_t camera) {
   const bool turned = g_turns != turns;
   turns = g_turns;
   if (!REXCVAR_QUERY(bool, graw2_log_views)) return;
-  const uint32_t control = REX_LOAD_U8(camera + 1555);
   const uint32_t now = uint32_t(turned) | (REX_LOAD_U8(camera + kStickOff) ? 2u : 0u) |
-                       (REX_LOAD_U8(camera + kAimMode) ? 4u : 0u) | (REX_LOAD_U8(camera + kReturning) ? 8u : 0u) |
-                       (control << 8);
+                       (REX_LOAD_U8(camera + kAimMode) ? 4u : 0u) | (REX_LOAD_U8(camera + kReturning) ? 8u : 0u);
   if (now == last) return;
   last = now;
-  REXLOG_INFO("[graw2] camera state: turn {} stick off {} aim {} returning {} control {} fov {:.4f} (update {})",
-              now & 1, now >> 1 & 1, now >> 2 & 1, now >> 3 & 1, control, LoadF(base, camera), updates);
+  REXLOG_INFO("[graw2] camera state: turn {} stick off {} aim {} returning {} fov {:.4f} (update {})",
+              now & 1, now >> 1 & 1, now >> 2 & 1, now >> 3 & 1, LoadF(base, camera), updates);
 }
 
 }  // namespace graw2

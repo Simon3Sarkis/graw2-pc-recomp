@@ -1438,3 +1438,120 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       changed versions of it with `debug_spirv_replace`.
     - Runs merged after ORDER.md 03:10: dk18_camstate is gone, the camera states are logged in dk19_pausemenu / _pausequit. New for scripts: `waitset
       <setting> <min> <ms>` and `clock_test_speed` (faster guest time on the way in), both not run yet.
+
+63. **2026-12-22 (03:29) - the port's pause menu opens and stays, and mission 1 no longer crashes on a pause** (pause_often2_m01, PC, build bin_42, one run).
+    - 41 pauses in 46 s in mission 1: our menu opened 41 times, each closed by START only, no error line, normal exit. Before the row fix
+      mission 1 crashed on its first pause with `graw2_pause_own` (NOTES 58).
+    - `require` passed twice in its scene (graw2_play_tick 3557, graw2_pause_menu_up 1). **Not run yet:** that it stops a run in the wrong scene (require_miss).
+    - The picture under the menu (snap `paused`, without our menu on it): the console's list, the HUD and the green objective square are gone.
+      **Still there:** the squad's three blue diamonds, the crosshair's orange ticks, a yellow and a green arrow.
+    - Guess: they are the objects the view draws over the finished world (`sub_8235FC78`, list at view + 752, count at + 758). New switch
+      `graw2_pause_hide_marks`, **off**: the first person weapon may be in the same list. **Not run yet:** pause_marks_m01.
+    - Our menu itself has not been looked at yet: dk19_pausemenu / _pausequit (Deck) are waiting. It stays off by default until then.
+
+64. **2026-12-22 (03:33) - our pause menu seen for the first time** (Deck, native Linux, 1920x1080, dk19_pausemenu with 156 presented pictures, dk19_pausequit
+    with 47). No crash, no error line, vibration off.
+    - **Works:** opens in about 0.1 s and fades in; the game's font, colours and texts; rows Play game, Restart mission, Ghosts' Headquarters, Options, PC
+      Settings, Quit game, Quit to Desktop; the restart question with the focus on No, No goes back to the menu; Options and Headquarters open the
+      game's own pages and B brings our menu back; START and B close it. In the pictures looked at (two sheets, 44 of 157, and all of the quit run) no
+      frame shows the console's own list or question.
+    - **`graw2_pause_hide_hud` hides nothing visible:** on and off differ in 0 pixels. The yellow objective square and the crosshair's four orange ticks stay
+      behind the menu. So the shapes of `sub_823DCB10` are something else; the guess in 53 was wrong. Next: `graw2_pause_hide_marks` (63).
+    - **Focus:** after Options or Headquarters it was on Play game. It goes back to the row the player came from now (SDK: `PauseMenu::Open(rows, focus)`).
+    - **Not tested by these runs, though the script meant to:** the restart itself (UP does not reach Yes, RIGHT does), PC Settings (the focus fault sent the
+      script into Options) and Quit game: with Yes in focus the press of A had no effect. The press was 90 ms while the pictures held the UI thread
+      for about 75 ms a frame, so it was probably missed; the code for Yes reads right. The next run uses 250 ms.
+    - **Not run yet:** dk20_pausemenu, dk20_pausequit (work/deck47.sh) with the fixes; pause_marks_m01 (PC).
+    - Field of view: turn, stick, aim mode and returning are the same in mission 0's intro and in play, so they can't tell a cutscene (50). Another sign is needed.
+
+65. **2026-12-22 (03:42) - the 4K pixel test, `require` in the wrong scene, the crash shader's SPIR-V.**
+    - **loads_pause3_4k_m01** (PC, 3x = 3840x2160, build bin_pm, mission 1 paused): stock, later, direct texture loads, stock, direct, direct with the submit
+      thread: **0 pixels differ in all five comparisons.** Still to show: that the paused frame loads textures at all after each switch, else the test
+      says nothing. pause_marks_m01 counts the loads of paused frames (`debug_log_frame_timing`). Until then `vulkan_storage_image_texture_loads` stays off.
+    - **require_miss** (PC, build bin_42, in the main menu): ended by `require` at once, exit code 3, "REQUIRED graw2_play_tick >= 1, it is '0'". With 63 checked both ways.
+    - **G3:** the 14 translations of 5F5A757A3BBA94EF at 3x (and the 14 of 786CFD40D6507A21) are valid (spirv-val, vulkan1.3, built from the SDK's
+      own sources in WSL, /root/graw2-spirv). So a fault of the driver's compiler is more likely, not proven. The dump: work/bin_42/shdump. Next: g3d.
+
+66. **2026-12-22 (03:46) - G3: the crashing shader's own translation, not how its pipeline is put together** (g3d, PC, 3x, build bin_44, one run each).
+    - 5F5A757A3BBA94EF's library built without optimisation (mode 1), without link-time data (mode 2), and the same translation as an ordinary whole pipeline
+      (mode 3): the GPU was lost in all three, 17-18 s after the camera object. So linking and link-time optimisation are not the cause.
+    - What is different from the stock pipeline, which runs: the offline translation. It reads all 15 inputs (0-14) although the vertex shader (F140C1F7ECF1DA7C)
+      writes 0-7, and zeroes the rest by a count at run time; it has the pixel-parameter branch; its centroid mask is a guess. Every offline pixel shader has the
+      first two, so on their own they don't explain why only this one fails.
+    - **Not run yet:** g3e, four runs with this shader's SPIR-V changed (`debug_spirv_replace`, work/spv): control, without inputs 8-14, without the
+      pixel-parameter branch, without centroid. All four valid (spirv-val). The control must crash, or the others say nothing.
+    - g3_2x says nothing: stopped by its 150 s limit before the intro, still preparing its shaders for that scale.
+
+67. **2026-12-22 (03:47) - mission 4, old draws against new: no answer; the submit thread: yes** (draws_m04_old_c, new_c, old_d, new_d; PC, RTX 4090, 1280x720,
+    unlocked, builds with rexgpu 476597DA05 and FBF8FE56A9, one after the other). Frames drawn per second, mean of the two "unlocked" steps:
+    - Start: old 84.5 and 67.9, new 77.4 and 88.6. Heavy spot: old 52.4 and 48.8, new 51.4 and 64.7. New is 8 % slower at the start in the first pair, 30 % faster in
+      the second. Two starts of the same build differ by up to 24 %, so this can't show the few percent the change was made for. **No third pair:** the
+      change has no switch and stays, so the answer decides nothing. A speed comparison between builds needs both sides in one run.
+    - **`vulkan_submit_thread`, compared inside each run** with the steps before and after it: start +14, +22, +20, +12 %; heavy spot +7, +17, +21, +14 %.
+      Faster in 8 of 8, with both builds. In old_c's heavy spot it was above the mean of its neighbours, not above both.
+      This supports the Windows default (still not run as a default, only switched on in a run).
+
+68. **2026-12-22 (03:53) - a fast way into mission 0** (fast_m00, PC, shared slot, build bin_45, exit 0, no error line). `waitset graw2_play_tick 1` waits for the camera,
+    `clock_test_speed 4` runs the intro (SDK 4c3d1716). In play at the latest 10 s after the camera appeared (f10), about 12 s after the mission was picked;
+    the normal way takes about 105 s. Checked once against dk19_pausemenu's p00_play: the same place, view, HUD, text and ammunition (work/sheets/fast_vs_normal.png).
+    Back at 1x the player walks normally. Use it for picture, menu and text tests; not for speed, power, sound or crash runs. On the Deck: not run yet.
+
+69. **2026-12-22 (04:20) - the pause menu, every row but Quit to Desktop, with a controller** (dk20_pausemenu, dk20_pausequit: Deck, native Linux, 1920x1080,
+    build bin_47, vibration off, exit 0, no error line; 156 and 46 presented pictures: the key ones of the first, its whole restart and all of the second looked at).
+    - **Now also seen:** Restart mission with Yes (the menu fades out, the game's own black screen, the intro starts again), Quit game with Yes (the single player
+      menu, whole, and it takes input), PC Settings with six of its seven tabs, B from there back to its row, START and B close the menu. After Options and
+      Headquarters the focus is on the row the player came from. No picture shows the console's list or question.
+    - Quit with a 250 ms press worked: the 90 ms press of dk19 was lost while pictures were saved (64).
+    - **`graw2_pause_hide_marks`** hides the crosshair's four ticks and nothing else in mission 0 (504 pixels, all in that place); the weapon
+      stays. On by default now. `graw2_pause_hide_hud` hid nothing: removed.
+    - **The yellow objective square stays.** Something else draws it. pause_mouse_m00 (PC, **not run yet**) leaves out one of 27 steps of drawing the view per
+      snap (`graw2_debug_skip_view`, campaign/src/graw2_debug_view.cpp).
+    - The volume's help named a menu another game has ("GAME SETTINGS"): neutral wording now (**not run yet**).
+    - **Mouse and keyboard: not run yet** (pause_mouse_m00, PC; `log post ...` lines, tools/post_events.ps1). The menu stays off by default until then.
+
+70. **2026-12-22 (04:12) - behind the pause menu in mission 1; direct texture loads become the default above 1x** (pause_marks_m01, PC, 1280x720, bin_46, exit 0).
+    - `graw2_pause_hide_marks` on / off, paused: also the arrows at the edges (green, yellow, blue) and the aiming ring go; the weapon stays, on the
+      hip and aimed. Off again gives the same picture (0 pixels). **The squad's blue diamonds stay**, like the objective's square in mission 0: probably
+      drawn by the same step (guess; pause_mouse_m00 looks for the square's).
+    - **A paused frame loads 63-73 textures** (`debug_log_frame_timing`, four frames). So the 0 pixels of loads_pause3_4k_m01 (65) are a
+      real comparison. That run was at 3x and this one at 1x; the game asks for the same loads at both (expected, not counted at 3x).
+    - `vulkan_storage_image_texture_loads = true` in config/graw2.runtime.toml: 0 pixels different, and two timed missions agree (54). It only touches textures
+      that hold scaled renders, so 1x is as before. **Not run yet as a default**; the Linux settings are unchanged. The queued 4K runs use kept
+      builds with their own settings, so they are not affected.
+
+71. **2026-12-22 (04:16) - G3: none of the three guesses of 66** (g3e, PC, 3x, bin_44; the shader's SPIR-V replaced in every variant, 14 of 14 in each run). The control, the one
+    without inputs 8-14, the one without the pixel-parameter branch and the one without centroid all lost the GPU, 24.5-25.1 s after the camera object.
+    - The loss is only noticed when a wait for the GPU gives up, so its time in the log is late. In g3_mode3 the pipeline was made 3.4 s before that
+      message: the fault probably comes with the first draw that uses it (reading of one log, not proven).
+    - **Not run yet:** g3f, three runs: the shader reduced to one colour, without texture reads, without cube map reads. If the one colour also crashes, the
+      cause is not in this shader's code but in the draw (vertex shader, state, descriptors).
+
+72. **2026-12-22 (04:40) - G3 by reading: the prepared pipeline declares what the draw binds. No mismatch found.** (No run; code, the shader dump of bin_42 and
+    the logs of 59.) For pixel shader 5F5A757A3BBA94EF with vertex shader F140C1F7ECF1DA7C:
+    - **Descriptor sets:** all 14 translations declare the same bindings: set 3 with 10 textures (0-9) and 5 samplers (10-14), set 1 bindings 0, 2, 3, 4, set 0 binding
+      0. The library's layout and the draw's come from the same two counts through one function. In g3_log2 six other pixel shaders with the same counts (10, 5, two
+      cube maps) were linked before it without a fault. The vertex shader has no textures.
+    - **Push constants:** none on either side. **Colour and depth formats, samples:** the output library's key is the draw's render pass key (0x28E), the same as the
+      three shaders beside it; the sample count is set by the draw.
+    - **Vertex outputs against pixel inputs:** the pixel shader reads 0-14, the vertex shader writes 0-7. True for every offline shader, and the version
+      without inputs 8-14 crashed too (71).
+    - What sets it apart from 786CFD40D6507A21 (same vertex shader, no fault): one more 2D texture (fetch constant 1) and the code that uses it.
+    - **Found on the way, not the cause:** the draw's thread looked up texture set layouts without the lock that the preparation threads hold
+      (GetPipelineLayout, command_processor.cpp). The preparation is over long before the intro. Lock added, **not built**.
+    - **New test switch `debug_link_only_ps`** (**not built**): the pipeline is made but the draw is left out. Lost = making it is the fault, fine = drawing with it.
+    - **After g3f:** if one colour is fine, put the translation of the normal pipelines in with `debug_spirv_replace` (that one never crashed); if one colour crashes
+      too, `debug_link_only_ps`, then the vertex shader.
+
+73. **2026-12-22 (04:35) - cache_cap1 passed, half of the check.** Exit 0, 872,744 KB read, the intro reached; the file is 1.76 GB now. The 11 GB file was gone before that
+    run, so "an old file above 1 GB is begun afresh" was not seen. **Not run yet:** cache_cap2b. The PC belongs to another project until 14:30; g3f, cache_cap2b and
+    pause_mouse_m00 wait in work/chain60.sh.
+
+74. **2026-12-22 (04:40) - the rest of dk20_pausemenu's pictures (1-24, 31-54, 56-79, 89-112).** The console's list is in none of them. START and the return to play are
+    clean. **One flaw:** between our menu and the console's Options, two saved pictures in a row show the bright game without any menu (34, 35), and two more on the way
+    back (58, 59): dark, bright, dark, about 0.1 s while pictures are being saved. Whether the console's own list does the same there: dk21_ref (Deck, **not run yet**).
+
+75. **2026-12-22 (04:55) - pushed: the pause menu (off by default) with its fixes, tests and notes; the SDK's two test switches.** Written and **not in main yet**, because
+    no run has used them: the drawing-step switch (`graw2_debug_skip_view`) with pause_mouse_m00, mouse and keys posted to the window (tools/post_events.ps1), the
+    Deck's pause_mouse_deck_m00 and pause_ref_m00, `vulkan_storage_image_texture_loads` as the Windows default, the driver pipeline cache's limit, the neutral
+    volume text. **Not built either:** `debug_link_only_ps` and the texture layout lock (72).
+    - In the pushed menu, built but not run since: `graw2_pause_hide_marks` on from the start (it was switched on in the runs) and the quieter log.

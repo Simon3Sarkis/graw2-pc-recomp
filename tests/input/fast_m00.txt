@@ -1,0 +1,29 @@
+# Mission 0's way in with a faster guest clock (testing only, clock_test_speed): does the intro play through quicker, and is the play
+# after it whole? pause_menu_m00.txt gets to play about 125 s after the menu. Needs --graw2_test_all_missions=true --graw2_log_views=true.
+# To look at: which snap is the first in play; the last two, at normal speed again, against p00_play of dk19_pausemenu.
+0      log fast way in
++0     waitpixel 300 196 184 92 65 45 90000
++2500  press DOWN 150
++800   press A 150
++3000  log mission list
++800   press A 150
++3000  press A 150
++0     waitset graw2_play_tick 1 90000
++0     log the camera moves: 4 times as fast
++0     set clock_test_speed 4
++5000  snap f05
++5000  snap f10
++5000  snap f15
++5000  snap f20
++5000  snap f25
++1000  press A 150
++1500  press A 150
++1500  press A 150
++1500  press A 150
++1500  press A 150
++1500  press A 150
++1000  set clock_test_speed 1
++2000  snap n1
++500   stick L 0 1 2000
++3000  snap n2
++500   quit
