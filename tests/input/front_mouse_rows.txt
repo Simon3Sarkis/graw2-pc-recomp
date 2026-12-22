@@ -4,6 +4,7 @@
 +0     waitpixel 300 590 199 68 12 30 300000
 +1500  waitpixel 300 590 199 68 12 30 30000
 +2500  press START 150
++2500  press START 150
 +0     waitpixel 200 173 252 251 251 30 30000
 +2000  snap r00_main_menu
 +0     log dpad

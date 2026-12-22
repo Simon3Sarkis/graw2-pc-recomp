@@ -1189,8 +1189,9 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       **not run yet:** thr_tour_m01 (tour_m01.txt with it on, pictures) and fps8_m01 (fps2_m01.txt pinned to 4 cores / 8 threads).
     - **The front end's text under the menu** (rows6_front_4): the pointed row lights up and opens, but the text stayed the old row's; the
       widget's slot 80 isn't what changes it. Nor do the page's listeners (tried, rows7_front_1: same old text). The widget's own do (widget + 36, their slot
-      36), told by `sub_823EF318` at the end of `sub_823DB9D8` (`sub_8223A188`, codes 37-40). The mouse now calls that.
-      **Not run yet:** rows8_front.
+      36), told by `sub_823EF318` at the end of `sub_823DB9D8` (`sub_8223A188`, codes 37-40). The mouse now calls that, and
+      the text follows it (rows8_front_1: PC Settings and Multiplayer rows). That run's START came too early for the start screen,
+      so the PC settings pages' text is **not run yet**.
     - **Goggles pictures on the current build:** mission 1 by day (gog1_m01, 20_reload) mean RGB (226, 229, 237), as before and
       within the console footage's 225-248 (NOTES 43). Missions 2, 4 (day), 5, 10 (night): **not run yet** (gog1_m02 ... m10).
     - **4K: half the GPU's frame was one copy** (gpu4k_m01_1, mission 1 at the start, 3x, RTX 4090, one run, standing still). Trace of two
