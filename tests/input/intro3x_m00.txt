@@ -1,0 +1,13 @@
+# Mission 0's intro only (NOTES 49, G3): at 3x the GPU was lost about 25 s into it in loads_pause_4k and _4kb, all switches
+# stock. Ends 55 s after the mission was picked. Reaching the last line = not lost.
+0      log pause own start
++0     waitpixel 300 196 184 92 65 45 90000
++2500  press DOWN 150
++800   press A 150
++3000  log mission list
++800   press A 150
++3000  press A 150
++20000 snap i1
++10000 snap i2
++25000 log intro over
++500   quit

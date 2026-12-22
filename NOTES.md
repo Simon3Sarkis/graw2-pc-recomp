@@ -1249,10 +1249,18 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       (dk11_perf_m04), new 28.5 FPS, 13.0 W, 66 C (dk14_perf_m04). Too small to call from one run each; the new one also had one
       frame of 102 ms (old: worst 44). Pictures clean by eye. The command thread is at 100% and the GPU at its full
       1600 MHz: both are full there.
-    - **G3, the 4K device fault, third time** (loads_pause_4k, 3x, 2026-12-21 23:26:51): "instruction pointer invalid at 0x2088F1650", 27 s
-      after mission 1 was picked, every switch stock at that point, no other game. The AI DLL was 22 s old (the exe 22 min): again right after a
-      new build (the pattern in NOTES 21). **So whether direct loads give the same pixels at 4K is still not known**; queued again as
-      loads_pause_4kb from a kept copy. The queue wrote "exit 0" for the crash: `work/gr4.sh` reads the game's own exit code.
+    - **G3, the 4K device fault: mission 0's intro, 2 of 2** (3x, every switch stock at that point, no other game): loads_pause_4k
+      (2026-12-21 23:26:51, "instruction pointer invalid at 0x2088F1650", the build folder, its AI DLL 22 s old) and loads_pause_4kb
+      (2026-12-22 00:20:21, at 0x2088FEB50, a kept copy: **not a matter of a fresh build**), both 25 s after the camera object
+      appeared. (An earlier version of this entry said mission 1: `pause_loads.txt` picks mission 0.) Mission 1 at 3x
+      ran through in gpu4k_m01_1 and loads4k_m01. On 2026-12-18 mission 0 at 3x ran through 4 of 4 (bA1 .. bB2, NOTES 21), so
+      **the cheaper draws of SDK 72134a01 / 09cc3c19 (pushed) are a suspect.** **Not run yet:** i3x_old1 / new1 / old2 / new2
+      (`tests/input/intro3x_m00.txt`, the build before them against the one with them, in turn).
+      The queue wrote "exit 0" for the first crash: `work/gr4.sh` reads the game's own exit code.
+    - **Direct texture loads at 4K, second timed run** (loads4k_m01, mission 1 at the start, 3x, RTX 4090, unlocked, standing): stock
+      42.4 / 43.9 / 44.1 FPS (23.6 / 22.8 / 22.7 ms), direct 95.0 / 97.5 (10.5 / 10.3 ms), with the submit thread too 94.5 / 96.8. As the
+      first run (NOTES 47: 41.7-43.7 and 91.4). Whether the pixels are the same is still open: loads_pause_4k_m01
+      (`pause_loads_m01.txt`, mission 1), **not run yet**. Then they become the default above 1x.
     - **Direct texture loads on the Deck, second run** (dk14_texload, mission 1 at the start, 1280x720, unlocked): stock 33.5 / 34.2 / 34.2 FPS
       (29.8 / 29.2 / 29.2 ms), direct 37.0 / 37.6 (27.0 / 26.6 ms): 2.6 ms less a frame (first run 2.0). Power 12.2 W stock, 12.5-12.8 W
       direct, at the higher rate. Before it becomes the Deck's default: the same pixels there, dk14_pause's p02 / p02b / p02c.

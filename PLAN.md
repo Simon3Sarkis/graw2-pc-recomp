@@ -27,7 +27,7 @@ Stage C). Next on restart, in this order:
    -GameArgs @('--graw2_test_all_missions=true','--fullscreen=false')` (one guest frame in goggles mode, mission 2), then
    the night-vision pass's inputs and constants (tools/rd/*.py) against the console's look.
 2. **G3, GPU device fault at 3x (3840 x 2160), mission 1 intro** (run sw3x_m01: "instruction pointer invalid", right
-   after snap 01_intro; again in loads_pause_4k, NOTES 49). 3x is the default on a 4K display. Repeat first (`tour_m01.txt`, `--draw_resolution_scale_x=3
+   after snap 01_intro; mission 0's intro 2 of 2 on 2026-12-21/22, NOTES 49). 3x is the default on a 4K display. Repeat first (`tour_m01.txt`, `--draw_resolution_scale_x=3
    --draw_resolution_scale_y=3`, name sw3x2_m01); other games were on the GPU then.
 3. **Cold first-boot proof** (not run: cancelled in the queue): `tools/proof_cold.ps1 -Prefix cz1 -Missions 1,4,10 -Setup
    -DriverCache` (empty store and driver cache, the setup's shader step first, front-end tour + missions 1, 4, 10).

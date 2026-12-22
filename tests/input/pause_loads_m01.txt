@@ -1,0 +1,41 @@
+# pause_loads.txt in mission 1: the same frozen, paused picture with stock and direct texture loads, compared pixel by pixel.
+# --graw2_pause_own=true --draw_resolution_scale_x=3 --draw_resolution_scale_y=3
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++800   log step
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++500   press A 150
++4000  log step
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  log step
++500   log step
++3000  snap p00_play
++500   press START 150
++2500  snap p01_paused
++2500  snap p02_paused_later
++0     set vulkan_storage_image_texture_loads true
++1500  snap p03_direct
++0     set vulkan_storage_image_texture_loads false
++1500  snap p04_stock
++0     set vulkan_storage_image_texture_loads true
++1500  snap p05_direct
++0     set vulkan_submit_thread true
++1500  snap p06_direct_thread
++500   quit
