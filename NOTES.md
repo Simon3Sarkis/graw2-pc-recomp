@@ -1181,7 +1181,12 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **PC, mission 4 uncapped** (fps1_m04, same setup, one run): at the start 90.6 / 88.9 FPS, with the submit thread 100.1; at
       the heavy spot (back_spot) **61.0 / 61.3 FPS, with it 70.4**. What holds it is the CPU: the graphics command thread never waits
       for work (0.01 ms), and recording the five submits takes 3.7-3.8 ms of its 16.4 ms. So the submit thread gives 11-15% on
-      the PC in both missions and nothing on the Deck, where the GPU is the limit. On for Windows after a second run (fps2_m01).
+      the PC in both missions and nothing on the Deck, where the GPU is the limit.
+    - **Second run, mission 1 at the start** (fps2_m01, new build): stock 175.0 / 176.4 / 170.7 FPS; submit thread 184.4; direct
+      texture loads 173.5 / 168.2 (no gain on this card at 720p); both 197.5 / 195.2. Worst frames 9.8-23.1 ms stock, 8.7-17.1 with
+      the thread. Stock was 148-151 in the first run, so only compare inside one run. Before the thread is the Windows default:
+      **not run yet:** thr_tour_m01 (tour_m01.txt with it on, pictures) and fps8_m01 (fps2_m01.txt pinned to 4 cores / 8 threads).
     - **The front end's text under the menu** (rows6_front_4): the pointed row lights up and opens, but the text stayed the old row's; the
-      widget's slot 80 isn't what changes it. The page's listeners do, when `sub_823DB9D8` tells them a key was handled
-      (`sub_8223A188`, codes 37-40). The mouse now tells them the same. **Not run yet:** rows7_front.
+      widget's slot 80 isn't what changes it. Nor do the page's listeners (tried, rows7_front_1: same old text). The widget's own do (widget + 36, their slot
+      36), told by `sub_823EF318` at the end of `sub_823DB9D8` (`sub_8223A188`, codes 37-40). The mouse now calls that.
+      **Not run yet:** rows8_front.

@@ -221,16 +221,15 @@ bool Select(PPCContext& ctx, uint8_t* base, const Row& r, uint32_t user) {
   if (!focused) CallSlot(ctx, base, r.widget, 28, {r.widget, user, 1});         // the widget's own "take the focus"
   if (r.index >= 0) Call(ctx, base, sub_823E0B20, {r.object, uint32_t(r.index), 0, 1});
   CallSlot(ctx, base, r.widget, 80, {r.widget, user});  // the D-pad's code does this after a new row (`sub_823E21C0`)
-  // Then the page's listeners (page + 52) hear that a key was handled (`sub_823DB9D8`): theirs for "down" (40) shows the
-  // new row's description. The key event is {code, u16 0, u8 pad, pad, 1} (`sub_821F7FA0`).
-  constexpr uint32_t kTellAfterKey = 0x823D7130;
-  const uint32_t event = Scratch(ctx), filter = event + 16;
+  // Then the widget's listeners (widget + 36, their slot 36) hear that a key was handled, as at the end of
+  // `sub_823DB9D8`: the menu's own (`sub_8223A188`) shows the new row's description on "down" (40). The key event is
+  // {code, u16 0, u8 pad, pad, 1} (`sub_821F7FA0`).
+  const uint32_t event = Scratch(ctx);
   REX_STORE_U32(event, 40);
   REX_STORE_U32(event + 4, user << 8);
   REX_STORE_U32(event + 8, user);
   REX_STORE_U32(event + 12, 1);
-  REX_STORE_U32(filter, 3);
-  Call(ctx, base, sub_823D8720, {REX_LOAD_U32(r.page + 52), filter, kTellAfterKey, r.page, event});
+  Call(ctx, base, sub_823EF318, {r.widget, event});
   return true;
 }
 
