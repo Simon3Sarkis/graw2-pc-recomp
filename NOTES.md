@@ -1310,6 +1310,10 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **Fix** (SDK, `vblank_from_display_steady`, on; off = as before): the lock starts after 30 frames in a row within 1 % and ends at 2.5 %.
       **Not run yet:** vblank_m01 (`tests/input/vblank_m01.txt`: before / steady in turn, three times; only says something if the
       display reports such a rate then).
-    - **Cheaper draws on the PC, mission 4** (1280x720, unlocked, one run each so far): build before them 107.0 / 116.1 FPS at the start,
-      59.6 / 58.9 at the heavy spot; with them 101.6 / 101.5 and 56.8 / 58.7. With the submit thread 125.8 / 69.3 against 120.3 / 71.7. **No gain on
-      this PC**; draws_m04_new_b / old_b say whether the start is really slower.
+    - **Old against new on the PC was never old:** `run_script.ps1` copied the SDK's newest DLLs into the folder it ran from, kept copies
+      (`GRAW2_BIN`) too, so work/bin_old and bin_new held the same rexgpu-xenosrd.dll. draws_m04_new_a and old_a are two runs of the **same** new
+      code (start 101.6 / 101.5 and 107.0 / 116.1 FPS, heavy spot 56.8 / 58.7 and 59.6 / 58.9): that is the spread between two runs, up to 15 %, and
+      says nothing about the draws. Fixed: a kept copy runs with its own files, and each run prints its library's hash. The old library is
+      built again from SDK 139b2a30 (work/sdk_old). **Not run yet:** i3x_old1 / new1 / old2 / new2 (G3) and draws_m04_old_c / new_c / old_d /
+      new_d. The Deck's comparison (dk11 against dk14_perf_m04) used two packages and stands.
+    - Results that rest on switches inside one run (fps8_m01, loads4k_m01, gpu4k_m01_1, the submit thread) are not touched by this.

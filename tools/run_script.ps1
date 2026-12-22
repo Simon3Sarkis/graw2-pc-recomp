@@ -18,13 +18,16 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $exeName = if ($Program -eq 'campaign') { 'graw2_campaign' } else { 'graw2' }
 $bin = if ($Program -eq 'campaign') { Join-Path $root 'campaign\out\build\win-amd64-relwithdebinfo' } else { Join-Path $root 'out\build\win-amd64-relwithdebinfo' }
-# A kept copy of a build folder instead (its exe and DLLs), to compare two builds: $env:GRAW2_BIN.
-if ($env:GRAW2_BIN) { $bin = (Resolve-Path $env:GRAW2_BIN).Path }
+# A kept copy of a build folder instead, to compare two builds: $env:GRAW2_BIN. It runs with its own exe, DLLs and
+# settings: nothing is staged into it (until 2026-12-22 the SDK's newest DLLs were, so "old" ran as new; NOTES 52).
+$kept = [bool]$env:GRAW2_BIN
+if ($kept) { $bin = (Resolve-Path $env:GRAW2_BIN).Path }
 $scriptPath = (Resolve-Path $Script).Path
 if (-not $Name) { $Name = [IO.Path]::GetFileNameWithoutExtension($scriptPath) + '_' + (Get-Date -Format 'HHmmss') }
 
 if (Get-Process graw2, graw2_campaign -ErrorAction SilentlyContinue) { throw 'graw2 is already running' }
 # Same staging as iterate.ps1: runtime DLLs, config, game junction.
+if (-not $kept) {
 Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | Copy-Item -Destination $bin -Force
 Copy-Item (Join-Path $root 'config\graw2.runtime.toml') (Join-Path $bin "$exeName.toml") -Force
 # Both programs side by side, as in a release: the campaign exe, its AI DLL and settings next to the front end.
@@ -35,6 +38,9 @@ if ($Program -eq 'front') {
   }
   Copy-Item (Join-Path $root 'config\graw2.runtime.toml') (Join-Path $bin 'graw2_campaign.toml') -Force
 }
+}
+elseif (-not (Test-Path (Join-Path $bin "$exeName.toml"))) { throw "no $exeName.toml in $bin" }
+"build: $bin, rexgpu $((Get-FileHash (Join-Path $bin 'rexgpu-xenosrd.dll') -Algorithm MD5).Hash.Substring(0, 10))"
 if (-not (Test-Path (Join-Path $bin 'game'))) { cmd /c mklink /J "$(Join-Path $bin 'game')" "$(Join-Path $root 'game')" | Out-Null }
 
 $userData = Join-Path $root "work\userdata\$Name"
