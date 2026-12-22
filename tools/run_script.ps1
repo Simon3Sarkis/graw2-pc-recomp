@@ -18,6 +18,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $exeName = if ($Program -eq 'campaign') { 'graw2_campaign' } else { 'graw2' }
 $bin = if ($Program -eq 'campaign') { Join-Path $root 'campaign\out\build\win-amd64-relwithdebinfo' } else { Join-Path $root 'out\build\win-amd64-relwithdebinfo' }
+# A kept copy of a build folder instead (its exe and DLLs), to compare two builds: $env:GRAW2_BIN.
+if ($env:GRAW2_BIN) { $bin = (Resolve-Path $env:GRAW2_BIN).Path }
 $scriptPath = (Resolve-Path $Script).Path
 if (-not $Name) { $Name = [IO.Path]::GetFileNameWithoutExtension($scriptPath) + '_' + (Get-Date -Format 'HHmmss') }
 

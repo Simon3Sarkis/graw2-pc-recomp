@@ -1193,3 +1193,12 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       **Not run yet:** rows8_front.
     - **Goggles pictures on the current build:** mission 1 by day (gog1_m01, 20_reload) mean RGB (226, 229, 237), as before and
       within the console footage's 225-248 (NOTES 43). Missions 2, 4 (day), 5, 10 (night): **not run yet** (gog1_m02 ... m10).
+    - **4K: half the GPU's frame was one copy** (gpu4k_m01_1, mission 1 at the start, 3x, RTX 4090, one run, standing still). Trace of two
+      frames: buffer to image copies (TexUpCopy) 12.5-15.1 ms of 21.8-24.9, drawing 3.6-3.8, transfers 1.8-2.0, untiling 1.3-1.5,
+      dumps 1.0-1.4. Each switch alone: stock 41.7 / 43.2 / 43.7 FPS, **`vulkan_storage_image_texture_loads` 91.4 FPS**,
+      `vulkan_direct_resolve_fast32` 41.6, `vulkan_deferred_resolve_clears` 43.3, `vulkan_scaled_resolve_write_barrier_overlap_only`
+      42.9, all four 95.3. Same picture by eye. GRAW measured the same (76 -> 134 FPS). To be the default above 1x once these ran,
+      **not run yet:** loads_pause_4k (pause_loads.txt: the same pixels?), loads4k_m01 (second run), loads4k_m04 (mission 4).
+    - **GRAW's cheaper draws taken** (SDK 72134a01, 09cc3c19 from graw 25bf7c74, 8a1cc6a0): constants copied in runs, bit scans inline, shader
+      loads and textures remembered. No switch. `vblank_on_demand` is off here: GRAW 2 unlocked never waits for a vblank. **Not
+      run yet:** draws_m04_new / _old a and b (fps_m04.txt with both builds in turn; `$env:GRAW2_BIN` picks the build folder).
