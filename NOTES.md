@@ -1227,6 +1227,27 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - Switches: `graw2_mouse_aim` (off = the stick, as before), `graw2_mouse_degrees` 0.022, `graw2_mouse_aim_ratio`,
       `graw2_mouse_aim_assist` (off), `graw2_high_fps_slow_turns`; rows on PC SETTINGS > Keyboard and mouse. SDK 2a517062 (`look`
       in input scripts), 43b3d4f7 (`TakeMouseLookDirect`, `mnk_click_aim`), from graw 6658bdaf and daf7e88c.
-    - **Tests** (`tests/input/camp_mouse_aim.txt`, `tools/aim_check.py`), **not run yet:** dk14_aim60, dk14_aimunl (Deck), aim_unl_m00 (PC).
+    - **Test** (`tests/input/camp_mouse_aim.txt`, `tools/aim_check.py`: the angle turned against the angle wanted), two runs on the
+      Deck, mission 0, dk14_aim60 (60 FPS setting) and dk15_aimunl (unlocked). **Both really drew 34-39 FPS during the steps**, so
+      they say nothing yet about 60 or more. Turned / wanted in degrees: 500 counts right and left 11.000 / 11.000; 300 down
+      and up 6.600 / 6.600; aiming 11.051-11.129 / 11.000 and 44.117, 44.133 / 44.000 (the sights sway by about 0.1 in both axes);
+      shooting 6.555, 6.580 / 6.600; 20 single counts 0.396 / 0.440 (the rest is under the 0.001 rad test and waits for the next
+      turn). Furthest off 0.133. The stick turns before and after the mouse, up looks up.
+      The first run had mouse up and down swapped; fixed, and right in dk15_aimunl (angles and pictures ma_down, ma_stick_up).
+    - **Not run yet:** aim60_m00 (PC, 60) and aim_unl_m00 (PC, unlocked, for the high rates and `graw2_high_fps_slow_turns`:
+      the slow stick step turned 11.821 degrees at 34-39 FPS; compare).
     - The tactical map's cursor turned up on the way: `sub_88261B88` / `sub_88262540` / `sub_88262E58`, position at + 24 / + 28. A mouse
       could move it directly too; not done.
+
+49. **2026-12-21 (23:10 on) - four cores, the new draw code on the Deck, and the 4K fault again.**
+    - **PC pinned to 4 cores / 8 threads** (fps8_m01, mission 1 at the start, standing, 1280x720 inside, RTX 4090, unlocked, one run of 6 s
+      a step): stock 176 / 184 / 186 frames drawn a second; direct texture loads 199 / 211; submit thread alone 181;
+      **both 233 / 239**. The thread only pays once the loads are direct. Game speed at these rates not compared here.
+    - **Cheaper draws on the Deck, mission 4** (1280x720, unlocked, one run each): old build 27.8 FPS, 14.3 W, 69 C
+      (dk11_perf_m04), new 28.5 FPS, 13.0 W, 66 C (dk14_perf_m04). Too small to call from one run each; the new one also had one
+      frame of 102 ms (old: worst 44). Pictures clean by eye. The command thread is at 100% and the GPU at its full
+      1600 MHz: both are full there.
+    - **G3, the 4K device fault, third time** (loads_pause_4k, 3x, 2026-12-21 23:26:51): "instruction pointer invalid at 0x2088F1650", 27 s
+      after mission 1 was picked, every switch stock at that point, no other game. The program was 22 s old: again right after a
+      new build (the pattern in NOTES 21). **So whether direct loads give the same pixels at 4K is still not known**; queued again as
+      loads_pause_4kb from a kept copy. The queue wrote "exit 0" for the crash: `work/gr4.sh` reads the game's own exit code.

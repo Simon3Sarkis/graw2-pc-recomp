@@ -55,7 +55,8 @@
 +50    look 1 0
 +700   log aim ones20
 +0     look 0 300
-+700   log aim down300
++500   snap ma_down
++200   log aim down300
 +0     look 0 -300
 +700   log aim up300
 +0     trigger L 1 6500
@@ -76,8 +77,11 @@
 +1200  log aim stick500
 +0     stick R -1 0 500
 +1200  log aim stick500_back
-+0     stick R 0.35 0 2000
++0     stick R 0.5 0 2000
 +2700  log aim slow2000
++0     stick R 0 1 200
++700   snap ma_stick_up
++200   log aim stick_up
 +0     look 500 0
 +700   log aim after_stick500
 +600   snap ma_end

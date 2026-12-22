@@ -126,7 +126,7 @@ REX_HOOK_RAW(sub_88243588) {
   const bool own_pull = !g.mouse || REXCVAR_QUERY(bool, graw2_mouse_aim_assist);
   if (g.mouse || g.yaw != 0.0) {
     StoreF(base, cam + kPullYaw, float((own_pull ? LoadF(base, cam + kPullYaw) : 0.0f) - g.yaw));
-    StoreF(base, cam + kPullPitch, float((own_pull ? LoadF(base, cam + kPullPitch) : 0.0f) + g.pitch));
+    StoreF(base, cam + kPullPitch, float((own_pull ? LoadF(base, cam + kPullPitch) : 0.0f) - g.pitch));
   }
 }
 
@@ -135,6 +135,12 @@ namespace graw2 {
 // Tests (tools/aim_check.py): the camera's matrix after each update, for the angle really turned.
 void LogAim(uint8_t* base, uint32_t camera) {
   if (!REXCVAR_QUERY(bool, graw2_log_mouse_aim)) return;
+  static bool told = false;
+  if (!told) {
+    told = true;
+    REXLOG_INFO("[graw2] the engine's next-to-nothing test: {:08X}, smallest turn {:.6f}",
+                REX_LOAD_U32(REX_LOAD_U32(0x885B9DAC) + 0x88 * 4), LoadF(base, kSmallestTurn));
+  }
   float m[12];
   for (uint32_t i = 0; i < 12; ++i) m[i] = LoadF(base, camera + 0x1F0 + 4 * i);
   REXLOG_INFO("[graw2] aim matrix: {:.7f} {:.7f} {:.7f} | {:.7f} {:.7f} {:.7f} | {:.7f} {:.7f} {:.7f}", m[0], m[1],

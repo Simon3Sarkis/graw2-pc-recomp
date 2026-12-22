@@ -27,7 +27,7 @@ Stage C). Next on restart, in this order:
    -GameArgs @('--graw2_test_all_missions=true','--fullscreen=false')` (one guest frame in goggles mode, mission 2), then
    the night-vision pass's inputs and constants (tools/rd/*.py) against the console's look.
 2. **G3, GPU device fault at 3x (3840 x 2160), mission 1 intro** (run sw3x_m01: "instruction pointer invalid", right
-   after snap 01_intro). 3x is the default on a 4K display. Repeat first (`tour_m01.txt`, `--draw_resolution_scale_x=3
+   after snap 01_intro; again in loads_pause_4k, NOTES 49). 3x is the default on a 4K display. Repeat first (`tour_m01.txt`, `--draw_resolution_scale_x=3
    --draw_resolution_scale_y=3`, name sw3x2_m01); other games were on the GPU then.
 3. **Cold first-boot proof** (not run: cancelled in the queue): `tools/proof_cold.ps1 -Prefix cz1 -Missions 1,4,10 -Setup
    -DriverCache` (empty store and driver cache, the setup's shader step first, front-end tour + missions 1, 4, 10).
@@ -196,7 +196,7 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
       Shift run / Ctrl prone, the bindings list named after the game's actions (`Options::key_bindings`).
       Owner (2026-12-19): like GRIN, X = use, E = peek right (Q / E free until a peek exists; Q dropped from RB).
    3. **Direct mouse aim: written for both programs (2026-12-21, NOTES 48)**, `graw2_mouse_aim`, on. Test
-      `tests/input/camp_mouse_aim.txt` + `tools/aim_check.py`, at 60 and unlocked; multiplayer needs a match first.
+      `tests/input/camp_mouse_aim.txt` + `tools/aim_check.py`: right at 34-39 FPS on the Deck; 60 and unlocked queued on the PC; multiplayer needs a match first.
    4. Mouse in the menus: done in the campaign (pause menu and pages, Missions list, Team mates / Weapons; NOTES 36 /
       37) and the front end (fmouse1; always menu mode there: no multiplayer match is reached in the port, the MAGMA
       dispatch `sub_823EF478` is where a match signal would come from). Open: keyboard prompts in the game's style.
