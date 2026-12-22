@@ -7,7 +7,11 @@
 //   sub_824DF1B0(player, pitch rate)   + 0x510 the same;
 // each adds rate * dt to the angle (+ 0x254 yaw, + 0x258 pitch) and keeps it inside the stance's limits. The mouse's
 // angle / dt is added to the rate, and the last rate is set to it for the call, so the limit, made for a stick,
-// doesn't hold it back; the stick's own last rate is put back after. Right turns yaw up, up is pitch up.
+// doesn't hold it back; the stick's own last rate is put back after. A growing yaw turns left, a growing pitch looks down:
+// the stick's curve (sub_821C1530) answers a push to the right with a negative rate, as GRAW's, whose pictures show it.
+//
+// The computer's soldiers that this machine runs go through the same update, with an angle instead of a rate; the game's own
+// "is this a person" (vtable + 0x98, sub_824E7920: + 0x6A4, bit 1; its aim assist asks it too) keeps the mouse out of them.
 // The switches are in campaign/src/graw2_menu_mouse.cpp; the campaign's half is campaign/src/graw2_ai_aim.cpp.
 #include <chrono>
 #include <cmath>
@@ -29,8 +33,10 @@ REXCVAR_DECLARE(double, mnk_sensitivity);
 namespace {
 
 constexpr uint32_t kGameTime = 0x82AB3718;  // -> the clock: + 0xB8 this frame's time in seconds
-constexpr uint32_t kYaw = 0x254, kPitch = 0x258, kZoom = 0x508, kLastYawRate = 0x50C, kLastPitchRate = 0x510;
-double g_pitch = 0.0;  // up, for the pitch call that follows the yaw call
+constexpr uint32_t kYaw = 0x254, kPitch = 0x258, kLastYawRate = 0x50C, kLastPitchRate = 0x510;
+constexpr uint32_t kZoom = 0x508;  // the magnification (sub_821ABBE0): 1 = none
+constexpr uint32_t kFlags = 0x6A4, kPerson = 2;
+double g_pitch = 0.0;  // down, for the pitch call that follows the yaw call
 uint32_t g_player = 0;
 
 float LoadF(uint8_t* base, uint32_t a) {
@@ -89,20 +95,21 @@ REX_HOOK_RAW(sub_824E2CF0) {
   g_player = 0;
   double yaw = 0.0;
   const double dt = FrameSeconds(base);
-  if (REXCVAR_GET(graw2_mouse_aim) && OnlyLocalPlayer(player) && dt > 1e-6) {
+  const bool person = (REX_LOAD_U8(player + kFlags) & kPerson) != 0;
+  if (REXCVAR_GET(graw2_mouse_aim) && person && dt > 1e-6 && OnlyLocalPlayer(player)) {
     float dx = 0.0f, dy = 0.0f;
     rex::input::mnk::TakeMouseLookDirect(&dx, &dy);
     if (dx != 0.0f || dy != 0.0f) {
       const float zoom = LoadF(base, player + kZoom);
       const double per_count = REXCVAR_GET(graw2_mouse_degrees) * REXCVAR_GET(mnk_sensitivity) *
                                (3.14159265358979323846 / 180.0) *
-                               (zoom > 0.0f ? REXCVAR_GET(graw2_mouse_aim_ratio) : 1.0);
-      yaw = double(dx) * per_count;
-      g_pitch = -double(dy) * per_count;
+                               (zoom > 1.01f ? REXCVAR_GET(graw2_mouse_aim_ratio) : 1.0);
+      yaw = -double(dx) * per_count;
+      g_pitch = double(dy) * per_count;
       g_player = player;
       if (REXCVAR_GET(graw2_log_mouse_aim)) {
         REXLOG_INFO("[graw2] mouse aim: right {:.5f} up {:.5f} rad, dt {:.5f}, zoom {:.1f}, was yaw {:.5f} pitch {:.5f}",
-                    yaw, g_pitch, dt, zoom, LoadF(base, player + kYaw), LoadF(base, player + kPitch));
+                    -yaw, -g_pitch, dt, zoom, LoadF(base, player + kYaw), LoadF(base, player + kPitch));
       }
     }
   }

@@ -37,6 +37,7 @@ set(CAMPAIGN_SOURCES
     src/graw2_frame_rate.cpp
     src/graw2_menu_point.cpp
     src/graw2_view.cpp
+    src/graw2_debug_view.cpp
     src/graw2_pause.cpp
     src/graw2_pause_menu.cpp
     src/graw2_fence_wait.cpp

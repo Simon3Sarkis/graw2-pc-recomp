@@ -79,7 +79,12 @@ if (-not $RenderDoc) { Assert-Rtx4090 -Process $game -LogFolder (Join-Path $bin 
 if ($At.Count -gt 0) { & (Join-Path $PSScriptRoot 'snap.ps1') -NoLaunch -At $At -Prefix $Name }
 
 $deadline = (Get-Date).AddSeconds($Timeout)
-while (-not $game.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+# `log post ...` lines: mouse and keys for the game's window (tools/post_events.ps1).
+$posts = [bool](Select-String -Path $scriptPath -Pattern '\blog post ' -Quiet)
+if ($posts) { . (Join-Path $PSScriptRoot 'post_events.ps1') }
+while (-not $game.HasExited -and (Get-Date) -lt $deadline) {
+  if ($posts) { Step-Posted $game (Join-Path $bin 'logs') $exeName $before; Start-Sleep -Milliseconds 100 } else { Start-Sleep -Milliseconds 500 }
+}
 if ($game.HasExited) { "exit code: 0x{0:X8}" -f $game.ExitCode }
 if (-not $game.HasExited) {
   # Under RenderDoc the game is renderdoccmd's child: stop that child (by id) first.

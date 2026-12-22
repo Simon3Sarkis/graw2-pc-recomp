@@ -31,7 +31,8 @@ REXCVAR_DEFINE_BOOL(graw2_pause_yes, false, "GRAW2/Debug",
 
 namespace graw2 {
 
-bool PauseMenuCovers();  // graw2_pause_menu.cpp
+bool PauseMenuCovers();                       // graw2_pause_menu.cpp
+void NotePageDraw(uint32_t page, bool list);  // graw2_pause_menu.cpp
 uint32_t CallWidget(PPCContext& ctx, uint8_t* base, uint32_t widget, uint32_t slot);  // graw2_menu_point.cpp
 
 namespace {
@@ -83,9 +84,10 @@ void NotePauseRows(PPCContext& ctx, uint8_t* base) {
 // The page draw's question (graw2_menu_point.cpp). A page draws all its sub-pages, so nothing of it is left.
 bool HidePage(PPCContext&, uint8_t* base, uint32_t page) {
   if (!REXCVAR_GET(graw2_pause_own)) return false;
-  if (PauseMenuCovers()) return true;
   const uint32_t handle = REXCVAR_GET(graw2_pause_page);
-  return handle && PageOf(base, handle) == page;
+  const bool list = handle && PageOf(base, handle) == page;
+  NotePageDraw(page, list);
+  return list || PauseMenuCovers();
 }
 
 }  // namespace graw2

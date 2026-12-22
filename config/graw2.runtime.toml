@@ -57,6 +57,9 @@ vulkan_offline_pipelines = true
 # The GPU's work is handed over on a thread of its own: 11-18 % more frames a second where the CPU is the limit, mission 1's
 # tour clean (NOTES 49, 54). false = on the command thread, as before. The Deck's file sets false.
 vulkan_submit_thread = true
+# Above 1x only: the loading shader writes the texture itself, without a copy through a buffer. 4K on an RTX 4090: mission 1 42-44 -> 95-98
+# FPS, mission 4 about 36 -> 70; 0 pixels different (NOTES 54, 65, 70). false = through the buffer, as before.
+vulkan_storage_image_texture_loads = true
 graw2_prepare_all_shaders = true
 graw2_prepare_created_shaders = true
 # The game sets per-interpolator centroid patterns (SQ_INTERPOLATOR_CNTL: interpolators 0-3, 0-5 or 0-6 at the pixel

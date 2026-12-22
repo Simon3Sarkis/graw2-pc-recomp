@@ -12,9 +12,7 @@
 // Multiplayer (Red Storm engine, as GRAW's sub_823464B8). sub_821338D8(camera) builds the frustum and the projection
 // (camera + 172) from the FOV (+56, side to side), aspect (+60), near (+84) and far (+88): right = near * tan(FOV / 2) at
 // +72, top = right / aspect at +76; with camera + 4 set it is the orthographic one, right = FOV / 2.
-#include <atomic>
 #include <bit>
-#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <mutex>
@@ -35,7 +33,6 @@ bool InMatch(uint8_t* base);  // graw2_frame_rate.cpp
 }
 #else
 #include "generated/default/graw2_campaign_init.h"
-REXCVAR_DECLARE(int32_t, graw2_play_tick);
 namespace graw2 {
 double WideAspect();  // src/graw2_launcher.cpp
 }
@@ -62,15 +59,13 @@ double FovFactor() {
 }
 
 #if !defined(GRAW2_FRONT_END)
-// In play: the player camera's update ran (graw2_ai_hooks.cpp, sub_88222070) in the last quarter of a second.
-bool InPlay() {
-  static std::atomic<int32_t> seen{0};
-  static std::atomic<int64_t> when{0};
-  const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
-                          std::chrono::steady_clock::now().time_since_epoch()).count();
-  const int32_t tick = REXCVAR_GET(graw2_play_tick);
-  if (seen.exchange(tick) != tick) when = now;
-  return tick && now - when.load() < 250;
+// Is this the player's own camera? The AI DLL sets that one up with near 0.1 and far 2100 (sub_88220210), zoomed or not, and it
+// stays so while the game is paused. The cameras of its scenes (mission 0's and 1's intros) get far 30000 (sub_88204350's callers;
+// some of them may be a gunner's seat: that keeps the console's view too), the menus' scene has near 0.25. One pass
+// (sub_8234C1E0) draws the same camera with near / 10 and far * 100.
+bool PlayersCamera(double near_z, double far_z) {
+  if (far_z > 100000.0) near_z *= 10.0, far_z /= 100.0;
+  return near_z < 0.2 && far_z < 20000.0;
 }
 #endif
 
@@ -97,7 +92,7 @@ REX_HOOK_RAW(sub_8232EA98) {
   if (REXCVAR_GET(graw2_log_views)) LogView(fov, aspect, ctx.f3.f64, ctx.f4.f64, ctx.lr, screen);
   if (screen) {
     if (const double wide = graw2::WideAspect(); wide > 0.0) ctx.f2.f64 = float(wide);
-    if (const double factor = FovFactor(); factor != 1.0 && InPlay()) {
+    if (const double factor = FovFactor(); factor != 1.0 && PlayersCamera(ctx.f3.f64, ctx.f4.f64)) {
       ctx.f1.f64 = float(4.0 * std::atan(factor * std::tan(fov / 4)));
     }
   }

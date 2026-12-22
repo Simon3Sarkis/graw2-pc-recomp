@@ -6,12 +6,14 @@
 // - the pause list is up (graw2_pause_list_tick counts) -> our menu opens, with the rows the game offers now;
 // - a row is chosen -> its pick (graw2_pause_pick). Where the game would ask first (restart, last save, quit), our menu
 //   has asked already: graw2_pause_yes makes the game's own question answer Yes unseen;
-// - Options, Skip training and Headquarters are the game's own pages; our menu comes back with the pause list;
+// - Options and Headquarters are the game's own pages: our menu stays until the page is drawn and is back as soon as the
+//   game draws its list again, so the bare game doesn't flash in between;
 // - while ours is up nothing of the game's menus is drawn (PauseMenuCovers), nor the objective's square.
 // The rows' names and questions are the game's own texts, so they are in its language.
 
 #include "graw2_pause_menu.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -158,7 +160,24 @@ struct State {
   bool chosen = false;     // a row was: wait until the game has left the list
   Clock::time_point since; // since when
   int uncover = 0;         // frames the game's pages stay hidden after its answered question
+  bool handing = false;    // a row with a page of the game's was chosen: ours stays up until that page is drawn
+  bool uncovered = false;  // ours fades out over that page
+  uint32_t draws = 0;      // g_list_draws a frame ago
+  int undrawn = 0;         // frames since the game last wanted to draw its list
 } g;
+
+// The rows that open a page of the game's.
+bool HasPage(std::string_view id) { return id == "options" || id == "hq"; }
+
+// What the game's drawing thread sees (NotePageDraw).
+int64_t NowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count();
+}
+enum class Watch { kOff, kList, kPage };
+std::atomic<Watch> g_watch{Watch::kOff};
+std::atomic<int64_t> g_picked_at{0};
+std::atomic<bool> g_page_came{false};
+std::atomic<uint32_t> g_list_draws{0};
 
 void Pick(const char* id, bool yes) {
   REXLOG_INFO("graw2 pause menu: {}{}", id, yes ? " (yes)" : "");
@@ -167,6 +186,12 @@ void Pick(const char* id, bool yes) {
   g.back_to = id;
   g.chosen = true;
   g.since = Clock::now();
+  g.handing = HasPage(id);
+  if (g.handing) {
+    g_picked_at = NowMs();
+    g_page_came = false;
+    g_watch = Watch::kPage;
+  }
 }
 
 std::vector<PauseMenuRow> Rows(PPCContext& ctx, uint8_t* base, const std::string& on) {
@@ -198,6 +223,7 @@ std::vector<PauseMenuRow> Rows(PPCContext& ctx, uint8_t* base, const std::string
     row.label = GameText(ctx, base, from.label, from.fallback);
     row.help = from.help;
     if (from.question) row.confirm = GameText(ctx, base, from.question, from.fallback);
+    row.stay_open = HasPage(from.id);
     row.action = [id = from.id, yes = from.question != 0] { Pick(id, yes); };
   }
   PauseMenuRow& settings = rows.emplace_back();
@@ -257,6 +283,7 @@ std::unique_ptr<rex::ui::PauseMenu> TakePauseMenu() {
   std::lock_guard lock(g_mutex);
   g_have_menu = false;
   g_covers = false;
+  g_watch = Watch::kOff;
   REXCVAR_SET(graw2_pause_own, false);
   return std::move(g_menu);
 }
@@ -308,6 +335,28 @@ std::unique_ptr<rex::ui::PauseMenuSettings> PauseMenuPcSettings(rex::ui::Setting
 // Whether nothing of the game's menus is to be drawn now (its drawing thread asks).
 bool PauseMenuCovers() { return g_covers.load(std::memory_order_relaxed); }
 
+// The game is about to draw a page of its menus, or its pause list (graw2_pause.cpp; its drawing thread). After a pick the page
+// that wasn't drawn while the list was up is the one the row opens.
+void NotePageDraw(uint32_t page, bool list) {
+  if (list) {
+    ++g_list_draws;
+    return;
+  }
+  const Watch watch = g_watch.load();
+  if (watch == Watch::kOff) return;
+  static std::vector<std::pair<uint32_t, int64_t>> seen;  // while the list was up, and when last
+  const auto it = std::find_if(seen.begin(), seen.end(), [&](const auto& s) { return s.first == page; });
+  if (watch == Watch::kList) {
+    if (it != seen.end()) {
+      it->second = NowMs();
+    } else if (seen.size() < 64) {
+      seen.emplace_back(page, NowMs());
+    }
+  } else if (it == seen.end() || it->second < g_picked_at - 100) {  // a page of the last time doesn't count
+    g_page_came = true;
+  }
+}
+
 // Once a frame on the game's thread, paused or not (graw2_menu_point.cpp).
 void PauseMenuFrame(PPCContext& ctx, uint8_t* base) {
   const uint32_t page = REXCVAR_GET(graw2_pause_page);
@@ -341,15 +390,35 @@ void PauseMenuFrame(PPCContext& ctx, uint8_t* base) {
   g_menu->RunActions();
   if (g.chosen && (g.stalled > 5 || Clock::now() - g.since > std::chrono::seconds(2))) g.chosen = false;
   const std::string on = REXCVAR_GET(graw2_pause_rows_on);
-  const bool listed = page && g.stalled == 0 && !g.chosen && !on.empty();
+  if (g.handing && (g_page_came || !page || Clock::now() - g.since > std::chrono::seconds(1))) {
+    // That page is there: ours fades out over it. Without one ours must not stay, it takes no more input.
+    REXLOG_INFO("graw2 pause menu: {}", g_page_came ? "the game's page is there" : "no page of the game's came");
+    g.handing = false;
+    g.uncovered = true;
+    g_menu->Close();
+  }
+  const bool listed = page && g.stalled == 0 && !g.chosen && !g.handing && !on.empty();
 
+  // Back from that page: the game draws its list a frame before it ticks. Ours is there with the rows it had.
+  const uint32_t draws = g_list_draws;
+  const bool drawn_again = draws != g.draws && g.undrawn >= 5;
+  g.undrawn = draws != g.draws ? 0 : g.undrawn + 1;
+  g.draws = draws;
+  if (drawn_again && page && !g.chosen && !g.back_to.empty() && !g.rows.empty() && !g_menu->HidesGameMenu()) {
+    REXLOG_INFO("graw2 pause menu: back with {}", g.rows);
+    g_menu->Open(Rows(ctx, base, g.rows), g.back_to);
+    g.uncovered = false;
+    g.open = true;
+    g.stalled = 0;
+  }
   if (listed && (was_open ? on != g.rows && g_menu->IsOpen() : !g_menu->IsOpen())) {
     REXLOG_INFO("graw2 pause menu: {} with {}", g_menu->IsOpen() ? "new rows" : "open", on);
     g_menu->Open(Rows(ctx, base, on), g.back_to);
+    g.uncovered = false;
     g.open = true;
     g.rows = on;
   }
-  if (g.open && !g.chosen && g.stalled > 20 && g_menu->IsOpen()) {
+  if (g.open && !g.chosen && !g.handing && g.stalled > 20 && g_menu->IsOpen()) {
     // The game left its list by itself (a message of the system's, a relaunch).
     REXLOG_INFO("graw2 pause menu: the game left the pause list, closed");
     g_menu->Close();
@@ -369,7 +438,9 @@ void PauseMenuFrame(PPCContext& ctx, uint8_t* base) {
   if (const int32_t up = g_menu->IsOpen() ? 1 : 0; up != REXCVAR_GET(graw2_pause_menu_up)) {
     REXCVAR_SET(graw2_pause_menu_up, up);
   }
-  g_covers.store(g_menu->HidesGameMenu() || g.uncover > 0, std::memory_order_relaxed);
+  if (!g_menu->HidesGameMenu()) g.uncovered = false;
+  if (!g.handing) g_watch = g_menu->IsOpen() && !g.uncovered && g.stalled == 0 ? Watch::kList : Watch::kOff;
+  g_covers.store((g_menu->HidesGameMenu() && !g.uncovered) || g.uncover > 0, std::memory_order_relaxed);
 }
 
 }  // namespace graw2
