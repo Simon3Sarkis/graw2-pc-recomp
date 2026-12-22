@@ -12,6 +12,7 @@ mkdir -p "$UD" runs "snaps/$NAME"
 export DISPLAY="${DISPLAY:-:0}" LD_LIBRARY_PATH="$PWD"
 rm -f "runs/$NAME.mon.txt"
 bash tools/deck/monitor.sh "runs/$NAME.mon.txt" 4 &
+grep -q "phase: perf" "$SCRIPT" && bash tools/deck/perf_thread.sh "$NAME" &
 START=$(date +%s)
 timeout "${LIMIT:-420}" "./$EXE" --input_script="$PWD/$SCRIPT" --input_script_clock_from_first_poll=true --user_data_root="$UD" \
   --cache_root="$PWD/cache" --input_script_snap_dir="$PWD/snaps/$NAME" --headless=true "$@" > "runs/$NAME.stdout.txt" 2>&1
@@ -19,3 +20,4 @@ echo "exit $? after $(( $(date +%s) - START )) s"
 LOG=$(find logs "$UD" -maxdepth 2 -name "*.log" -newermt "@$START" 2>/dev/null | head -1)
 [ -n "$LOG" ] && cp "$LOG" "runs/$NAME.log"
 grep -E "critical|FATAL|\[error\]" "runs/$NAME.log" 2>/dev/null | head -5
+for i in $(seq 1 60); do pgrep -f "[p]erf_thread.sh $NAME" > /dev/null || break; sleep 1; done  # perf writes its report

@@ -1,0 +1,57 @@
+# Mission 1 at the start, standing still, Unlocked: the submit thread and direct texture loads, each alone and together,
+# against stock before, between and after. Needs --graw2_test_all_missions=true --log_frame_stats=true and a -Timing run;
+# tools/frame_stats.py reads the phases.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++800   log step
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++500   press A 150
++4000  log step
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  log step
++500   log step
++500   snap start_spot
++0     set frame_rate_unlocked true
++1500  log phase: start_stock1
++8000  log phase: change
++0     set vulkan_storage_image_texture_loads_unscaled true
++1500  log phase: start_texload
++8000  log phase: change
++0     set vulkan_submit_thread true
++1500  log phase: start_both
++8000  log phase: change
++0     set vulkan_storage_image_texture_loads_unscaled false
++1500  log phase: start_thread
++8000  log phase: change
++0     set vulkan_submit_thread false
++1500  log phase: start_stock2
++8000  log phase: change
++0     set vulkan_storage_image_texture_loads_unscaled true
++1500  log phase: start_texload2
++8000  log phase: change
++0     set vulkan_submit_thread true
++1500  log phase: start_both2
++8000  log phase: change
++0     set vulkan_submit_thread false
++0     set vulkan_storage_image_texture_loads_unscaled false
++1500  log phase: start_stock3
++8000  log phase: change
++0     snap end_spot
++500   quit

@@ -38,6 +38,7 @@ REX_HOOK_RAW(sub_880950B8) {
 // own page, graw2_ai_pc_page.cpp). Testing only (graw2_test_overlay_settings, off): the SDK's overlay pages.
 namespace graw2 {
 void OpenPausePcSettings(PPCContext& ctx, uint8_t* base, uint32_t menu);
+bool TakePausePick(uint8_t* base, uint32_t event_ptr, uint32_t key_ptr);  // graw2_ai_pause.cpp
 }
 namespace {
 constexpr uint32_t kEventPicked = 47, kEventNone = 99;  // 99: the pick handler returns without a sound
@@ -77,9 +78,10 @@ REX_HOOK_RAW(sub_8827EEF8) {
     static int32_t tick = 0;
     rex::cvar::SetFlagByName("graw2_menu_input_tick", std::to_string(++tick & 0x3FFFFFFF));
   }
+  const bool popup = event_ptr == REX_LOAD_U32(menu + 4) + 872;
+  if (!popup) graw2::TakePausePick(base, event_ptr, key_ptr);
   if (!REXCVAR_QUERY(bool, graw2_pc_menu_rows)) return;
   if (REX_LOAD_U32(event_ptr) != kEventPicked) return;
-  const bool popup = event_ptr == REX_LOAD_U32(menu + 4) + 872;
   if (popup) return;  // Yes / No: sub_88288DA8 below, or the popup closes
   const uint32_t key = REX_LOAD_U32(key_ptr);
   if (key == kRowExitGame) {

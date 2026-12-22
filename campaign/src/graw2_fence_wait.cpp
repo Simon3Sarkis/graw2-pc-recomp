@@ -17,7 +17,15 @@
 #include "generated/default/graw2_campaign_init.h"
 #endif
 
-REXCVAR_DEFINE_INT32(graw2_fence_wait_us, 0, "GRAW 2",
+namespace {
+#if defined(_WIN32)
+constexpr int32_t kWaitDefault = 0;  // Windows can end a short sleep a millisecond late: not measured yet
+#else
+constexpr int32_t kWaitDefault = 100;  // Steam Deck, mission 1: 15.0 W -> 12.2 W at the same 34 FPS, twice (NOTES 47)
+#endif
+}  // namespace
+
+REXCVAR_DEFINE_INT32(graw2_fence_wait_us, kWaitDefault, "GRAW 2",
                      "Microseconds the game thread sleeps each time the GPU hasn't reached the point it waits for "
                      "(0 = it spins, as on the console). Saves power; the sleep can end late, so measure frame times")
     .range(0, 1000);

@@ -29,4 +29,5 @@ ssh "$DECK" "cd ~/$DEST && rm -rf userdata-$NAME snaps/$NAME && mkdir -p runs &&
     [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; sleep 3; done; cat runs/$NAME.out"
 mkdir -p work/runs "work/snaps/$NAME"
 scp -q "$DECK:$DEST/runs/$NAME.log" "$DECK:$DEST/runs/$NAME.mon.txt" work/runs/ || true
+grep -q "phase: perf" "$SCRIPT" && scp -q "$DECK:$DEST/runs/$NAME.perf.txt" work/runs/
 scp -q -r "$DECK:$DEST/snaps/$NAME/." "work/snaps/$NAME/" 2>/dev/null || true

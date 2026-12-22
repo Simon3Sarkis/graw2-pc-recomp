@@ -1134,3 +1134,41 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       So 60 isn't reached on the Deck in either; the sleep costs no frames. It stays off until a second run of each side.
       `vulkan_submit_on_primary_buffer_end` off: no change. Next: dk5_gpu (deck_gpu_m01.txt), the GPU's time by kind of
       work and each resolve / load switch alone.
+
+47. **2026-12-21 (20:20 on) - where a Deck frame goes, writing textures directly, and the hooks under our own pause menu.**
+    - **dk5_gpu (Deck, mission 1 at the start, 1280x720 drawn, one run):** the GPU is busy 30.1 of 30.2 ms. Six switches one at
+      a time (`vulkan_direct_resolve_fast32`, `vulkan_deferred_resolve_clears`, `vulkan_scaled_resolve_write_barrier_overlap_only`,
+      `vulkan_storage_image_texture_loads`, `vulkan_memexport_barrier_elision`, `gamma_render_target_as_unorm16` off): 29.1-29.4 ms
+      each, stock 29.1-29.4: **none helps.** The storage image switch does nothing at 1x: the SDK used it on scaled textures only.
+    - **One frame by kind (trace, 30.4 ms):** drawing 14.0 + depth 1.35; copying between the emulated video memory and textures
+      **14.7**: buffer to image 3.7, render target dump 3.0, render target transfers 2.9, untiling 2.7, resolves 2.5. About 70
+      copies a frame. The three largest draws are 3.1 / 2.8 / 1.8 ms (one a tile).
+    - **`vulkan_storage_image_texture_loads_unscaled`** (SDK, off): the untiling shader writes the image itself at 1x too, for
+      32-bit color and both 24-bit depth formats, which leaves out the buffer to image copy. dk8_texload is void: the Deck had an old library (rsync keeps the
+      Windows file times, so ninja saw an edited file as older than its object; `tools/wsl_sync.sh` now touches what it
+      copies). **dk11_texload (Deck, mission 1 at the start, 1280x720 drawn, one run, sides alternated):** stock 29.82 / 29.29 /
+      29.32 ms (33.5 / 34.1 / 34.1 FPS, 12.4 / 12.3 / 12.2 W), direct 27.82 / 27.28 ms (36.0 / 36.6 FPS, 12.5 / 12.6 W): **2.0 ms
+      less a frame**. In the trace the copies went from 3.1-3.5 to 0.85 ms, untiling from 2.2-2.6 to 3.2. The pictures look the
+      same by eye; the scene moves, so an exact comparison is still to do (pause_own.txt has one with the world paused).
+      Still off: a second run is needed, and its pipelines are built at first use, not at start.
+    - Same switch, mip levels: each level has its own view now; only the packed mip tail still goes through the buffer.
+      Built on Windows, **not run yet:** pause12 (pictures), fps2_m01 (time).
+    - Next if that holds: the full resolves (2x MSAA, 10-bit) and float depth resolves straight from the render target. A
+      dump serves two resolves here, so about 0.4 ms for the color dumps is **expected, not measured**.
+    - **`graw2_fence_wait_us` = 100 is the Linux default now.** Mission 1 again (dk6_m01): stock 15.0 / 15.0 / 15.0 W at 33.6 / 34.2 /
+      34.3 FPS, sleep 12.2 / 12.2 W at 34.0 / 34.2 FPS, frames over 33 ms 12 / 1 / 3 against 4 / 2. Windows stays at 0
+      (not measured).
+    - **`vulkan_submit_thread`, mission 4 (dk6_submit_m04, one run):** stock 28.4 / 27.5 / 27.5 FPS at 14.6 / 14.4 / 14.5 W;
+      with it 28.4 / 27.6 / 27.5 FPS at 13.1 / 14.0 / 13.9 W. The command thread is freed of 6.6 ms a frame and nothing gets
+      faster: **the GPU is at 100% here too** (36.4 ms a frame), so NOTES 46's "command thread" isn't what holds mission 4 on
+      the Deck. Off until a second run; `gpu_command_thread_cpu` 0 changes nothing.
+    - **Pause menu hooks** (campaign/src/graw2_ai_pause.cpp + graw2_pause.cpp; `graw2_pause_own`, off): the stock page 0 isn't
+      drawn, picks come from `graw2_pause_pick`, the game does the rest itself (sounds, popups, the world's pause).
+      dk9_pause (Deck): PC settings, Options, Restart and Play picks work and the world stops and goes on. Two faults: the
+      stock page was still drawn (the page is known by a handle there, not by its address), and a pick was taken while the
+      restart question was open. Both fixed in the code, **not run yet:** pause12 (pause_own.txt). Still to find: which rows
+      are switched off.
+    - **Pointing in the campaign's pause menu** (rows6_camp_4): the row under the mouse is the one lit, on three rows.
+    - **PC, mission 1 uncapped** (fps1_m01_4, `-Timing`, RTX 4090, 1280x720 drawn, one run; frames drawn): at the start 147.8 / 150.6
+      FPS, with `vulkan_submit_thread` 165.7; after the walk 157.0 / 160.5, with it 179.1. The command thread's 1.5 ms a frame in
+      submits goes to 0.01. No game speed check in this run. 4K and mission 4: not run yet.

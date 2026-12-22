@@ -1,0 +1,43 @@
+# Campaign, mission 0: the hooks under a pause menu of our own (graw2_ai_pause.cpp). The pause list must not be drawn,
+# the world must stand still, and each pick must do what the row does: PC settings and back, Options and back, Restart's
+# question answered No, Play. Needs --graw2_test_all_missions=true --graw2_pause_own=true --graw2_log_menu_input=true.
+0      log pause own start
++0     waitpixel 300 196 184 92 65 45 90000
++2500  press DOWN 150
++800   press A 150
++3000  log mission list
++800   press A 150
++3000  press A 150
++83500 press A 150
++4300  press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  snap p00_play
++500   press START 150
++2500  snap p01_paused
++2500  snap p02_paused_later
++0     set vulkan_storage_image_texture_loads_unscaled true
++1500  snap p02b_direct_loads
++0     set vulkan_storage_image_texture_loads_unscaled false
++1500  snap p02c_stock_loads
++300   set graw2_pause_pick pcsettings
++2500  snap p03_pcsettings
++300   press B 150
++2500  snap p04_paused_again
++300   set graw2_pause_pick options
++2500  snap p05_options
++300   press B 150
++2500  snap p06_paused_again
++300   set graw2_pause_pick restart
++2500  snap p07_restart_question
++300   press A 150
++2500  snap p08_paused_again
++300   set graw2_pause_pick play
++3000  snap p09_play
++500   press START 150
++2500  snap p10_paused
++300   press B 150
++3000  snap p11_play
++500   quit

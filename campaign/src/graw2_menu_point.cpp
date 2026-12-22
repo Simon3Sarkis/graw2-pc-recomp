@@ -47,6 +47,7 @@ namespace graw2 {
 
 bool MenuMouseOn();  // graw2_menu_mouse.cpp: a menu is up and the mouse works in it
 void PointMouseAt(float x, float y);
+bool HidePage(uint8_t* base, uint32_t page);  // graw2_pause.cpp (campaign)
 
 namespace {
 
@@ -395,6 +396,7 @@ REX_HOOK_RAW(sub_823E1AB0) {
 
 // A page's draw (a sub-page draws inside its page's).
 REX_HOOK_RAW(sub_826B9288) {
+  if (graw2::HidePage(base, ctx.r3.u32)) return;
   graw2::g_pages.push_back(ctx.r3.u32);
   __imp__sub_826B9288(ctx, base);
   graw2::g_pages.pop_back();

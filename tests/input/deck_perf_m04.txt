@@ -1,0 +1,36 @@
+# Steam Deck, mission 4 at the start, standing still: where the command thread's time goes (perf, 12 s from "phase: perf";
+# tools/deck/perf_thread.sh). Needs --graw2_test_all_missions=true --log_frame_stats=true --log_flush_interval=1
+# --graw2_fence_wait_us=100. Result: work/runs/<name>.perf.txt.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++500   press DOWN 150
++500   press DOWN 150
++500   press DOWN 150
++800   log step
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++500   press A 150
++4000  log step
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  log step
++500   log step
++500   snap start_spot
++20000 log phase: perf
++25000 log phase: change
++500   quit
