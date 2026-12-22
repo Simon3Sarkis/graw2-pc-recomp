@@ -1420,3 +1420,21 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       for nothing" for it. In intro3x_m00, pause_loads_m01, pause_often_m01, fps_m04, pause_menu_m00, pause_menu_quit. **Not run yet.**
     - Old against new draws, mission 4 (draws_m04, PC, 1280x720, unlocked, one pair so far): old_c 82.5 / 86.4 at the start, 57.7 / 47.1 at the heavy spot; new_c
       76.6 / 78.2 and 52.4 / 50.3. No gain to see on this PC; the second pair (old_d / new_d) is waiting.
+
+62. **2026-12-22 (03:15) - G3, the 4K crash: one pixel shader, 5F5A757A3BBA94EF, and only with the offline pipelines.** g3c, seven runs of mission 0's
+    intro at 3x (RTX 4090, driver 610.88, build bin_aim), all seven reached the intro:
+
+    | Run | What was different | Result |
+    |---|---|---|
+    | nooff2, nooff3 | `vulkan_offline_pipelines=false` | to the end, both (3 of 3 with g3_nooffline) |
+    | skip4 | draws of all four shaders of 59 left out | to the end |
+    | skip_c | only 5F5A757A3BBA94EF left out | to the end |
+    | skip_a, skip_b, skip_d | only A26F41F4A8B771F0, DF83D98FB151E828 or 786CFD40D6507A21 left out | lost, 24.5 - 24.6 s after the camera object |
+
+    - One run per shader so far. 786CFD40D6507A21 has the same vertex shader and nearly the same flow, and is still drawn in skip_c.
+    - The shader: 411 dwords, 3 forward jumps, no loop, 285 indices in a draw. The driver says "instruction pointer invalid".
+    - **Next (not run yet):** g3d (work/chain44.sh): its library without optimisation, without link-time data, as a whole pipeline of the same translation
+      (`debug_offline_ps_mode`), and the stock way at 2x (2x is the default on a 1440p display). Then our SPIR-V for it through spirv-val, and
+      changed versions of it with `debug_spirv_replace`.
+    - Runs merged after ORDER.md 03:10: dk18_camstate is gone, the camera states are logged in dk19_pausemenu / _pausequit. New for scripts: `waitset
+      <setting> <min> <ms>` and `clock_test_speed` (faster guest time on the way in), both not run yet.

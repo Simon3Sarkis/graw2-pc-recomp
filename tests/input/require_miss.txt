@@ -1,0 +1,8 @@
+# The script command `require` in the wrong scene: the campaign's main menu, no mission running. Must end the run at once with
+# exit code 3 and "REQUIRED graw2_play_tick" in the log. Reaching the last lines = it doesn't work (exit code 0).
+0      log require start
++0     waitpixel 300 196 184 92 65 45 90000
++1000  snap menu
++500   require graw2_play_tick 1
++10000 log require did NOT end the run
++500   quit
