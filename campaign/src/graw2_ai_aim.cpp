@@ -61,7 +61,10 @@ void StoreF(uint8_t* base, uint32_t a, float v) {
 
 }  // namespace
 
+static uint32_t g_turns = 0;  // calls of the player's turn, for LogCameraState
+
 REX_HOOK_RAW(sub_88241820) {
+  ++g_turns;
   const uint32_t cam = REX_LOAD_U32(ctx.r3.u32 + 4);
   const double length = ctx.f2.f64;
   // While the game takes the stick away (kStickOff) the mouse stays with the pad emulation: the tactical map's
@@ -145,6 +148,24 @@ void LogAim(uint8_t* base, uint32_t camera) {
   for (uint32_t i = 0; i < 12; ++i) m[i] = LoadF(base, camera + 0x1F0 + 4 * i);
   REXLOG_INFO("[graw2] aim matrix: {:.7f} {:.7f} {:.7f} | {:.7f} {:.7f} {:.7f} | {:.7f} {:.7f} {:.7f}", m[0], m[1],
               m[2], m[4], m[5], m[6], m[8], m[9], m[10]);
+}
+
+// Which camera updates are play and which a cutscene (NOTES 50: the field of view setting widened the intro too):
+// a line each time one of the signs changes. --graw2_log_views=true.
+void LogCameraState(uint8_t* base, uint32_t camera) {
+  static uint32_t turns = 0, updates = 0, last = ~0u;
+  ++updates;
+  const bool turned = g_turns != turns;
+  turns = g_turns;
+  if (!REXCVAR_QUERY(bool, graw2_log_views)) return;
+  const uint32_t control = REX_LOAD_U8(camera + 1555);
+  const uint32_t now = uint32_t(turned) | (REX_LOAD_U8(camera + kStickOff) ? 2u : 0u) |
+                       (REX_LOAD_U8(camera + kAimMode) ? 4u : 0u) | (REX_LOAD_U8(camera + kReturning) ? 8u : 0u) |
+                       (control << 8);
+  if (now == last) return;
+  last = now;
+  REXLOG_INFO("[graw2] camera state: turn {} stick off {} aim {} returning {} control {} fov {:.4f} (update {})",
+              now & 1, now >> 1 & 1, now >> 2 & 1, now >> 3 & 1, control, LoadF(base, camera), updates);
 }
 
 }  // namespace graw2

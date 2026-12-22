@@ -1263,3 +1263,14 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **Goggles, missions 2, 4, 5, 10** (Deck, dk14_gog_m*, 20_reload): by day near white with faint outlines (mean RGB 231 233 245 in
       mission 2, 203 207 218 in 4), by night grey and clear (143 146 145 in 5, 116 123 118 in 10). The same look as mission 1 and
       the console's footage (NOTES 43); not laid beside console frames of these missions.
+
+50. **2026-12-22 (00:15 on) - field of view, first picture; no vibration on the Deck.**
+    - **`graw2_field_of_view=95`** (dk14_fov95_m00, Deck, mission 0, 1280x720): the world shows more on all sides, nothing missing at the
+      edges, HUD unchanged. The objective's yellow square sits 0.26 of the width from the middle against 0.375 at the console's 74
+      degrees: exactly the ratio of the two tangents, so it stays on its target. Not looked at yet: zoom, cover, vehicles, 21:9.
+    - **Fault: the intro widens too** (01_intro, 02_intro beside dk15_aimunl's), though the setting says cutscenes keep the
+      console's view. `InPlay` (graw2_view.cpp) goes by the camera's update `sub_88222070`, which runs in cutscenes as well.
+      **Next:** `--graw2_log_views=true` now logs each change of "the player's turn `sub_88241820` ran", stick off, aim, returning
+      and control mode; dk16_camstate_m00 / m01 (Deck, **not run yet**) say which of them tells an intro from play.
+    - **Deck test runs don't vibrate** (owner, ORDER.md): `tools/deck/run_native.sh` passes `--hid_rumble_enabled=false` last and prints
+      the option the running program got. Seen in dk14_fov95_m00. The game's default stays on.
