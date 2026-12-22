@@ -1248,6 +1248,6 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       frame of 102 ms (old: worst 44). Pictures clean by eye. The command thread is at 100% and the GPU at its full
       1600 MHz: both are full there.
     - **G3, the 4K device fault, third time** (loads_pause_4k, 3x, 2026-12-21 23:26:51): "instruction pointer invalid at 0x2088F1650", 27 s
-      after mission 1 was picked, every switch stock at that point, no other game. The program was 22 s old: again right after a
+      after mission 1 was picked, every switch stock at that point, no other game. The AI DLL was 22 s old (the exe 22 min): again right after a
       new build (the pattern in NOTES 21). **So whether direct loads give the same pixels at 4K is still not known**; queued again as
       loads_pause_4kb from a kept copy. The queue wrote "exit 0" for the crash: `work/gr4.sh` reads the game's own exit code.
