@@ -1173,7 +1173,11 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **Pointing in the campaign's pause menu** (rows6_camp_4): the row under the mouse is the one lit, on three rows.
     - **PC, mission 1 uncapped** (fps1_m01_4, `-Timing`, RTX 4090, 1280x720 drawn, one run; frames drawn): at the start 147.8 / 150.6
       FPS, with `vulkan_submit_thread` 165.7; after the walk 157.0 / 160.5, with it 179.1. The command thread's 1.5 ms a frame in
-      submits goes to 0.01. No game speed check in this run. 4K: not run yet.
+      submits goes to 0.01. No game speed check in this run.
+    - **PC, mission 1 uncapped at 4K** (fps1_m01_4k, 3x = 3840x2160 drawn, one run): **40.2 / 41.5 FPS at the start, 45.7 / 47.0 after
+      the walk**, 60 is never held. The GPU is the limit: the command thread waits 16-18 ms a frame for it; the submit thread
+      changes nothing (41.3 / 44.7). Far too much for this card and game, so the copies are the suspect. **Not run yet:**
+      gpu4k_m01 (the GPU's time by kind of work, each copy switch alone).
     - **PC, mission 4 uncapped** (fps1_m04, same setup, one run): at the start 90.6 / 88.9 FPS, with the submit thread 100.1; at
       the heavy spot (back_spot) **61.0 / 61.3 FPS, with it 70.4**. What holds it is the CPU: the graphics command thread never waits
       for work (0.01 ms), and recording the five submits takes 3.7-3.8 ms of its 16.4 ms. So the submit thread gives 11-15% on

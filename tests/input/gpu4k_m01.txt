@@ -1,0 +1,75 @@
+# Mission 1 at the start at 4K (3x), standing still, Unlocked: the GPU's time by kind of work (buckets, two traced frames;
+# tools/deck/gpu_draws.py <run> 11), then each copy switch alone and all together, stock before, between and after. Needs
+# --graw2_test_all_missions=true --log_frame_stats=true --draw_resolution_scale_x=3 --draw_resolution_scale_y=3, -Timing.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++800   log step
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++500   press A 150
++4000  log step
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  log step
++500   log step
++500   snap start_spot
++0     set frame_rate_unlocked true
++2000  log phase: stock_1
++8000  log phase: change
++0     snap stock_1
++0     set vulkan_gpu_timestamp_buckets true
++2000  set vulkan_gpu_timestamp_trace_frames 2
++2500  set vulkan_gpu_timestamp_buckets false
++0     set vulkan_storage_image_texture_loads true
++2000  log phase: storage_loads
++8000  log phase: change
++0     snap storage_loads
++0     set vulkan_storage_image_texture_loads false
++0     set vulkan_direct_resolve_fast32 true
++2000  log phase: direct_resolve
++8000  log phase: change
++0     snap direct_resolve
++0     set vulkan_direct_resolve_fast32 false
++2000  log phase: stock_2
++8000  log phase: change
++0     snap stock_2
++0     set vulkan_deferred_resolve_clears true
++2000  log phase: deferred_clears
++8000  log phase: change
++0     snap deferred_clears
++0     set vulkan_deferred_resolve_clears false
++0     set vulkan_scaled_resolve_write_barrier_overlap_only true
++2000  log phase: barrier_overlap
++8000  log phase: change
++0     snap barrier_overlap
++0     set vulkan_scaled_resolve_write_barrier_overlap_only false
++0     set vulkan_storage_image_texture_loads true
++0     set vulkan_direct_resolve_fast32 true
++0     set vulkan_deferred_resolve_clears true
++0     set vulkan_scaled_resolve_write_barrier_overlap_only true
++2000  log phase: all
++8000  log phase: change
++0     snap all
++0     set vulkan_storage_image_texture_loads false
++0     set vulkan_direct_resolve_fast32 false
++0     set vulkan_deferred_resolve_clears false
++0     set vulkan_scaled_resolve_write_barrier_overlap_only false
++2000  log phase: stock_3
++8000  log phase: change
++0     snap stock_3
++500   quit
