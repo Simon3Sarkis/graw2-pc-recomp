@@ -1256,6 +1256,10 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **Direct texture loads on the Deck, second run** (dk14_texload, mission 1 at the start, 1280x720, unlocked): stock 33.5 / 34.2 / 34.2 FPS
       (29.8 / 29.2 / 29.2 ms), direct 37.0 / 37.6 (27.0 / 26.6 ms): 2.6 ms less a frame (first run 2.0). Power 12.2 W stock, 12.5-12.8 W
       direct, at the higher rate. Before it becomes the Deck's default: the same pixels there, dk14_pause's p02 / p02b / p02c.
+    - **The submit thread through a whole tour** (thr_tour_m01, PC, mission 1, 60 FPS setting, 30 pictures looked through): no log error,
+      60 held in 75 of 80 two-second windows (lowest 51.1, in the first 20 s). With fps8_m01 above that settles it: **`vulkan_submit_thread` becomes the Windows
+      default**, once draws_m04_* and loads4k_* have run: `run_script.ps1` copies the config at each start, so a change
+      now would give the queued runs another baseline than draws_m04_new_a had. The Deck waits for a second run (NOTES 47).
     - **Goggles, missions 2, 4, 5, 10** (Deck, dk14_gog_m*, 20_reload): by day near white with faint outlines (mean RGB 231 233 245 in
       mission 2, 203 207 218 in 4), by night grey and clear (143 146 145 in 5, 116 123 118 in 10). The same look as mission 1 and
       the console's footage (NOTES 43); not laid beside console frames of these missions.
