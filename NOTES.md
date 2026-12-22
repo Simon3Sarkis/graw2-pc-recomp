@@ -1114,7 +1114,7 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       a run left behind, by the run's own data folder.
     - **Pointing, results:** front end (rows5_front): the highlight follows the mouse on the main menu, PC SETTINGS and its pages, a click
       opens the pointed row; the text below stayed the old row's, because the D-pad's code also calls the widget's slot 80
-      with the pad (added, **not run yet**: rows6_front). Campaign (rows5_camp): front page right, text too. Its pause
+      with the pad (added; it did not help: NOTES 47). Campaign (rows5_camp): front page right, text too. Its pause
       menu's rows start at x 459 (the test pointed at 300): **not run yet**, rows6_camp.
     - **Ultra-wide world, campaign (wide4_m00, 2520x1080): works.** More at both sides, round things round, the objective's
       square at the same place as at 16:9 (0.67 picture heights left of the middle), nothing missing at the edges while
@@ -1150,7 +1150,7 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       29.32 ms (33.5 / 34.1 / 34.1 FPS, 12.4 / 12.3 / 12.2 W), direct 27.82 / 27.28 ms (36.0 / 36.6 FPS, 12.5 / 12.6 W): **2.0 ms
       less a frame**. In the trace the copies went from 3.1-3.5 to 0.85 ms, untiling from 2.2-2.6 to 3.2. The pictures look the
       same by eye; the scene moves, so an exact comparison is still to do (pause_own.txt has one with the world paused).
-      Still off: a second run is needed, and its pipelines are built at first use, not at start.
+      Still off: a second run is needed (dk12_texload). With the switch on at start its three pipelines are now built then.
     - Same switch, mip levels: each level has its own view now; only the packed mip tail still goes through the buffer.
       Built on Windows, **not run yet:** pause12 (pictures), fps2_m01 (time).
     - Next if that holds: the full resolves (2x MSAA, 10-bit) and float depth resolves straight from the render target. A
@@ -1171,4 +1171,11 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **Pointing in the campaign's pause menu** (rows6_camp_4): the row under the mouse is the one lit, on three rows.
     - **PC, mission 1 uncapped** (fps1_m01_4, `-Timing`, RTX 4090, 1280x720 drawn, one run; frames drawn): at the start 147.8 / 150.6
       FPS, with `vulkan_submit_thread` 165.7; after the walk 157.0 / 160.5, with it 179.1. The command thread's 1.5 ms a frame in
-      submits goes to 0.01. No game speed check in this run. 4K and mission 4: not run yet.
+      submits goes to 0.01. No game speed check in this run. 4K: not run yet.
+    - **PC, mission 4 uncapped** (fps1_m04, same setup, one run): at the start 90.6 / 88.9 FPS, with the submit thread 100.1; at
+      the heavy spot (back_spot) **61.0 / 61.3 FPS, with it 70.4**. What holds it is the CPU: the graphics command thread never waits
+      for work (0.01 ms), and recording the five submits takes 3.7-3.8 ms of its 16.4 ms. So the submit thread gives 11-15% on
+      the PC in both missions and nothing on the Deck, where the GPU is the limit. On for Windows after a second run (fps2_m01).
+    - **The front end's text under the menu** (rows6_front_4): the pointed row lights up and opens, but the text stayed the old row's; the
+      widget's slot 80 isn't what changes it. The page's listeners do, when `sub_823DB9D8` tells them a key was handled
+      (`sub_8223A188`, codes 37-40). The mouse now tells them the same. **Not run yet:** rows7_front.
