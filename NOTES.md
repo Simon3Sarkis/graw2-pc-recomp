@@ -1237,7 +1237,9 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **Unlocked on the PC** (aim_unl_m00, 1280x720 inside, 125-219 FPS during the steps): 500 counts 11.000, 300 up / down 6.600;
       aiming 10.923 / 10.987 of 11.000, 44.101 of 44.000; shooting 6.461 of 6.600; furthest off 0.139. The slow stick step turned
       11.475 degrees (11.821 at 34-39 FPS on the Deck, one run each), the full stick 42.498 (42.472): the stick keeps its speed.
-    - **Not run yet:** aim60_m00 (PC, a real 60), and how it feels in the hand: every step here comes from a script.
+    - **At the 60 FPS setting on the PC** (aim60_m00, 49-60 FPS during the steps, NOTES 52): 500 counts 11.000, 300 up / down 6.600; aiming
+      11.146 / 10.993 of 11.000, 43.884 of 44.000; shooting 6.740 of 6.600; furthest off 0.146. Slow stick 11.550, full stick 42.261.
+    - Not tried yet: how it feels in the hand; every step here comes from a script.
     - The tactical map's cursor turned up on the way: `sub_88261B88` / `sub_88262540` / `sub_88262E58`, position at + 24 / + 28. A mouse
       could move it directly too; not done.
 
@@ -1298,3 +1300,16 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       which draws 14.6 / 15.3, TexUpCopy 3.3 / 3.7, RtTransfer 2.9, CopyDump 2.6 / 3.0, TexUpload 2.4 / 2.7, full resolves 1.3 / 1.6.
       `vulkan_direct_resolve_fast32` 28.1 / 30.1 (CopyDump 0.5 less, its own resolves 0.3 more: not worth it, stays off). With direct
       loads as well 25.4 / 27.1: TexUpCopy is gone, TexUpload 0.7-0.8 more. Largest copies left: RtTransfer (94 a frame) and CopyDump.
+
+52. **2026-12-22 (00:30 on) - the 60 FPS setting drops frames on a variable refresh display; old against new draws on the PC.**
+    - **Found in aim60_m00:** 57.5 FPS on average at the 60 setting (lowest 48.9, single frames of 33 ms) in a scene that draws 125 and more
+      unlocked. The log has 633 "Guest vblank" lines: `vblank_from_display` follows the display when n refreshes are within 2.5 % of
+      the game's interval, and the compositor reported about 117.2 Hz here (2 x 8.53 = 17.06 ms, 2.4 % off), so single measurements fell on both
+      sides and the schedule restarted each time. While locked the game also ran at 58.6, 2.4 % slow. thr_tour_m01 had 1 line and held 60. Not new:
+      fps1_m01_4k has 153, rows8_front_1 91. Any port with this SDK feature on such a display can have it.
+    - **Fix** (SDK, `vblank_from_display_steady`, on; off = as before): the lock starts after 30 frames in a row within 1 % and ends at 2.5 %.
+      **Not run yet:** vblank_m01 (`tests/input/vblank_m01.txt`: before / steady in turn, three times; only says something if the
+      display reports such a rate then).
+    - **Cheaper draws on the PC, mission 4** (1280x720, unlocked, one run each so far): build before them 107.0 / 116.1 FPS at the start,
+      59.6 / 58.9 at the heavy spot; with them 101.6 / 101.5 and 56.8 / 58.7. With the submit thread 125.8 / 69.3 against 120.3 / 71.7. **No gain on
+      this PC**; draws_m04_new_b / old_b say whether the start is really slower.

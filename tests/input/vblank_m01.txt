@@ -1,0 +1,48 @@
+# The 60 FPS setting on a variable refresh display (NOTES 52): the clock that follows the display, as before (steady false) and
+# only after a steady match (true), in turn, standing at the start of mission 1. "Guest vblank" lines in the log = switches.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++800   log step
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++500   press A 150
++4000  log step
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  log step
++500   log step
++500   snap start_spot
++0     set vblank_from_display_steady false
++2000  log phase: before1
++10000 log phase: change
++0     set vblank_from_display_steady true
++2000  log phase: steady1
++10000 log phase: change
++0     set vblank_from_display_steady false
++2000  log phase: before2
++10000 log phase: change
++0     set vblank_from_display_steady true
++2000  log phase: steady2
++10000 log phase: change
++0     set vblank_from_display_steady false
++2000  log phase: before3
++10000 log phase: change
++0     set vblank_from_display_steady true
++2000  log phase: steady3
++10000 log phase: change
++500   quit

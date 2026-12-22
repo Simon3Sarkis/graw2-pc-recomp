@@ -196,7 +196,7 @@ they shared one shader store; since NOTES 22 the front end has its own (`<cache>
       Shift run / Ctrl prone, the bindings list named after the game's actions (`Options::key_bindings`).
       Owner (2026-12-19): like GRIN, X = use, E = peek right (Q / E free until a peek exists; Q dropped from RB).
    3. **Direct mouse aim: written for both programs (2026-12-21, NOTES 48)**, `graw2_mouse_aim`, on. Test
-      `tests/input/camp_mouse_aim.txt` + `tools/aim_check.py`: right at 34-39 FPS (Deck) and 125-219 FPS (PC); a real 60 queued on the PC; multiplayer needs a match first.
+      `tests/input/camp_mouse_aim.txt` + `tools/aim_check.py`: right at 34-39 FPS (Deck), the 60 setting and 125-219 FPS (PC); multiplayer needs a match first.
    4. Mouse in the menus: done in the campaign (pause menu and pages, Missions list, Team mates / Weapons; NOTES 36 /
       37) and the front end (fmouse1; always menu mode there: no multiplayer match is reached in the port, the MAGMA
       dispatch `sub_823EF478` is where a match signal would come from). Open: keyboard prompts in the game's style.
