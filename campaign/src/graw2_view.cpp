@@ -35,8 +35,10 @@ bool InMatch(uint8_t* base);  // graw2_frame_rate.cpp
 }
 #else
 #include "generated/default/graw2_campaign_init.h"
-REXCVAR_DECLARE(double, graw2_wide_aspect);
 REXCVAR_DECLARE(int32_t, graw2_play_tick);
+namespace graw2 {
+double WideAspect();  // src/graw2_launcher.cpp
+}
 #endif
 
 REXCVAR_DEFINE_INT32(graw2_field_of_view, 0, "GRAW 2",
@@ -94,7 +96,7 @@ REX_HOOK_RAW(sub_8232EA98) {
   const bool screen = std::abs(aspect - kScreenAspect) < 0.01;
   if (REXCVAR_GET(graw2_log_views)) LogView(fov, aspect, ctx.f3.f64, ctx.f4.f64, ctx.lr, screen);
   if (screen) {
-    if (const double wide = REXCVAR_GET(graw2_wide_aspect); wide > kScreenAspect + 0.01) ctx.f2.f64 = float(wide);
+    if (const double wide = graw2::WideAspect(); wide > 0.0) ctx.f2.f64 = float(wide);
     if (const double factor = FovFactor(); factor != 1.0 && InPlay()) {
       ctx.f1.f64 = float(4.0 * std::atan(factor * std::tan(fov / 4)));
     }

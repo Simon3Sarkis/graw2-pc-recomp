@@ -8,6 +8,6 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)/"
 DST=/root/graw2/
 mkdir -p "$DST/game"
 rsync -a --delete --exclude '/game' --exclude '/work/' --exclude '/out/' --exclude '/campaign/out/' --exclude '/dist/' \
-  --exclude '/third_party/rexglue-sdk/out/' --exclude '*.iso' --exclude '.git' "$SRC" "$DST"
+  --exclude '/third_party/rexglue-sdk/out/' --exclude '*.iso' --exclude '.git/' "$SRC" "$DST"
 rsync -a "$SRC/game/default.xex" "$SRC/game/Yeti_Final_Xenon.xex" "$SRC/game/AI_X360_F.xex" "$DST/game/"
 du -sh "$DST"

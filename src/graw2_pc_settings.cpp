@@ -49,6 +49,10 @@ const std::vector<CvarRow>& CvarRows() {
                  "Touching a controller also hides the mouse cursor.",
                  {{"Automatic", "auto"}, {"Keyboard", "keyboard"}, {"Xbox", "xbox"},
                   {"PlayStation", "playstation"}, {"Nintendo", "nintendo"}}});
+    r.push_back({"Graphics", "graw2_field_of_view", "Field of view",
+                 "How much you see from side to side in play. 74 is the console's.",
+                 {{"74", "0"}, {"80", "80"}, {"85", "85"}, {"90", "90"}, {"95", "95"}, {"100", "100"}, {"105", "105"},
+                  {"110", "110"}}});
     const std::vector<std::pair<const char*, const char*>> targets = {
         {"Nothing", "none"},      {"A", "a"},           {"B", "b"},
         {"X", "x"},               {"Y", "y"},           {"Left bumper", "lb"},
@@ -135,6 +139,10 @@ rex::ui::SettingsModel* Model() {
     config.settings_path = SettingsPath();
     config.defaults_path = rex::filesystem::GetExecutableFolder() / g_shipped;
     config.in_game = true;
+    config.aspect_values = {"16:9", "auto", "21:9", "32:9"};
+    config.aspect_label = "Picture shape";
+    config.aspect_help = "Wider shapes show more of the campaign's world at the sides. The main menu and multiplayer "
+                         "stay 16:9. Auto: your display's shape.";
     // A new render scale applies at once (the GPU's host state rebuilt, as GRAW and Forza 3) instead of at the next
     // start; graw2_live_render_scale=false keeps the restart.
     if (REXCVAR_QUERY(bool, graw2_live_render_scale)) {  // defined in graw2_launcher.cpp (the exe)

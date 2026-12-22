@@ -1,0 +1,75 @@
+# Steam Deck, mission 1 at the start, standing still, fence sleep 100 us: where the GPU's time goes (buckets), then each GPU
+# switch alone, 14 s, with the stock setting first, in the middle and last. The GPU is the limit there, so the frame time
+# is its cost. Needs --graw2_test_all_missions=true --log_frame_stats=true --graw2_fence_wait_us=100.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++800   log step
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++500   press A 150
++4000  log step
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  log step
++500   log step
++500   snap start_spot
++2500  log phase: stock_1
++14000  log phase: change
++0     set vulkan_gpu_timestamp_buckets true
++0     set debug_log_frame_timing 200
++2500  log phase: buckets
++9000  log phase: change
++0     set vulkan_gpu_timestamp_trace_frames 2
++3000  set vulkan_gpu_timestamp_buckets false
++0     set debug_log_frame_timing 0
++0     set vulkan_direct_resolve_fast32 true
++2500  log phase: direct_resolve
++14000  log phase: change
++0     snap direct_resolve
++300   set vulkan_direct_resolve_fast32 false
++0     set vulkan_deferred_resolve_clears true
++2500  log phase: deferred_clears
++14000  log phase: change
++0     snap deferred_clears
++300   set vulkan_deferred_resolve_clears false
++0     set vulkan_scaled_resolve_write_barrier_overlap_only true
++2500  log phase: barrier_overlap
++14000  log phase: change
++0     snap barrier_overlap
++300   set vulkan_scaled_resolve_write_barrier_overlap_only false
++2500  log phase: stock_2
++14000  log phase: change
++0     set vulkan_storage_image_texture_loads true
++2500  log phase: storage_loads
++14000  log phase: change
++0     snap storage_loads
++300   set vulkan_storage_image_texture_loads false
++0     set vulkan_memexport_barrier_elision true
++2500  log phase: memexport_elision
++14000  log phase: change
++0     snap memexport_elision
++300   set vulkan_memexport_barrier_elision false
++0     set gamma_render_target_as_unorm16 false
++2500  log phase: gamma_8bit
++14000  log phase: change
++0     snap gamma_8bit
++300   set gamma_render_target_as_unorm16 true
++2500  log phase: stock_3
++14000  log phase: change
++0     snap stock_3
++500   quit

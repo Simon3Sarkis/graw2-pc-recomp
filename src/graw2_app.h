@@ -78,7 +78,7 @@ class Graw2App : public rex::ReXApp {
     // its own store below it (graw2_front_end_own_store).
     bool patterns_given = false;
     for (const auto& a : graw2::OwnArguments()) {
-      patterns_given |= a.rfind(L"--vulkan_offline_centroid_patterns", 0) == 0;
+      patterns_given |= std::filesystem::path(a).u8string().rfind(u8"--vulkan_offline_centroid_patterns", 0) == 0;
     }
     if (const auto patterns = REXCVAR_GET(graw2_front_end_centroid_patterns);
         patterns != "same" && !patterns_given) {

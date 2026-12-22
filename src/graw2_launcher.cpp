@@ -9,6 +9,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -35,11 +36,18 @@
 #include <chrono>
 #include <rex/ui/image_decode.h>
 #include <rex/ui/native_setup.h>
+#include <rex/ui/window.h>
 
 #if defined(_WIN32)
 #include <windows.h>
 #endif
 
+REXCVAR_DEFINE_STRING(aspect_ratio, "16:9", "GRAW 2",
+                      "Picture shape of the campaign: 16:9 (original), auto (the display's), 21:9, 32:9, or any W:H wider "
+                      "than 16:9: more of the world at the sides, the HUD's corners there too, menus in the middle. The "
+                      "main menu and multiplayer keep 16:9; narrower displays (16:10) show the 16:9 picture with bars")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+REXCVAR_DECLARE(double, graw2_wide_aspect);  // a test's own shape (graw2_view.cpp)
 REXCVAR_DEFINE_BOOL(graw2_live_render_scale, false, "GRAW 2",
                     "PC SETTINGS: a new render scale applies at once (the GPU's host state rebuilt; the picture "
                     "stands still ~30 s while the pipelines are made again) instead of asking to restart the game "
@@ -186,6 +194,33 @@ void LogDisplayDefaults() {
     REXLOG_INFO("graw2: started by RecompLauncher (data {}, fullscreen {})", rex::path_to_utf8(RecompLauncherData()),
                 rex::cvar::GetFlagByName("fullscreen"));
   }
+}
+
+namespace {
+double ParseAspect(const std::string& text) {
+  if (text == "auto") {
+    const auto displays = rex::ui::EnumerateDisplays();
+    if (displays.empty()) return 0.0;
+    int index = REXCVAR_QUERY(int32_t, monitor) - 1;
+    if (index < 0 || index >= int(displays.size())) index = 0;
+    const auto& d = displays[size_t(index)];
+    return d.width > 0 && d.height > 0 ? double(d.width) / double(d.height) : 0.0;
+  }
+  if (text == "21:9") return 64.0 / 27.0;  // the shape 2560 x 1080 displays are sold under
+  const size_t colon = text.find(':');
+  if (colon == std::string::npos) return 0.0;
+  const double w = std::atof(text.c_str()), h = std::atof(text.c_str() + colon + 1);
+  return w > 0.0 && h > 0.0 ? w / h : 0.0;
+}
+}  // namespace
+
+double WideAspect() {
+  static const double aspect = [] {
+    const double test = REXCVAR_GET(graw2_wide_aspect);
+    const double a = test > 0.0 ? test : ParseAspect(REXCVAR_GET(aspect_ratio));
+    return a > 16.0 / 9.0 + 0.01 ? std::min(a, 32.0 / 9.0) : 0.0;
+  }();
+  return aspect;
 }
 
 void ApplyDisplayDefaults(const std::filesystem::path& user_settings) {

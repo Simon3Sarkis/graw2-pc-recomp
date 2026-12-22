@@ -5,21 +5,23 @@
 // front end's lists, PC settings). While the menu draws, the renderer keeps a matrix; the row's own corners through
 // that matrix are its place on the 1280x720 screen. So nothing here guesses a layout:
 // 1. each row drawn is noted with its rectangle (hooks on the row's and the grid row's draw);
-// 2. after the menu is drawn, if the mouse moved, the row under it gets the focus, by the game's own functions (the
-//    ones its D-pad code uses), and only if the engine calls that widget selectable, visible and enabled;
+// 2. where the game hands out the keys, if the mouse moved, the row under it gets the focus, by the game's own
+//    functions (the ones its D-pad code uses), and only if the engine calls that widget selectable, visible and enabled;
 // 3. only on the page the keys go to (a popup over the pause menu: the popup's rows only).
 // The click itself is graw2_menu_mouse.cpp (LMB = A). A mouse that doesn't move leaves the focus to the keys and pad.
 //
 // Page point to screen: campaign screen = (tx + sx * x + manager[380], ty + sy * y) (the projection in
 // `sub_8237C3E0`: 2/1280, -2/720, -1, +1); front end screen = the matrix alone (`sub_824A3DF8` only rounds it to
-// whole pixels). Read in the code; NOT RUN YET (NOTES 44 has the test).
+// whole pixels), whose 0 is 80 points in. Test and results: NOTES 44, 46.
 // Switch: graw2_mouse_rows. Log: graw2_log_mouse_rows.
 
 #include <algorithm>
 #include <atomic>
 #include <bit>
+#include <cmath>
 #include <cstdint>
 #include <initializer_list>
+#include <mutex>
 #include <vector>
 
 #include <rex/cvar.h>
@@ -56,7 +58,11 @@ struct Row {
   int32_t index;    // the grid's row, or -1 for a list row
   float x0, y0, x1, y1;
 };
-thread_local std::vector<Row> g_rows;  // this frame's rows (the menu's own thread draws them and reads them)
+thread_local std::vector<Row> g_rows;  // the rows being collected (drawing thread) or looked at (keys' thread)
+#if !defined(GRAW2_FRONT_END)
+std::mutex g_shown_mutex;
+std::vector<Row> g_shown;  // the last picture's rows, from the drawing thread to the keys' thread
+#endif
 
 // The mouse in 1280x720 screen points (UI thread writes, menu thread reads).
 std::atomic<uint64_t> g_mouse{0};  // two floats
@@ -99,14 +105,16 @@ struct Matrix { float sx, sy, tx, ty; };
 constexpr uint32_t kListRowVtable = 0x8205CA60;                       // object type 3
 constexpr uint32_t kSelectableWidget[] = {0x8205C9D0, 0x8205D168};    // the two widget classes that take keys
 constexpr uint32_t kMatrixStack = 0x82AA320C;
-constexpr uint32_t kGridFocus = 164, kWidgetFlags = 28, kWidgetPage = 32, kWidgetFocus = 49;
+constexpr uint32_t kGridFocus = 164, kWidgetFlags = 28, kWidgetPage = 32;
+constexpr uint32_t kMenuManager = 0x82A8E754;
+constexpr float kScreenShift = 80.0f;  // the menus are laid out 1120 wide in the middle of 1280 (measured: rows2_front)
 thread_local uint32_t g_widget = 0;  // being drawn
 
 Matrix Now(PPCContext& ctx, uint8_t* base) {
   const uint32_t out = Scratch(ctx);
   Call(ctx, base, sub_824A6AC8, {REX_LOAD_U32(kMatrixStack), out});  // the top matrix's address (4x4 floats)
   const uint32_t m = REX_LOAD_U32(out);
-  return {LoadF32(base, m), LoadF32(base, m + 20), LoadF32(base, m + 48), LoadF32(base, m + 52)};
+  return {LoadF32(base, m), LoadF32(base, m + 20), LoadF32(base, m + 48) + kScreenShift, LoadF32(base, m + 52)};
 }
 #else
 // --- The campaign (YETI's newer MAGMA) ---
@@ -181,12 +189,23 @@ void NoteGridRow(PPCContext& ctx, uint8_t* base, uint32_t grid, int32_t index, u
 
 #if defined(GRAW2_FRONT_END)
 
-// The page the keys go to: the last one drawn with a focused row or grid. *user = the pad that has the focus.
-uint32_t ActivePage(PPCContext&, uint8_t* base, uint32_t* user) {
-  for (size_t i = g_rows.size(); i--;) {
-    if (const uint8_t users = REX_LOAD_U8(g_rows[i].widget + kWidgetFocus); users) {
-      *user = uint32_t(std::countr_zero(users));
-      return g_rows[i].root;
+// The page the keys go to, as the game hands out a key (`sub_821F7FA0`): the menu manager's page, then down through the
+// sub-pages that hold the keys (`sub_823DE188`, `sub_824001D0`). *user = the pad whose widget it is.
+uint32_t ActivePage(PPCContext& ctx, uint8_t* base, uint32_t* user) {
+  const uint32_t manager = REX_LOAD_U32(kMenuManager);
+  const uint32_t top = manager ? Call(ctx, base, sub_824A1868, {manager, 0, 0}) : 0;
+  if (!top) return 0;
+  for (uint32_t u = 0; u < 4; ++u) {
+    uint32_t page = top;
+    for (int depth = 0; depth < 8 && page; ++depth) {
+      const uint32_t widget = Call(ctx, base, sub_823D7C10, {page, u});  // the widget this pad's keys go to
+      if (!widget) break;
+      if (std::any_of(g_rows.begin(), g_rows.end(), [&](const Row& r) { return r.page == page; })) {
+        *user = u;
+        return page;
+      }
+      if (REX_LOAD_U32(widget) != kSelectableWidget[1]) break;
+      page = Call(ctx, base, sub_823FFAD0, {REX_LOAD_U32(widget + 8)});
     }
   }
   return 0;
@@ -195,11 +214,13 @@ uint32_t ActivePage(PPCContext&, uint8_t* base, uint32_t* user) {
 bool Select(PPCContext& ctx, uint8_t* base, const Row& r, uint32_t user) {
   const uint32_t vtable = REX_LOAD_U32(r.widget);
   if (vtable != kSelectableWidget[0] && vtable != kSelectableWidget[1]) return false;
-  const bool focused = REX_LOAD_U8(r.widget + kWidgetFocus) & (1u << user);
+  const bool focused = Call(ctx, base, sub_823D7C10, {r.page, user}) == r.widget;
   if (focused && (r.index < 0 || r.index == LoadS16(base, r.object + kGridFocus))) return false;
   if (!(Call(ctx, base, sub_823EE918, {r.widget, user}) & 0xFF)) return false;  // this pad may use it, now
   if (!focused) CallSlot(ctx, base, r.widget, 28, {r.widget, user, 1});         // the widget's own "take the focus"
   if (r.index >= 0) Call(ctx, base, sub_823E0B20, {r.object, uint32_t(r.index), 0, 1});
+  // The step the D-pad's code takes after a new row (`sub_823E21C0`): the widget tells its page (text, sound).
+  CallSlot(ctx, base, r.widget, 80, {r.widget, user});
   return true;
 }
 
@@ -227,7 +248,8 @@ uint32_t ActivePage(PPCContext& ctx, uint8_t* base, uint32_t*) {
 
 uint32_t WidgetOf(uint8_t* base, uint32_t page, uint32_t object) {
   const uint32_t begin = REX_LOAD_U32(page + 32), end = REX_LOAD_U32(page + 36);
-  for (uint32_t p = begin; begin && p < end; p += 4) {
+  if (!begin || end < begin || end - begin > 4096) return 0;  // the page has gone since it was drawn
+  for (uint32_t p = begin; p < end; p += 4) {
     const uint32_t widget = REX_LOAD_U32(p);
     if (widget && REX_LOAD_U32(widget + 8) == object) return widget;
   }
@@ -248,6 +270,14 @@ bool Select(PPCContext& ctx, uint8_t* base, const Row& r, uint32_t) {
   if (r.index < 0 && !REX_LOAD_U8(r.object + 104)) return false;  // the row takes no keys now
   if (widget != focus) Call(ctx, base, sub_826B7A10, {r.page, widget});
   if (r.index >= 0) Call(ctx, base, sub_826CC620, {r.object, uint32_t(r.index), 0, 1});
+  // What the game hears after a D-pad step (`sub_8237BF20`): a key event {12, -, pad << 16 | key, 0}. Its menus answer
+  // "down" (40) by the focused row's own key: the move sound, and the text and picture for that row.
+  const uint32_t event = Scratch(ctx), pad = REX_LOAD_U8(0x82861C58);
+  REX_STORE_U32(event, 12);
+  REX_STORE_U32(event + 4, 0);
+  REX_STORE_U32(event + 8, (pad << 16) | 40);
+  REX_STORE_U32(event + 12, 0);
+  Call(ctx, base, sub_823E4E50, {event});
   return true;
 }
 
@@ -255,7 +285,7 @@ bool Select(PPCContext& ctx, uint8_t* base, const Row& r, uint32_t) {
 
 }  // namespace
 
-// The menu has been drawn: the row under the mouse gets the focus, if the mouse moved. Same thread as the draw.
+// The row under the mouse gets the focus, if the mouse moved. On the thread that hands the menus their keys.
 void PointAtRows(PPCContext& ctx, uint8_t* base) {
   if (g_rows.empty()) return;
   const bool log = REXCVAR_GET(graw2_log_mouse_rows);
@@ -274,14 +304,21 @@ void PointAtRows(PPCContext& ctx, uint8_t* base) {
       }
     }
     if (active && moves != g_moves_seen) {
+      // The bounds include the row's glow, so neighbours overlap: the row whose middle is nearest.
+      const Row* hit = nullptr;
+      float best = 0.0f;
       for (size_t i = g_rows.size(); i--;) {
-        const Row r = g_rows[i];
+        const Row& r = g_rows[i];
         if (r.root != active || mx < r.x0 || mx >= r.x1 || my < r.y0 || my >= r.y1) continue;
+        const float away = std::abs(my - (r.y0 + r.y1) * 0.5f);
+        if (!hit || away < best) hit = &r, best = away;
+      }
+      if (hit) {
+        const Row r = *hit;
         const bool moved = Select(ctx, base, r, user);
         if (moved && log) {
           REXLOG_INFO("graw2 rows: mouse {:.0f} {:.0f} -> object {:08X} row {}", mx, my, r.object, r.index);
         }
-        break;
       }
     }
     g_moves_seen = moves;
@@ -300,7 +337,7 @@ void PointMouseMoved(rex::ui::Window* window, int32_t x, int32_t y) {
   float u = (float(x - rect.x) + 0.5f) / float(rect.width);
   const float v = (float(y - rect.y) + 0.5f) / float(rect.height);
 #if !defined(GRAW2_FRONT_END)
-  // A wide picture (graw2_wide_aspect) draws the menus narrower, around the middle.
+  // A wide picture (aspect_ratio) draws the menus narrower, around the middle.
   if (const double squeeze = REXCVAR_QUERY(double, ui_squeeze_x); squeeze > 0.1 && squeeze < 1.0) {
     u = float((u - 0.5) / squeeze + 0.5);
   }
@@ -324,6 +361,21 @@ REX_HOOK_RAW(sub_823ECCA8) {
   graw2::g_widget = ctx.r3.u32;
   __imp__sub_823ECCA8(ctx, base);
   graw2::g_widget = outer;
+}
+// The game's own "set the focus" (page, pad, widget, flag) and "set the grid's row" (grid, row, ...): only logged.
+REX_HOOK_RAW(sub_823DCFE8) {
+  if (REXCVAR_GET(graw2_log_mouse_rows)) {
+    REXLOG_INFO("graw2 rows: set focus page {:08X} pad {} widget {:08X} {} from {:08X}", ctx.r3.u32, ctx.r4.u32 & 0xFF,
+                ctx.r5.u32, ctx.r6.u32, uint32_t(ctx.lr));
+  }
+  __imp__sub_823DCFE8(ctx, base);
+}
+REX_HOOK_RAW(sub_823E0B20) {
+  if (REXCVAR_GET(graw2_log_mouse_rows)) {
+    REXLOG_INFO("graw2 rows: set row grid {:08X} row {} {} {} from {:08X}", ctx.r3.u32, int16_t(ctx.r4.u32), ctx.r5.u32,
+                ctx.r6.u32, uint32_t(ctx.lr));
+  }
+  __imp__sub_823E0B20(ctx, base);
 }
 // The draw of a list row (and the classes that share it: told apart by their vtable).
 REX_HOOK_RAW(sub_823F9998) {
@@ -357,9 +409,21 @@ REX_HOOK_RAW(sub_826CD618) {
   if (row >= 0 && row < rows) graw2::NoteGridRow(ctx, base, ctx.r3.u32, row, ctx.r5.u32, sub_826B2AB8);
   __imp__sub_826CD618(ctx, base);
 }
-// All menus drawn, on the thread that also hands them the keys.
+// All menus are drawn: this picture's rows replace the last one's. The draw has a thread of its own.
 REX_HOOK_RAW(sub_8237C3E0) {
+  graw2::g_rows.clear();
   __imp__sub_8237C3E0(ctx, base);
+  std::lock_guard lock(graw2::g_shown_mutex);
+  graw2::g_shown.swap(graw2::g_rows);
+}
+// The keys are handed out. The mouse chooses here, by the last picture's rows: the step before this one empties the
+// menus' event queue, so the events a choice makes are lost anywhere else (then the row's text doesn't follow).
+REX_HOOK_RAW(sub_8237C090) {
+  __imp__sub_8237C090(ctx, base);
+  {
+    std::lock_guard lock(graw2::g_shown_mutex);
+    graw2::g_rows = graw2::g_shown;
+  }
   graw2::PointAtRows(ctx, base);
 }
 

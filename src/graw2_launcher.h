@@ -40,6 +40,9 @@ std::string MakeIconFromGame(const std::filesystem::path& game_path, const std::
 // First start: the internal resolution (draw_resolution_scale) that matches the primary display, until the
 // player chooses one in PC SETTINGS (user_settings has it) or the command line gives one.
 void ApplyDisplayDefaults(const std::filesystem::path& user_settings);
+// The campaign's picture shape (aspect_ratio) when it is wider than the console's 16:9, else 0. Read once, after the
+// settings file: a change needs a restart (the render target's size).
+double WideAspect();
 // Logs the internal resolution in use and why (call once the log is up).
 void LogDisplayDefaults();
 

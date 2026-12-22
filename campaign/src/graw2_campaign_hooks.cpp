@@ -296,9 +296,9 @@ REXCVAR_DEFINE_BOOL(graw2_exit_armed, false, "GRAW2/PC",
                     "Set by the pause menu's Exit game while its popup is up (not a setting): the Quit "
                     "popup shows the exit message, and its Yes closes the game");
 REXCVAR_DEFINE_DOUBLE(graw2_wide_aspect, 0.0, "GRAW 2",
-                      "Test (PLAN 7.6): the campaign drawn Hor+ at this picture shape (e.g. 2.3704 for 21:9): wider "
-                      "field of view, a wider render target (draw_resolution_scale_x_factor) and the picture shown at "
-                      "that shape (present_display_aspect). 0 = the console's 16:9 picture")
+                      "Test: a picture shape as a number (e.g. 2.3704 for 21:9) in place of aspect_ratio: the "
+                      "campaign drawn Hor+, a wider render target (draw_resolution_scale_x_factor) and the picture shown "
+                      "at that shape (present_display_aspect). 0 = aspect_ratio")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 REXCVAR_DEFINE_BOOL(graw2_wide_hud, true, "GRAW 2",
                     "With graw2_wide_aspect: the HUD and text at their own shape, the HUD's corners at the picture's "

@@ -1,0 +1,48 @@
+# Steam Deck, watts in mission 1 at the start, standing still, 60 fps: the game thread's fence wait spinning (0) and
+# with a 100 us sleep, twice each, then the submit at each buffer's end off. Needs --graw2_test_all_missions=true
+# --log_frame_stats=true; tools/deck/phases.py reads the log and monitor.sh's file together.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++800   log step
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++500   press A 150
++4000  log step
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  log step
++500   log step
++500   snap start_spot
++3000  log phase: spin_1
++21000 log phase: change
++0     set graw2_fence_wait_us 100
++3000  log phase: sleep100_1
++21000 log phase: change
++0     set graw2_fence_wait_us 0
++3000  log phase: spin_2
++21000 log phase: change
++0     set graw2_fence_wait_us 100
++3000  log phase: sleep100_2
++21000 log phase: change
++0     set graw2_fence_wait_us 0
++3000  log phase: spin_3
++21000 log phase: change
++0     set vulkan_submit_on_primary_buffer_end false
++3000  log phase: submit_off
++21000 log phase: change
++500   quit

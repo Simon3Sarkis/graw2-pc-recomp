@@ -1,0 +1,11 @@
+# What the front end shows while it starts (a new machine): pictures at fixed times, START in between.
+0      log boot
++3000  snap b03
++7000  snap b10
++10000 snap b20
++10000 snap b30
++500   press START 150
++4000  snap b35
++5000  press A 150
++4000  snap b44
++500   quit

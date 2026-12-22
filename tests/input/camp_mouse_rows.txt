@@ -3,8 +3,13 @@
 0      log camp rows start
 +0     waitpixel 300 196 184 92 65 45 90000
 +2500  snap c00_menu
-+300   set graw2_test_mouse move:300:290
++300   set graw2_test_mouse move:300:312
 +800   snap c01_menu_move
++2000  snap c01b_menu_move_later
++300   press DOWN 150
++800   snap c01c_dpad
++300   set graw2_test_mouse move:300:256
++800   snap c01d_quick
 +800   press A 150
 +3000  log mission list
 +300   set graw2_test_mouse move:640:250
@@ -21,11 +26,11 @@
 +3000  snap c03_play
 +500   press START 150
 +2500  snap c04_pause
-+300   set graw2_test_mouse move:300:430
++300   set graw2_test_mouse move:600:421
 +800   snap c05_pause_move_a
-+300   set graw2_test_mouse move:300:500
++300   set graw2_test_mouse move:600:475
 +800   snap c06_pause_move_b
-+300   set graw2_test_mouse move:300:570
++300   set graw2_test_mouse move:600:370
 +800   snap c07_pause_move_c
 +300   press B 150
 +3000  snap c08_play_again

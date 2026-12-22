@@ -1083,3 +1083,54 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       yaw `sub_824E2CF0`(player, rate f1 = +960, f2 = +964) and pitch `sub_824DF1B0`(player, +968, +972); aim assist
       `sub_8254E798`. Player: zoom +1288, last yaw rate +1292, last pitch rate +1296, yaw +596, pitch +600. Frame time:
       [82AB3718] + 184.
+    - **Game thread's fence wait** (Forza 3 saved 2.4 W on the Deck there): D3D's check is `sub_8258FF50` in the campaign,
+      `sub_822B8160` in the front end (r3 = 1: keep waiting). `graw2_fence_wait_us` (0 = spins as on the console;
+      campaign/src/graw2_fence_wait.cpp) sleeps that long after it. **Test on the Deck:** 0 / 100 / 0 / 100 in mission 1 and
+      4, watts and frames over 18 ms. Off until measured: here the wait is for the command thread, so a late wake-up may
+      cost frames, as in Knights Contract.
+    - **Deck tools** (from GRAW and Forza 3): `tools/make_deck_package_linux.sh`, `tools/deck/remote_run.sh`, `run_native.sh`,
+      `monitor.sh` (power read every 0.5 s); folder on the Deck ~/Projects/graw2-native. Results: NOTES 46.
+
+46. **2026-12-21 (18:00 on) - first runs of the evening's code: pointing at rows, native Linux on the Deck.**
+    - **Native Linux on the Deck works** (dk2_boot, SteamOS, RADV, docked at 1920x1080): intro, title and main menu right,
+      30.0 fps there (as on the console), a clean exit, and Campaign starts `graw2_campaign`. First build error was one wide
+      string in `graw2_app.h`. A cold store: 63 libraries in 0.4 s in the front end, 3087 for 772 shaders in 3.0 s at the
+      next start (the Deck's 6 preparing threads).
+    - **Prepared pipelines were thrown away on Linux** ("Pipeline storage filtering kept 0 ... 5479 corrupted"):
+      `PipelineDescription`'s second word has 13 bits; MSVC pads it to 32, Clang on Linux to 16, so a stored description was
+      58 bytes instead of 60. Now 19 filler bits and a static_assert in the SDK's vulkan/pipeline_cache.h; nothing changes
+      on Windows. Every game that brings a list made on Windows had it.
+    - **Pointing at rows, campaign: the menus are drawn on another thread than the one that hands them the keys** (NOTES 44
+      said the same thread). The input step `sub_8237C360` first empties the menus' event queue (`sub_823E4D20`), then
+      hands out the keys (`sub_8237C090`). So the first version moved the highlight (rows2_camp_3: rectangles right on the
+      front page and the mission list) but its events were dropped and the text on the right stayed the old row's. Now
+      the rows of the last picture go to the keys' thread, the choice happens right after the keys, and the game gets the
+      key event a D-pad step sends (type 12, key 40 = down): its handlers play the move sound and pick the text by the
+      focused row's own key, they don't count.
+    - **Front end:** its menu matrix is 1120 wide in the middle of 1280 (+80), and a page doesn't need a focused widget: the
+      page with the keys is `sub_824A1868([82A8E754], 0, 0)`, the widget `sub_823D7C10(page, pad)`, a sub-page widget
+      (class 8205D168) passes them on (`sub_823DE188`, `sub_824001D0`).
+    - A test that clicks the wrong row in the front end starts the campaign and leaves it running: `work/gr2.sh` stops what
+      a run left behind, by the run's own data folder.
+    - **Pointing, results:** front end (rows5_front): the highlight follows the mouse on the main menu, PC SETTINGS and its pages, a click
+      opens the pointed row; the text below stayed the old row's, because the D-pad's code also calls the widget's slot 80
+      with the pad (added, **not run yet**: rows6_front). Campaign (rows5_camp): front page right, text too. Its pause
+      menu's rows start at x 459 (the test pointed at 300): **not run yet**, rows6_camp.
+    - **Ultra-wide world, campaign (wide4_m00, 2520x1080): works.** More at both sides, round things round, the objective's
+      square at the same place as at 16:9 (0.67 picture heights left of the middle), nothing missing at the edges while
+      turning, shadows and sky whole, HUD in shape. Now a setting: `aspect_ratio` (16:9, auto, 21:9, 32:9; the SDK's own
+      row, "Picture shape" on Display, a restart), read once by `graw2::WideAspect()`; `graw2_wide_aspect` stays as a
+      test's number. The front end and multiplayer stay 16:9. Row "Field of view" on Graphics (74 = the console's, to
+      110), live. **Not run yet:** both rows, and the field of view itself (fov95_m00: weapon, zoom, intro unchanged).
+    - **Second Linux fault:** the AI library didn't load (the registry's bare name; dlopen adds no lib / .so). Fixed in the
+      SDK's core/dynlib_posix.cpp; dk4_m01 plays mission 1.
+    - **Deck, native, 1280x720 drawn, 1920x1080 shown (one run each, dk4_m01 / dk4_m04, standing still at the start):**
+
+      | | game thread spins (stock) | `graw2_fence_wait_us` = 100 | what holds it |
+      |---|---|---|---|
+      | Mission 1 | 34 FPS, 15.0 W (3 times) | 34 FPS, 12.1 / 12.3 W | the GPU: 100% busy at 1600 MHz, 29 ms a frame |
+      | Mission 4 | 28.0 / 23.5 / 23.5 FPS, 15.0 W | 29.0 / 23.9 FPS, 14.3 / 15.0 W | the SDK's command thread: 101-107% of a core |
+
+      So 60 isn't reached on the Deck in either; the sleep costs no frames. It stays off until a second run of each side.
+      `vulkan_submit_on_primary_buffer_end` off: no change. Next: dk5_gpu (deck_gpu_m01.txt), the GPU's time by kind of
+      work and each resolve / load switch alone.

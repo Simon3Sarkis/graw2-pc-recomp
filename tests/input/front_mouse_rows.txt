@@ -1,4 +1,4 @@
-# Front end: pointing at menu rows (campaign/src/graw2_menu_point.cpp). Main menu, then the mouse on each row.
+# Front end: pointing at menu rows (campaign/src/graw2_menu_point.cpp): main menu, then PC settings and a page of it.
 # Needs --graw2_log_mouse_rows=true --graw2_log_menu_input=true. The log lists the rows' rectangles (1280x720).
 0      log front rows start
 +0     waitpixel 300 590 199 68 12 30 300000
@@ -6,12 +6,25 @@
 +2500  press START 150
 +0     waitpixel 200 173 252 251 251 30 30000
 +2000  snap r00_main_menu
-+300   set graw2_test_mouse move:330:285
-+800   snap r01_move_a
-+300   set graw2_test_mouse move:330:330
-+800   snap r02_move_b
-+300   set graw2_test_mouse move:330:250
-+800   snap r03_move_c
++0     log dpad
++300   press DOWN 150
++800   snap r00b_dpad
++300   press UP 150
++800   log mouse
++300   set graw2_test_mouse move:330:362
++800   snap r01_exit
++300   set graw2_test_mouse move:330:236
++800   snap r02_multiplayer
 +300   set graw2_test_mouse move:1200:60
-+800   snap r04_move_off
++800   snap r03_move_off
++300   set graw2_test_mouse move:330:299
++800   snap r04_pc_settings
++300   set graw2_test_mouse lmb
++2000  snap r05_pages
++300   set graw2_test_mouse move:330:299
++800   snap r06_third
++300   set graw2_test_mouse lmb
++2000  snap r07_page
++300   set graw2_test_mouse move:330:236
++800   snap r08_second
 +500   quit
