@@ -68,7 +68,7 @@ console has the action; where GRIN has none, a free key nearby.
 | Action (console button) | Keys | GRIN PC |
 |---|---|---|
 | Move (left stick) | W A S D | same |
-| Look (right stick) | mouse | same |
+| Look (right stick) | mouse; turns the view itself, 0.022 degrees per count at sensitivity 1 (`graw2_mouse_aim`) | same |
 | Stance (left stick click) | C, Left Ctrl, V | C / V stance, Ctrl prone |
 | Aim (LT) | right mouse button | Mouse 2 zoom |
 | Fire (RT) | left mouse button | Mouse 1 |

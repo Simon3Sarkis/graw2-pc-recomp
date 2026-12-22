@@ -65,6 +65,21 @@ REXCVAR_DEFINE_STRING(graw2_test_mouse, "", "GRAW2/Debug",
                       "Test runs (input script `set graw2_test_mouse lmb`): acts as if lmb / rmb / esc / key_x / "
                       "wheel_up / wheel_down / `move:X:Y` (1280x720 points) happened in the window, then clears "
                       "itself");
+// Direct mouse aim: campaign/src/graw2_ai_aim.cpp. Here because both programs' settings pages show them.
+REXCVAR_DEFINE_BOOL(graw2_mouse_aim, true, "GRAW 2",
+                    "The mouse turns the camera itself, by the same angle for every count (graw2_mouse_degrees times "
+                    "mnk_sensitivity). Off: the mouse moves an imitated right stick, as before");
+REXCVAR_DEFINE_DOUBLE(graw2_mouse_degrees, 0.022, "GRAW 2",
+                      "Direct mouse aim: degrees per mouse count at sensitivity 1");
+REXCVAR_DEFINE_DOUBLE(graw2_mouse_aim_ratio, 1.0, "GRAW 2",
+                      "Direct mouse aim: the sensitivity while aiming, against the plain view's");
+REXCVAR_DEFINE_BOOL(graw2_mouse_aim_assist, false, "GRAW 2",
+                    "Direct mouse aim: the game's pull towards targets also works with the mouse");
+REXCVAR_DEFINE_BOOL(graw2_high_fps_slow_turns, true, "GRAW 2",
+                    "Above 60 FPS the campaign's camera also makes the right stick's slowest turns, which it would "
+                    "skip as too small for one frame (as fast as at 60)");
+REXCVAR_DEFINE_BOOL(graw2_log_mouse_aim, false, "GRAW2/Debug",
+                    "Log each turn by the mouse and the camera's matrix (tools/aim_check.py)");
 REXCVAR_DECLARE(bool, mnk_mode);
 
 namespace graw2 {

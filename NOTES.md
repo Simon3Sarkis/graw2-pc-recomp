@@ -1203,3 +1203,30 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **GRAW's cheaper draws taken** (SDK 72134a01, 09cc3c19 from graw 25bf7c74, 8a1cc6a0): constants copied in runs, bit scans inline, shader
       loads and textures remembered. No switch. `vblank_on_demand` is off here: GRAW 2 unlocked never waits for a vblank. **Not
       run yet:** draws_m04_new / _old a and b (fps_m04.txt with both builds in turn; `$env:GRAW2_BIN` picks the build folder).
+    - **Mission 4 on the Deck, the GPU's frame** (dk11_draws_m04, 1280x720, trace of two frames, 35.1-35.3 ms with the trace's own
+      cost): TexUpCopy 3.6, TexUpload 2.6, CopyDump 2.9, RtTransfer 2.5, full resolves 1.6, fast resolves 0.6: **~14 ms moving
+      pictures**, the rest drawing, spread thin (no draw over 1.3 ms). Direct texture loads take the first.
+
+48. **2026-12-21 (23:00 on) - direct mouse aim, both programs.** PLAN 7.3's search (NOTES 33) is over: the way in was GRAW's NOTES 58.
+    - **How the campaign's camera was found:** GRAW 2's YETI scripts are compiled into the AI DLL, and call the engine through a
+      table at [885B9DAC] whose entries are GRAW's native numbers * 4 (0x2A8 frame time, 0x88 "next to nothing?", 0x90 / 0x91 abs /
+      sign, 0x52 pad axis (port, axis; 18 / 19 = right stick)). So GRAW's decoded scripts can be matched by the natives a
+      function calls, in order. Handles are opened by one accessor per object type (pad: `sub_8803E010`), then `*(obj + 4)` is
+      its data: who calls the accessor and which offsets it reads finds the readers of a field.
+    - **Chain:** pad object: + 32 length, + 36 angle snapped, + 40 angle, + 44 / + 48 x / y of the right stick (`sub_8822BE98`; the
+      dead zone in `sub_8822CBF8`) -> `sub_8824D9C8` copies them to the camera, + 1420 length, + 1424 angle, unless + 1409 ("stick
+      off") -> **`sub_88241820`(camera, angle, length) turns it**, once a game frame, from 23 camera states. In it:
+      `sub_88242888` the aim mode's spring, `sub_882431E8` curve, zoom and smoothing (rad/s), `sub_88243588` the crosshair in aim
+      mode; then yaw = pull (+ 1172) - x * dt, pitch = pull (+ 1176) + y * dt. + 1316 the last yaw, + 1408 aim mode, + 1555
+      control mode, + 1556 returning. Turns under 0.001 rad are skipped.
+    - **Hook** (`campaign/src/graw2_ai_aim.cpp`): the mouse's angle goes in as pull, for that call only; no frame time needed. Aim
+      mode is off for the call (the camera turns, the crosshair stays in the middle), a skipped small turn waits for the next
+      frame, "stick off" leaves the mouse to the pad emulation (the tactical map's cursor). The right stick takes over at once.
+    - **Multiplayer** (`src/graw2_mp_aim.cpp`): GRAW's hook with this build's functions (`sub_824E2CF0`, `sub_824DF1B0`). **Not run
+      yet:** no match is reached in the port. Test: `graw2_log_mouse_aim` in a match, the logged yaw / pitch against the turns.
+    - Switches: `graw2_mouse_aim` (off = the stick, as before), `graw2_mouse_degrees` 0.022, `graw2_mouse_aim_ratio`,
+      `graw2_mouse_aim_assist` (off), `graw2_high_fps_slow_turns`; rows on PC SETTINGS > Keyboard and mouse. SDK 2a517062 (`look`
+      in input scripts), 43b3d4f7 (`TakeMouseLookDirect`, `mnk_click_aim`), from graw 6658bdaf and daf7e88c.
+    - **Tests** (`tests/input/camp_mouse_aim.txt`, `tools/aim_check.py`), **not run yet:** dk14_aim60, dk14_aimunl (Deck), aim_unl_m00 (PC).
+    - The tactical map's cursor turned up on the way: `sub_88261B88` / `sub_88262540` / `sub_88262E58`, position at + 24 / + 28. A mouse
+      could move it directly too; not done.

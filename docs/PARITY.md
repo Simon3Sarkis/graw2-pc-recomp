@@ -47,6 +47,7 @@ References (YouTube, frames grabbed by seeking in the browser pane; NOTES boot l
 | Mouse over a menu row selects it (both programs) | **not run yet** (`graw2_mouse_rows`, on; NOTES 44) | - | **PC addition** |
 | Hor+ on wide windows, campaign and multiplayer | made at the projection, **not run yet**; test switch (`graw2_wide_aspect`, 0; NOTES 45) | 16:9 picture | **PC** (in progress, PLAN 7.6) |
 | Field of view in play | **not run yet** (`graw2_field_of_view`, 0 = the console's 74 degrees; NOTES 45) | fixed | **PC addition** |
+| Mouse aim: the same angle for every count, no dead zone, curve or pull (both programs) | **not run yet** (`graw2_mouse_aim`, on; NOTES 48) | - | **PC addition** |
 | Mouse cursor in the menus' style (both programs) | **not run yet** (`menu_cursor`, on; `menu_cursor_scale`; NOTES 45) | - | **PC addition** |
 
 Still open:

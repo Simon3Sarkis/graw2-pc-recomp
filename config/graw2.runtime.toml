@@ -65,8 +65,8 @@ vulkan_offline_centroid_patterns = 'F,3F,7F,3,7'
 input_backend = "sdl"
 
 # Keyboard and mouse (owner's Round 3 C): GRIN's GRAW 2 PC keys (PC manual) on the console's Controller configuration
-# A (pause menu > Options > Controller setup). docs/CONTROLS.md has the table. The mouse turns the camera through the
-# right stick for now (mnk_mouse_to_stick); a raw-delta camera hook is PLAN 7.3.
+# A (pause menu > Options > Controller setup). docs/CONTROLS.md has the table. In play the mouse turns the
+# view itself (graw2_mouse_aim, NOTES 48); where the game takes the stick away it moves the right stick (mnk_mouse_to_stick).
 mnk_mode = true
 mnk_mouse = true
 mnk_modifiers_exact = false            # bare Ctrl is a stance key, and keys still work with Shift held

@@ -50,6 +50,10 @@ namespace graw2 {
 void NotePerfOverlayMenuInput();  // graw2_perf_overlay.cpp
 }
 
+namespace graw2 {
+void LogAim(uint8_t* base, uint32_t camera);  // graw2_ai_aim.cpp
+}
+
 // The camera's update in play (the caller of the pitch writer sub_8821F350, NOTES 33): bumps graw2_play_tick for
 // the menu mouse, whose menus without sub_8827EEF8 (Missions list, Team mates / Weapons) are "no play for a while".
 REX_HOOK_RAW(sub_88222070) {
@@ -62,6 +66,7 @@ REX_HOOK_RAW(sub_88222070) {
       logged_cam = cam;
       REXLOG_INFO("graw2: camera object at {:08X}", cam);
     }
+    if (cam) graw2::LogAim(base, cam);
   }
   static int32_t tick = 0;
   rex::cvar::SetFlagByName("graw2_play_tick", std::to_string(++tick & 0x3FFFFFFF));

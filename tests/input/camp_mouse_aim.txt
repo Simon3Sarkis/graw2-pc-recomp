@@ -1,0 +1,84 @@
+# Campaign mission 0: direct mouse aim (campaign/src/graw2_ai_aim.cpp, NOTES 48). The camera's matrix is logged after
+# every update; tools/aim_check.py compares the angle turned in each step with the angle wanted: 500 counts = 11
+# degrees at 0.022 and sensitivity 1. Standing, then aiming (LT held), then the stick, then slow stick turns.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++800   snap 00_list
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 snap 01_intro
++10000 snap 02_intro
++10000 snap 03_intro
++10000 snap 04_intro
++10000 snap 05_intro
++10000 snap 06_intro
++10000 snap 07_intro
++500   press A 150
++4000  snap 08_loadout
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  snap 09_play_a
++500   snap 10_play0
++3000  snap ma_start
++100   set graw2_log_mouse_aim true
++600   log aim start
++0     look 500 0
++700   log aim right500
++0     look -500 0
++700   log aim left500
++0     look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++700   log aim ones20
++0     look 0 300
++700   log aim down300
++0     look 0 -300
++700   log aim up300
++0     trigger L 1 6500
++1500  snap ma_aiming
++300   log aim aiming
++0     look 500 0
++700   log aim aiming_right500
++0     look -500 0
++700   log aim aiming_left500
++0     look 2000 0
++700   log aim aiming_right2000
++0     look 300 0
++60    trigger R 1 80
++600   snap ma_shot
++100   log aim shot
++3000  log aim released
++0     stick R 1 0 500
++1200  log aim stick500
++0     stick R -1 0 500
++1200  log aim stick500_back
++0     stick R 0.35 0 2000
++2700  log aim slow2000
++0     look 500 0
++700   log aim after_stick500
++600   snap ma_end
++300   quit

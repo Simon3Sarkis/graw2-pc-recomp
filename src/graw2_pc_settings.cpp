@@ -72,6 +72,16 @@ const std::vector<CvarRow>& CvarRows() {
                   {"1.25", "1.250000"}, {"1.5", "1.500000"}, {"2", "2.000000"}, {"3", "3.000000"}}});
     r.push_back({kKeyboardPage, "mnk_invert_y", "Invert mouse", "On: moving the mouse forward looks down.",
                  {{"Off", "false"}, {"On", "true"}}});
+    r.push_back({kKeyboardPage, "graw2_mouse_aim_ratio", "Sensitivity while aiming",
+                 "The mouse sensitivity while aiming. 100%: the same as when not aiming.",
+                 {{"25%", "0.250000"}, {"50%", "0.500000"}, {"75%", "0.750000"}, {"100%", "1.000000"},
+                  {"125%", "1.250000"}}});
+    r.push_back({kKeyboardPage, "graw2_mouse_aim", "Direct mouse aim",
+                 "On: every mouse move turns the camera by the same angle. Off: the mouse plays as the right stick.",
+                 {{"Off", "false"}, {"On", "true"}}});
+    r.push_back({kKeyboardPage, "graw2_mouse_aim_assist", "Aim assist for the mouse",
+                 "The game's pull towards targets also works with the mouse.",
+                 {{"Off", "false"}, {"On", "true"}}});
     r.push_back({kKeyboardPage, "menu_cursor", "Game cursor",
                  "On: the mouse cursor in the menus has the game's look. Off: the system's arrow.",
                  {{"On", "true"}, {"Off", "false"}}});

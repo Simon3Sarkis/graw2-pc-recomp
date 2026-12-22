@@ -39,6 +39,7 @@ set(GRAW2_SOURCES
     src/graw2_pc_settings.cpp
     src/graw2_perf_overlay.cpp
     src/graw2_install.cpp
+    src/graw2_mp_aim.cpp
     campaign/src/graw2_menu_mouse.cpp
     campaign/src/graw2_frame_rate.cpp
     campaign/src/graw2_menu_point.cpp
