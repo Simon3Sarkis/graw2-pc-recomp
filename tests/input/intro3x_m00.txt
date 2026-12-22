@@ -7,7 +7,8 @@
 +3000  log mission list
 +800   press A 150
 +3000  press A 150
-+20000 snap i1
++20000 require graw2_play_tick 1
++0     snap i1
 +10000 snap i2
 +25000 log intro over
 +500   quit

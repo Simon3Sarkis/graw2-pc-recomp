@@ -16,7 +16,9 @@ AI=$(find "campaign/$B" -maxdepth 2 -name '*graw2_campaign_AI_X360_F*.so' | head
 [ -n "$AI" ] || { echo "the campaign's AI library is missing"; exit 1; }
 cp "$AI" "$OUT/"
 cp "$SDK_OUT"/librexruntime*.so "$SDK_OUT"/librexgpu-xenos*.so "$OUT/"
-cat config/graw2.runtime.toml config/graw2.linux.toml | tr -d '\r' > "$OUT/graw2.toml"
+# The Linux settings replace the common ones of the same name (a name twice would make the file unreadable).
+names=$(tr -d '\r' < config/graw2.linux.toml | sed -n 's/^\([a-z_0-9]*\) *=.*/\1/p' | paste -sd'|')
+{ tr -d '\r' < config/graw2.runtime.toml | grep -vE "^($names) *="; tr -d '\r' < config/graw2.linux.toml; } > "$OUT/graw2.toml"
 cp "$OUT/graw2.toml" "$OUT/graw2_campaign.toml"
 : > "$OUT/portable.txt"
 cp -r tests/input "$OUT/tests/"

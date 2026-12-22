@@ -2,6 +2,7 @@
 # From the PC (Git Bash): run a test script on the Steam Deck and fetch its log, power / thread log and snaps (after
 # the Forza 3 port's script). Holds _shared/locks/deck.lock for this one run.
 # Usage: tools/deck/remote_run.sh <graw2|graw2_campaign> <name> <script.txt> [--flags...]
+# RUN=run_nested.sh: in a display of its own, for scripts with window input (snap do_...).
 # Results: work/runs/<name>.log, .mon.txt; work/snaps/<name>/. "OVERLAP" in the output = another game or build ran on
 # the Deck meanwhile: not a result. Exit 75 = gave up waiting.
 set -u
@@ -23,11 +24,12 @@ done
 trap 'rm -f "$LOCK"' EXIT INT TERM
 ssh "$DECK" "cd ~/$DEST && rm -rf userdata-$NAME snaps/$NAME && mkdir -p runs && \
   systemd-run --user --unit=graw2-$NAME --collect --working-directory=\$HOME/$DEST -E DISPLAY=:0 \
-    -E XDG_RUNTIME_DIR=/run/user/\$(id -u) bash -c 'bash tools/deck/run_native.sh $EXE $NAME $SCRIPT$EXTRA > runs/$NAME.out 2>&1' >/dev/null && \
+    -E XDG_RUNTIME_DIR=/run/user/\$(id -u) bash -c 'bash tools/deck/${RUN:-run_native.sh} $EXE $NAME $SCRIPT$EXTRA > runs/$NAME.out 2>&1' >/dev/null && \
   for i in \$(seq 1 200); do systemctl --user is-active -q graw2-$NAME || break; \
     o=\$(ps -eo comm= | grep -E '^(SuperOdyssey|fifastreet|forza3|topspin|knights|clang|cc1plus|ld\.lld)' | head -1); \
-    [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; sleep 3; done; cat runs/$NAME.out"
+    [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; sleep 3; done; systemctl --user stop graw2-$NAME 2>/dev/null; cat runs/$NAME.out"
 mkdir -p work/runs "work/snaps/$NAME"
 scp -q "$DECK:$DEST/runs/$NAME.log" "$DECK:$DEST/runs/$NAME.mon.txt" work/runs/ || true
+grep -q "snap do_" "$SCRIPT" && scp -q "$DECK:$DEST/runs/$NAME.post.txt" work/runs/
 grep -q "phase: perf" "$SCRIPT" && scp -q "$DECK:$DEST/runs/$NAME.perf.txt" work/runs/
 scp -q -r "$DECK:$DEST/snaps/$NAME/." "work/snaps/$NAME/" 2>/dev/null || true

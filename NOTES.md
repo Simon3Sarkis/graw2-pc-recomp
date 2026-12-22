@@ -1317,3 +1317,106 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       built again from SDK 139b2a30 (work/sdk_old). **Not run yet:** i3x_old1 / new1 / old2 / new2 (G3) and draws_m04_old_c / new_c / old_d /
       new_d. The Deck's comparison (dk11 against dk14_perf_m04) used two packages and stands.
     - Results that rest on switches inside one run (fps8_m01, loads4k_m01, gpu4k_m01_1, the submit thread) are not touched by this.
+
+53. **2026-12-22 (00:45 on) - the campaign's own pause menu (SDK pause-menu taken over: 596337eb to 0ad94bb3). Not run yet.**
+    - `graw2_pause_menu` (**off** since 61, until a run shows it working; off = the console's), campaign/src/graw2_pause_menu.cpp: once a frame on the game's thread (after
+      `sub_8237C090`). The pause list is up (`graw2_pause_list_tick`) -> our menu opens with the rows the game offers; a row gives its pick to the
+      stock handler as before (NOTES 44), so sounds, saves and the world's pause stay the game's code.
+    - Rows and questions are the game's own texts, in its language: `sub_82336448(*828674D0, id)` gives the text (UTF-16LE, no copy). Title 3000,
+      Play game 3010, Load last save 3013, Restart mission 3014, Quit game 3016, Options 3017, Skip the training 3018, Ghosts' Headquarters
+      2304; questions 3203 quit, 3204 restart, 3205 last save. game/Language/*.str: 36 bytes, then {u16 id, u32 offset in characters}, count at
+      32, texts after one more record. PC Settings, Quit to Desktop and the help lines are ours, in the same five languages.
+    - **One question, not two:** ours asks (focus on No); then `graw2_pause_yes` answers the game's: in the popup handler's read
+      (`sub_8827EEF8` with event at data + 872) a pick in the list 0x34BDDAF6, and after `sub_88285A48` closed it data + 868 = 0 (Yes). Only
+      for the questions 1, 2, 3 and 10 (+236); any other is shown.
+    - **Hidden while it is up:** every MAGMA page (`sub_826B9288`), and with `graw2_pause_hide_hud` the renderer's plain 2D shapes
+      (`sub_823DCB10(view, list)`, lists 3, 7, 1, 5): **expected** to be the objective's square and the crosshair.
+    - Options, Skip the training and Headquarters stay the game's pages; ours comes back with the list.
+    - PC Settings opens in place with the same rows as the page the game draws (src/graw2_pc_rows.h, shared); a new key replaces the action's first key,
+      the others stay.
+    - **Tests:** `pause_menu_m00.txt`, `pause_menu_quit.txt` (Deck, dk17_pausemenu / dk17_pausequit). Then keys and mouse
+      (tools/deck/run_nested.sh), another language, 21:9, 4K, frame time and power while paused.
+
+54. **2026-12-22 (01:07) - mission 4 at 4K (loads4k_m04, 3x = 3840x2160, unlocked, RTX 4090, one run, switches in turn).**
+    - At the start: as the console copies 35.8 / 35.7 / 31.9 FPS; direct texture loads 68.2 / 72.0; with the submit thread too 75.5, and 46.3
+      the second time. At the heavy spot: 30.5 / 36.2 / 36.6; direct 45.7 / 52.1; both 53.4.
+    - From the middle on (start_both2, start_stock3, change, back_stock1) everything the CPU does took about 1.6 times as long (submits 4.2 -> 7.0 ms
+      a frame, swap 2.2 -> 4.4), stock included: something else used the CPU then. So those four are not a fair measure of the switches.
+    - What limits: stock waits 10-12 ms a frame for the GPU; with direct loads that wait is gone at the heavy spot, and the CPU's command
+      thread holds it (submits 5.0-5.7 ms, which the submit thread takes off it).
+    - **`vulkan_submit_thread` is on in Windows' settings now** (config/graw2.runtime.toml), off in the Deck's; the package script lets the Deck's
+      file replace a common setting. **Not run yet** as a default; it ran as a switch in missions 1 and 4.
+
+55. **2026-12-22 (01:14) - the 60 FPS setting: the first clock fix is not enough (vblank_m01, PC, mission 1's start, one run).**
+    - Frames drawn, old / steady in turn: 58.1 / 27.3 (one stall of 230 ms, something else; no clock change in it), 59.5 / 60.0,
+      60.0 / 58.3. Clock changes in the same six: 0 / 0, 10 / 0, 0 / 34. So neither side is steady: sometimes the display's rate stands still,
+      sometimes not.
+    - In the last one the lock started at 120.4-121.0 Hz, a near perfect match, and was gone 2-3 frames later each time. **Expected
+      cause:** a variable refresh display follows the game, so following it feeds back.
+    - **Second fix** (same switch, `vblank_from_display_steady`): up to 10 odd measurements in a row don't end a lock, and a lock that lasts less
+      than 600 frames doubles the wait for the next (30 frames up to 3600). **Not run yet:** vblank2_m01, same script.
+
+56. **2026-12-22 (01:15) - a crash of ours when pausing (loads_pause_4k_m01, PC, 3x, build bin_aim = the code of commit 0b0e49a).**
+    - "Call to 0x00000000 (lr 0x826B597C)" 11 ms after the pause page came up, before any switch of the test was touched: not the GPU, and no
+      verdict on the direct texture loads.
+    - Whose call: 0x826B597C is where the menus' draw (`sub_826B57D0`) calls a page's draw, which is our hook. Guest frame 0 has return address
+      0; a call by the game itself would show one in `sub_8237C3E0`. Only our helper `Call` makes such a frame. So it was `NoteRowsOn`
+      (graw2_pause.cpp). (This entry first blamed the drawing thread it ran on: **wrong**, see 58.)
+    - Only with `graw2_pause_own` (off by default in what is pushed). 5 earlier runs with the pause page up (3 on the Deck, 2 on the PC) had no such crash.
+    - For the pause menu (NOTES 53) the rows are asked on the game's thread now; that didn't cure it (58).
+
+57. **2026-12-22 (01:21) - G3, the 4K device fault: the cheaper draws are NOT the cause.**
+    - i3x_old1 (the library before them, SDK 139b2a30, rexgpu 476597da05) lost the GPU in the same place: "instruction pointer invalid at
+      0x208959450", 27 s after the mission was picked and 25 s after the camera object appeared. With loads_pause_4k and _4kb that is 3 of 3 lately, on both sides of the change. The
+      other three runs of i3x didn't start (the lost game was still closing).
+    - Always the same moment, so **expected**: one pipeline of that scene at 3x, not load or a fresh build. No pipelines were made while playing in
+      these logs, but `vulkan_offline_log` was off, so fast links don't show.
+    - **Not run yet:** g3_log, nooffline, lto, nocache, nofetch, nods3, log2 (work/chain36.sh, intro3x_m00.txt, bin_aim): one setting each.
+    - The Deck's camera run dk16_camstate never started (the push gave up after an hour of a busy Deck); again as dk18_camstate.
+
+58. **2026-12-22 (01:46) - the pause crash's cause; the second clock run proves nothing.**
+    - loads_pause2_4k_m01 (build bin_pm, rows asked on the game's thread) crashed the same way 22 ms after the pause page. **Cause:** the pause list
+      has two pages, with and without "Load last save" (7 and 6 rows). Mission 1 has the one without (page 0x0007): its savepoint row is handle
+      0, and looking 0 up gives something else's widget 0, whose slot 32 is empty. All 5 earlier runs were in mission 0 (page 0x0107), so
+      it was never seen; in mission 1 it would hit every pause. Fixed: rows with handle 0 or of another page are skipped. **Not run yet:** the
+      pixel test and pause_often_m01, both in mission 1 (work/chain37.sh).
+    - vblank2_m01 (second clock fix): 60.0 FPS held in all six phases, old and new, because the clock never followed the display in this run
+      (1 "Guest vblank" line; 53 in vblank_m01). **So the fix is still unproven.** The display isn't always in that state; each later
+      run at 60 with the new build counts its lines.
+
+59. **2026-12-22 (01:56) - G3: one setting per run; the dynamic state 3 reading below is WRONG, see 60 (g3_*, seven runs of mission 0's intro at 3x, one setting each).**
+    - Lost, always in the same place: stock with `vulkan_offline_log` (twice), `vulkan_offline_lto=1`, `vulkan_pipeline_cache_file=false`,
+      `vulkan_offline_vertex_fetch=false`. Ran to the end: `vulkan_offline_pipelines=false` and `vulkan_offline_dynamic_state3=0` (one run each).
+    - Both logs end with the same four links in one frame, 3.3 s before the loss is reported: vs 6C10CB6536469CE0 / ps A26F41F4A8B771F0,
+      83E00C83A27A073E / DF83D98FB151E828, F140C1F7ECF1DA7C / 5F5A757A3BBA94EF and / 786CFD40D6507A21, all rpk 0x28E.
+    - Reading UpdateOfflineDynamicState and the library keys showed no fault. **Not run yet:** g3_no_poly (30), no_clamp (29), no_samples (19),
+      no_mask (23), no_blend (15), nods3b (0): one group left out each (work/chain38.sh).
+    - What `vulkan_offline_dynamic_state3=0` costs: 15 libraries (0.00-0.04 ms each) made in the first second after the start that the preparation
+      doesn't foresee, none in the intro (stock: 0). Its frame rate and the rest of the game with it: not measured.
+
+60. **2026-12-22 (02:34) - G3: not dynamic state 3; the lead is the offline pipelines. The driver pipeline cache had grown to 11 GB.**
+    - g3b, six more runs: each dynamic state 3 group left out, and all of them (nods3b): **all six lost the GPU.** The first nods3 run had only
+      stood in the missions menu (no "camera object" in its log, both snaps show the menu): it tested nothing. Lesson: a run counts only
+      if its log shows the scene was reached.
+    - The loss is reported 24.3 - 27.1 s after the camera object in 14 of 14 lost runs: one moment, the cut to the soldier's back, where the four
+      pipelines of 59 are linked. Not the cause: the cheaper draws, dynamic state 3, link-time optimisation, the shared vertex fetch, our cache file.
+    - The only run through that moment: g3_nooffline (camera seen, i2 shows the soldier). **Not run yet:** nooff2, nooff3, and the draws of
+      those four pixel shaders skipped, all and one by one (`debug_skip_draws_ps`; work/chain39.sh).
+    - **Driver pipeline cache (555307F0.fbo.vkpc): 11,378,269,104 bytes**, read whole at every start (about 7 s here). About 160 MB for one version
+      (cache_tour: 167 MB); each change of the shader translation adds a set, nothing removed the old ones. GRAW 2.2 GB, Knights Contract 1.6 GB.
+      Fix (SDK, pipeline_cache.cpp): the file remembers its first size; above 3 x that + 64 MB (an old file: above 1 GB) it is begun afresh.
+      **Not run yet:** cache_cap1 / cap2 (work/chain40.sh).
+
+61. **2026-12-22 (02:54) - the pause menu's first two runs (Deck, dk17_pausemenu 02:49, dk17_pausequit 02:52): it never opened.**
+    - The log: "rows on" and, in the same frame, "play goes on, the pause is over". **Cause:** ours. `playing`, the count of play camera updates that
+      ends a pause after Quit and Restart, ran through all the play before the pause and was only set back by the list's first tick; the page
+      is known a frame earlier. So the first frame of every pause was "over", and the console's own menu took the rest of the script.
+      Fixed: counted from the pause's start. **Not run yet:** dk19_pausemenu, dk19_pausequit (work/deck42.sh), pause_often2_m01 (PC).
+    - No pictures came back because `present_capture_burst` only saved frames with an overlay of ours on them, and there was none. It saves
+      any frame now.
+    - `graw2_pause_menu` is off by default until a run shows it working. The runs pass `--graw2_pause_menu=true`.
+    - **Test scripts end themselves when they aren't in their scene** (SDK, input_script.cpp): `require <setting> [min]` ends the run with exit code 3
+      and an error line; `graw2_play_tick 1` = a mission runs, `graw2_pause_menu_up 1` = our menu is open. work/gr5.sh says "NOT IN ITS SCENE, counts
+      for nothing" for it. In intro3x_m00, pause_loads_m01, pause_often_m01, fps_m04, pause_menu_m00, pause_menu_quit. **Not run yet.**
+    - Old against new draws, mission 4 (draws_m04, PC, 1280x720, unlocked, one pair so far): old_c 82.5 / 86.4 at the start, 57.7 / 47.1 at the heavy spot; new_c
+      76.6 / 78.2 and 52.4 / 50.3. No gain to see on this PC; the second pair (old_d / new_d) is waiting.

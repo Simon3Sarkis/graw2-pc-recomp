@@ -31,6 +31,7 @@ References (YouTube, frames grabbed by seeking in the browser pane; NOTES boot l
 | Streamed level audio (4 mono XMA streams) | decodes clean (was ~350 errors/s, looping one packet) | - | **fixed** (SDK 0792b2db) |
 | Audio overall | levels sensible, 0 decoder errors | not compared by ear | owner listen test |
 | Campaign pause menu | + PC settings, + Exit game rows (8 rows, spacing 28 px instead of 30) | 6 rows | **PC addition** (`graw2_pc_menu_rows`) |
+| Campaign pause menu, the port's own | PC Settings and Quit to Desktop in it, the game's texts, its square and crosshair hidden | the game's list | **PC addition, off** (`graw2_pause_menu`): not seen working yet (NOTES 61) |
 | Exit game popup | the game's own WARNING Yes/No, message "exit to Windows" | - | **PC addition** (same switch) |
 | Campaign pause > PC settings | the game's own General options page in a PC mode: title PC SETTINGS, the PC pages, then a page's rows (Left / Right change, A on a key row waits for the key, B up, then back to the pause menu); changes held until Apply: X asks "Apply these settings?" in the game's own Yes/No popup (with what still needs a restart, and why), leaving with changes asks the same (No puts the old settings back), Default settings asks its own question; no overlay | - | **PC addition** (same switch; overlay only with `graw2_test_overlay_settings`, testing) |
 | Front-end main menu | + PC Settings, + Exit Game rows (4 rows, own descriptions) | 2 rows | **PC addition** (same switch) |

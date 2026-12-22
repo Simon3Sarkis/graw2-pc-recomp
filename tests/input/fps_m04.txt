@@ -31,6 +31,7 @@
 +3000  log step
 +500   log step
 +500   snap start_spot
++0     require graw2_play_tick 1
 +0     log phase: start_match
 +9000  set frame_rate_unlocked true
 +0     log phase: start_unlocked

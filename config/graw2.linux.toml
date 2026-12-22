@@ -3,3 +3,5 @@
 # Textures the game has just drawn are untiled straight into the image at 1x too: 2.0 and 2.6 ms less a frame on the Deck in
 # mission 1 (two runs), a paused picture the same to the pixel. false = the copy through a buffer, as before.
 vulkan_storage_image_texture_loads_unscaled = true
+# On the Deck one run so far, no clear gain (NOTES 47): off until a second one.
+vulkan_submit_thread = false

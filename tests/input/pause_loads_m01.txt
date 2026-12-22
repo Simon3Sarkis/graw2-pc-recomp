@@ -27,6 +27,7 @@
 +3000  log step
 +500   log step
 +3000  snap p00_play
++0     require graw2_play_tick 1
 +500   press START 150
 +2500  snap p01_paused
 +2500  snap p02_paused_later

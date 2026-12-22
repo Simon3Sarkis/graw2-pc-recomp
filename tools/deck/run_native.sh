@@ -14,6 +14,12 @@ export DISPLAY="${DISPLAY:-:0}" LD_LIBRARY_PATH="$PWD"
 rm -f "runs/$NAME.mon.txt"
 bash tools/deck/monitor.sh "runs/$NAME.mon.txt" 4 &
 grep -q "phase: perf" "$SCRIPT" && bash tools/deck/perf_thread.sh "$NAME" &
+# A script with "snap do_..." lines sends keys, mouse and window sizes too (only under run_nested.sh).
+grep -q "snap do_" "$SCRIPT" && bash tools/deck/post_input.sh "$NAME" > "runs/$NAME.post.txt" 2>&1 &
+# With a test pad (hid_virtual_pad) the Deck's own controller stays out of it.
+case " $* " in *hid_virtual_pad=*)
+  export SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT="0x045e/0x02ea,0x045e/0x028e,0x054c/0x0ce6,0x054c/0x09cc,0x057e/0x2009";;
+esac
 START=$(date +%s)
 ( sleep 10; P=$(pgrep -nx "$EXE") && echo "running with: $(tr '\0' '\n' < "/proc/$P/cmdline" | grep rumble | tr '\n' ' ')" ) &
 timeout "${LIMIT:-420}" "./$EXE" --input_script="$PWD/$SCRIPT" --input_script_clock_from_first_poll=true --user_data_root="$UD" \
