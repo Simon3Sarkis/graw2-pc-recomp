@@ -1294,3 +1294,7 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **Pause hooks** (dk14_pause): PC settings, Options, Restart (question, No) and Play as in pause13_1; the yellow objective square is still
       there while paused, for the shared menu to hide.
     - Exit Game's text on Linux said "return to Windows": now "Close the game." (**not run yet**).
+    - **Mission 1 on the Deck, the GPU's frame** (dk14_draws_m01, 1280x720, two frames each, with the trace's own cost): stock 28.2 / 30.4 ms, of
+      which draws 14.6 / 15.3, TexUpCopy 3.3 / 3.7, RtTransfer 2.9, CopyDump 2.6 / 3.0, TexUpload 2.4 / 2.7, full resolves 1.3 / 1.6.
+      `vulkan_direct_resolve_fast32` 28.1 / 30.1 (CopyDump 0.5 less, its own resolves 0.3 more: not worth it, stays off). With direct
+      loads as well 25.4 / 27.1: TexUpCopy is gone, TexUpload 0.7-0.8 more. Largest copies left: RtTransfer (94 a frame) and CopyDump.
