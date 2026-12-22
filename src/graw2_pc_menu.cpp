@@ -99,7 +99,11 @@ void Setup(uint8_t* base) {
     g.pc_settings = PutText(base, at, u"PC Settings");
     g.exit_game = PutText(base, at, u"Exit Game");
     g.pc_settings_desc = PutText(base, at, u"Display, graphics, controller and keyboard settings of the PC version.");
+#if defined(_WIN32)
     g.exit_game_desc = PutText(base, at, u"Close the game and return to Windows.");
+#else
+    g.exit_game_desc = PutText(base, at, u"Close the game.");
+#endif
     g.exit_title = PutText(base, at, u"Exit Game");
     g.exit_message = PutText(base, at, u"Are you sure you want to exit the game?");
     g.defaults_title = PutText(base, at, u"Default settings");

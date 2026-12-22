@@ -1,0 +1,5 @@
+
+# --- Linux and Steam Deck (added after graw2.runtime.toml by tools/make_deck_package_linux.sh; NOTES 47 and 51) ------
+# Textures the game has just drawn are untiled straight into the image at 1x too: 2.0 and 2.6 ms less a frame on the Deck in
+# mission 1 (two runs), a paused picture the same to the pixel. false = the copy through a buffer, as before.
+vulkan_storage_image_texture_loads_unscaled = true

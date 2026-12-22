@@ -16,8 +16,8 @@ AI=$(find "campaign/$B" -maxdepth 2 -name '*graw2_campaign_AI_X360_F*.so' | head
 [ -n "$AI" ] || { echo "the campaign's AI library is missing"; exit 1; }
 cp "$AI" "$OUT/"
 cp "$SDK_OUT"/librexruntime*.so "$SDK_OUT"/librexgpu-xenos*.so "$OUT/"
-cp config/graw2.runtime.toml "$OUT/graw2.toml"
-cp config/graw2.runtime.toml "$OUT/graw2_campaign.toml"
+cat config/graw2.runtime.toml config/graw2.linux.toml | tr -d '\r' > "$OUT/graw2.toml"
+cp "$OUT/graw2.toml" "$OUT/graw2_campaign.toml"
 : > "$OUT/portable.txt"
 cp -r tests/input "$OUT/tests/"
 cp -r tools/deck "$OUT/tools/"

@@ -1282,3 +1282,15 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       and control mode; dk16_camstate_m00 / m01 (Deck, **not run yet**) say which of them tells an intro from play.
     - **Deck test runs don't vibrate** (owner, ORDER.md): `tools/deck/run_native.sh` passes `--hid_rumble_enabled=false` last and prints
       the option the running program got. Seen in dk14_fov95_m00. The game's default stays on.
+
+51. **2026-12-22 (00:25 on) - direct texture loads are the Deck's default; more Deck checks.**
+    - **The same pixels on the Deck** (dk14_pause, mission 0 paused, 1280x720): stock, `vulkan_storage_image_texture_loads_unscaled`
+      on, off again: 0 pixels differ. With the two timed runs (2.0 and 2.6 ms less a frame, NOTES 47, 49) it goes on for Linux:
+      `config/graw2.linux.toml`, added to both programs' settings by the Deck package. Windows at 1x stays as it was (no gain on
+      the RTX 4090). **Not run yet:** a Deck run with the default itself (the next package), and power at a locked rate.
+    - **Pointing in the front end on Linux** (dk14_rows9): main menu, PC SETTINGS pages and a page's rows light up under the mouse and the text
+      below follows, on the settings pages too. The 53 log errors are the game asking for shader sources (PSEffect.h and
+      the like), the same in every front end run.
+    - **Pause hooks** (dk14_pause): PC settings, Options, Restart (question, No) and Play as in pause13_1; the yellow objective square is still
+      there while paused, for the shared menu to hide.
+    - Exit Game's text on Linux said "return to Windows": now "Close the game." (**not run yet**).
