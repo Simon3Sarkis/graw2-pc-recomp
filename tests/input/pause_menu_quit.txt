@@ -1,0 +1,42 @@
+# Campaign, mission 0: from the port's pause menu to the game's Skip / Headquarters page and back, Quit game with Yes, and
+# the single player menu after it. Flags as pause_menu_m00.txt. To look at: the menu after Quit is whole; nothing hidden.
+0      log pause menu start
++0     waitpixel 300 196 184 92 65 45 90000
++2500  press DOWN 150
++800   press A 150
++3000  log mission list
++800   press A 150
++3000  press A 150
++83500 press A 150
++4300  press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  snap p00_play
++0     require graw2_play_tick 1
++500   press START 120
++1500  press DOWN 90
++400   press DOWN 90
++400   press A 90
++2500  log 1 the headquarters row's page
++0     set present_capture_burst 1
++500   press B 120
++2500  log 2 our menu again
++0     require graw2_pause_menu_up 1
++0     set present_capture_burst 1
++400   press UP 90
++400   press UP 90
++700   press A 90
++900   log 3 quit question or the row above the last
++0     set present_capture_burst 1
++500   press RIGHT 90
++500   log 4 Yes, every picture
++0     set present_capture_burst 40
++30    press A 90
++15000 log 5 after quitting
++0     set present_capture_burst 1
++3000  set present_capture_burst 1
++1000  press DOWN 120
++1000  set present_capture_burst 1
++1000  quit

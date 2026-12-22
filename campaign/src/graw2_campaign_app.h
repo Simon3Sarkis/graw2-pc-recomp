@@ -16,6 +16,7 @@
 #include <rex/logging.h>
 #include <rex/rex_app.h>
 #include <rex/ui/overlay/launcher_overlay.h>
+#include <rex/ui/overlay/pause_menu.h>
 
 namespace rex::ui {
 class Window;
@@ -25,8 +26,11 @@ void AttachMenuMouse(rex::ui::Window* window);  // graw2_menu_mouse.cpp
 }
 
 #include "../../src/graw2_launcher.h"
+#include "../../src/graw2_pause_style.h"
+#include "../../src/graw2_pc_rows.h"
 #include "../../src/graw2_relaunch.h"
 #include "../../src/graw2_shader_prep.h"
+#include "graw2_pause_menu.h"
 
 class Graw2CampaignApp : public rex::ReXApp {
  public:
@@ -81,6 +85,7 @@ class Graw2CampaignApp : public rex::ReXApp {
     graw2::LogDisplayDefaults();
     if (auto* w = window()) graw2::ApplyWindowIcon(w->GetNativeWindowHandle());
     graw2::AttachMenuMouse(window());  // the mouse and Esc in the campaign's menus (graw2_menu_mouse.cpp)
+    CreatePauseMenu();
     // Exit game > Yes (graw2_exit_now): close the game the way the window's close does. Checked 10
     // times a second.
     exit_watch_ = std::thread([this]() {
@@ -109,6 +114,8 @@ class Graw2CampaignApp : public rex::ReXApp {
   void OnShutdown() override {
     exit_watch_stop_ = true;
     if (exit_watch_.joinable()) exit_watch_.join();
+    graw2::TakePauseMenu().reset();
+    pc_model_.reset();
   }
 
   // Shaders and pipelines from the recipe, before the SDK builds the stored ones (no first-use stutter).
@@ -121,6 +128,19 @@ class Graw2CampaignApp : public rex::ReXApp {
   }
 
  private:
+  // The pause menu, drawn by the port over the paused mission (graw2_pause_menu.cpp opens it).
+  void CreatePauseMenu() {
+    if (!window() || !imgui_drawer()) return;
+    pc_model_ = std::make_unique<rex::ui::SettingsModel>(window(), graw2::pc::ModelConfig("graw2_campaign.toml"));
+    rex::ui::PauseMenuConfig config;
+    config.style = pause_styles::graw2::MakePauseMenuStyle();
+    config.texts = graw2::PauseMenuWords();
+    config.settings = graw2::PauseMenuPcSettings(pc_model_.get());
+    ConnectPauseMenu(config);
+    graw2::SetPauseMenu(std::make_unique<rex::ui::PauseMenu>(imgui_drawer(), window(), std::move(config)));
+  }
+
+  std::unique_ptr<rex::ui::SettingsModel> pc_model_;  // the pause menu's PC settings
   std::filesystem::path user_data_root_;
   std::thread exit_watch_;
   std::atomic<bool> exit_watch_stop_{false};

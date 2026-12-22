@@ -1,0 +1,120 @@
+# Campaign, mission 1: the pause menu opened and closed 40 times, quickly. For the crash of loads_pause_4k_m01 (2026-12-22,
+# NOTES 56): rows read while the game was still making them. Flags: --graw2_test_all_missions=true --graw2_pause_menu=true --hid_virtual_pad=xboxone
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++800   log step
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++500   press A 150
++4000  log step
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  log step
++500   log step
++3000  log before
++0     require graw2_play_tick 1
++700   press START 100
++600   press START 100
++450   press START 100
++600   press START 100
++700   press START 100
++250   press START 100
++450   press START 100
++600   press START 100
++700   press START 100
++600   press START 100
++450   press START 100
++250   press START 100
++700   press START 100
++600   press START 100
++450   press START 100
++600   press START 100
++700   press START 100
++250   press START 100
++450   press START 100
++600   press START 100
++500   log 10 times
++700   press START 100
++600   press START 100
++450   press START 100
++250   press START 100
++700   press START 100
++600   press START 100
++450   press START 100
++600   press START 100
++700   press START 100
++250   press START 100
++450   press START 100
++600   press START 100
++700   press START 100
++600   press START 100
++450   press START 100
++250   press START 100
++700   press START 100
++600   press START 100
++450   press START 100
++600   press START 100
++500   log 20 times
++700   press START 100
++250   press START 100
++450   press START 100
++600   press START 100
++700   press START 100
++600   press START 100
++450   press START 100
++250   press START 100
++700   press START 100
++600   press START 100
++450   press START 100
++600   press START 100
++700   press START 100
++250   press START 100
++450   press START 100
++600   press START 100
++700   press START 100
++600   press START 100
++450   press START 100
++250   press START 100
++500   log 30 times
++700   press START 100
++600   press START 100
++450   press START 100
++600   press START 100
++700   press START 100
++250   press START 100
++450   press START 100
++600   press START 100
++700   press START 100
++600   press START 100
++450   press START 100
++250   press START 100
++700   press START 100
++600   press START 100
++450   press START 100
++600   press START 100
++700   press START 100
++250   press START 100
++450   press START 100
++600   press START 100
++500   log 40 times
++500   press START 100
++1000  require graw2_pause_menu_up 1
++0     snap paused
++300   press START 100
++3000  snap after
++500   quit

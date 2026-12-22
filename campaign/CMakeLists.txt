@@ -38,6 +38,7 @@ set(CAMPAIGN_SOURCES
     src/graw2_menu_point.cpp
     src/graw2_view.cpp
     src/graw2_pause.cpp
+    src/graw2_pause_menu.cpp
     src/graw2_fence_wait.cpp
     ../src/graw2_shader_prep.cpp
     ../src/graw2_launcher.cpp

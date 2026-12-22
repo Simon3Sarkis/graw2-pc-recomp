@@ -48,6 +48,7 @@ namespace graw2 {
 bool MenuMouseOn();  // graw2_menu_mouse.cpp: a menu is up and the mouse works in it
 void PointMouseAt(float x, float y);
 bool HidePage(PPCContext& ctx, uint8_t* base, uint32_t page);  // graw2_pause.cpp (campaign)
+void PauseMenuFrame(PPCContext& ctx, uint8_t* base);           // graw2_pause_menu.cpp (campaign)
 
 namespace {
 
@@ -299,6 +300,9 @@ bool Select(PPCContext& ctx, uint8_t* base, const Row& r, uint32_t) {
 uint32_t CallWidget(PPCContext& ctx, uint8_t* base, uint32_t widget, uint32_t slot) {
   return CallSlot(ctx, base, widget, slot, {widget});
 }
+uint32_t CallGuest2(PPCContext& ctx, uint8_t* base, PPCFunc* fn, uint32_t a, uint32_t b) {
+  return Call(ctx, base, fn, {a, b});
+}
 #endif
 
 // The row under the mouse gets the focus, if the mouse moved. On the thread that hands the menus their keys.
@@ -442,6 +446,7 @@ REX_HOOK_RAW(sub_8237C090) {
     graw2::g_rows = graw2::g_shown;
   }
   graw2::PointAtRows(ctx, base);
+  graw2::PauseMenuFrame(ctx, base);
 }
 
 #endif

@@ -2,7 +2,8 @@
 //
 // graw2_pause_own: the campaign's stock pause page is not drawn; graw2_pause_rows has its rows, "id:widget handle";
 // graw2_pause_rows_on those that can be picked now (the game shows the others in grey); graw2_pause_pick picks one.
-// Off until the shared pause menu draws in its place: without one there would be nothing on the screen.
+// graw2_pause_yes: the question the game asks after that pick is answered Yes, unseen. graw2_pause_menu.cpp, the menu
+// drawn in its place, turns graw2_pause_own on; without a menu there would be nothing on the screen.
 
 #include <cstdint>
 #include <cstdlib>
@@ -25,8 +26,12 @@ REXCVAR_DEFINE_STRING(graw2_pause_rows_on, "", "GRAW2/Debug", "Internal: the row
 REXCVAR_DEFINE_STRING(graw2_pause_pick, "", "GRAW2/Debug",
                       "The row to pick in the pause list: play restart savepoint skip hq options pcsettings quit exit");
 
+REXCVAR_DEFINE_BOOL(graw2_pause_yes, false, "GRAW2/Debug",
+                    "Internal: the game's question after this pick is answered Yes without being shown");
+
 namespace graw2 {
 
+bool PauseMenuCovers();  // graw2_pause_menu.cpp
 uint32_t CallWidget(PPCContext& ctx, uint8_t* base, uint32_t widget, uint32_t slot);  // graw2_menu_point.cpp
 
 namespace {
@@ -53,14 +58,20 @@ uint32_t WidgetOf(uint8_t* base, uint32_t handle) {
   return begin + index * 4 < end ? REX_LOAD_U32(begin + index * 4) : 0;
 }
 
-// Which rows take a pick now, by the test of the game's own D-pad (`sub_826D9EF0`): shown, and switched on.
-void NoteRowsOn(PPCContext& ctx, uint8_t* base) {
+}  // namespace
+
+// Which rows take a pick now, by the test of the game's own D-pad (`sub_826D9EF0`): shown, and switched on. The game's
+// thread, each frame of a pause.
+void NotePauseRows(PPCContext& ctx, uint8_t* base) {
   std::istringstream rows(REXCVAR_GET(graw2_pause_rows));
   std::string row, on;
   while (rows >> row) {
     const size_t colon = row.find(':');
     if (colon == std::string::npos) continue;
-    const uint32_t widget = WidgetOf(base, uint32_t(std::strtoul(row.c_str() + colon + 1, nullptr, 10)));
+    // A row the mission's list doesn't have is 0 (no last save in mission 1): that would name another screen's widget.
+    const uint32_t handle = uint32_t(std::strtoul(row.c_str() + colon + 1, nullptr, 10));
+    if (!handle || (handle & 0xFFFF) != (REXCVAR_GET(graw2_pause_page) & 0xFFFF)) continue;
+    const uint32_t widget = WidgetOf(base, handle);
     if (!widget || !(REX_LOAD_U8(widget + 24) & 0x80) || !(CallWidget(ctx, base, widget, 32) & 0xFF)) continue;
     on += (on.empty() ? "" : " ") + row.substr(0, colon);
   }
@@ -69,15 +80,12 @@ void NoteRowsOn(PPCContext& ctx, uint8_t* base) {
   REXCVAR_SET(graw2_pause_rows_on, on);
 }
 
-}  // namespace
-
 // The page draw's question (graw2_menu_point.cpp). A page draws all its sub-pages, so nothing of it is left.
-bool HidePage(PPCContext& ctx, uint8_t* base, uint32_t page) {
+bool HidePage(PPCContext&, uint8_t* base, uint32_t page) {
   if (!REXCVAR_GET(graw2_pause_own)) return false;
+  if (PauseMenuCovers()) return true;
   const uint32_t handle = REXCVAR_GET(graw2_pause_page);
-  if (!handle || PageOf(base, handle) != page) return false;
-  NoteRowsOn(ctx, base);
-  return true;
+  return handle && PageOf(base, handle) == page;
 }
 
 }  // namespace graw2

@@ -38,6 +38,8 @@ bool Own() { return REXCVAR_QUERY(bool, graw2_pause_own); }
 void Set(const char* name, uint32_t value) { rex::cvar::SetFlagByName(name, std::to_string(value)); }
 
 bool g_in_pause_list = false;
+bool g_answer = false;  // the pick just made is asked about: the question to come is answered Yes
+bool g_yes = false;     // and now it has been
 
 }  // namespace
 
@@ -54,10 +56,27 @@ bool TakePausePick(uint8_t* base, uint32_t event_ptr, uint32_t key_ptr) {
     REXLOG_INFO("graw2 pause: {} picked", row.id);
     REX_STORE_U32(event_ptr, 47);
     REX_STORE_U32(key_ptr, row.key);
+    g_answer = REXCVAR_QUERY(bool, graw2_pause_yes);
     return true;
   }
   REXLOG_WARN("graw2 pause: no row '{}'", pick);
   return false;
+}
+
+// The same after a question's read of its input (the popup handler `sub_8828B200`, map in graw2_ai_pc_page.cpp): the
+// port's menu has asked already, so the game's Quit, Restart and last save questions hear a pick in their list. Which
+// row it was, the handler reads from data + 868 after closing the popup: the hook on `sub_88285A48` puts Yes (0) there.
+void AnswerPausePopup(uint8_t* base, uint32_t menu, uint32_t event_ptr, uint32_t key_ptr) {
+  if (!g_answer) return;
+  g_answer = false;
+  const uint32_t type = REX_LOAD_U8(REX_LOAD_U32(menu + 4) + 236);
+  g_yes = type == 1 || type == 2 || type == 3 || type == 10;
+  REXLOG_INFO("graw2 pause: question {} {}", type, g_yes ? "answered Yes" : "is shown");
+  if (g_yes) {
+    REX_STORE_U32(event_ptr, 47);
+    REX_STORE_U32(key_ptr, 0x34BDDAF6);  // the Yes / No list
+  }
+  rex::cvar::SetFlagByName("graw2_pause_yes", "false");
 }
 
 }  // namespace graw2
@@ -93,6 +112,14 @@ REX_HOOK_RAW(sub_88289A48) {
   g_in_pause_list = true;
   __imp__sub_88289A48(ctx, base);
   g_in_pause_list = false;
+}
+
+// Closes the popup; the answer is read next.
+REX_HOOK_RAW(sub_88285A48) {
+  const uint32_t data = REX_LOAD_U32(ctx.r3.u32 + 4);
+  __imp__sub_88285A48(ctx, base);
+  if (g_yes) REX_STORE_U8(data + 868, 0);
+  g_yes = false;
 }
 
 REX_HOOK_RAW(sub_88277578) {

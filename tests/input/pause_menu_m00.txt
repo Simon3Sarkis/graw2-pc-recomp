@@ -1,0 +1,94 @@
+# Campaign, mission 0: the port's pause menu (graw2_pause_menu.cpp). Needs --graw2_test_all_missions=true --graw2_pause_menu=true
+# --hid_virtual_pad=xboxone --present_capture_interval_ms=600000; `set present_capture_burst N` saves the next N pictures
+# as shown, menu included. To look at: no frame of the game's own list or questions; the objective's square and the crosshair
+# gone while the menu is up; each row does what it says; START and B close it once.
+0      log pause menu start
++0     waitpixel 300 196 184 92 65 45 90000
++2500  press DOWN 150
++800   press A 150
++3000  log mission list
++800   press A 150
++3000  press A 150
++83500 press A 150
++4300  press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  snap p00_play
++0     require graw2_play_tick 1
++500   log 1 open with START, every picture
++0     set present_capture_burst 24
++30    press START 120
++2500  log 2 main
++0     set present_capture_burst 1
++200   require graw2_pause_menu_up 1
++0     set present_capture_burst 1
++500   press DOWN 90
++500   press DOWN 90
++700   log 3 two rows down
++0     set present_capture_burst 1
++300   set graw2_pause_hide_hud false
++700   log 4 the same with the HUD
++0     set present_capture_burst 1
++300   set graw2_pause_hide_hud true
++500   press UP 90
++500   press A 90
++900   log 5 the restart question
++0     set present_capture_burst 1
++500   press A 90
++900   log 6 No: still in the menu
++0     set present_capture_burst 1
++400   press DOWN 90
++400   press DOWN 90
++400   log 7 options, every picture
++0     set present_capture_burst 24
++30    press A 90
++2500  log 8 the game's options
++0     set present_capture_burst 1
++500   log 9 back with B, every picture
++0     set present_capture_burst 24
++30    press B 120
++2500  log 10 our menu again
++0     set present_capture_burst 1
++200   require graw2_pause_menu_up 1
++0     set present_capture_burst 1
++400   press DOWN 90
++400   press DOWN 90
++400   press DOWN 90
++400   press A 90
++900   log 11 settings page
++0     set present_capture_burst 1
++400   press RB 90
++700   set present_capture_burst 1
++400   press RB 90
++700   set present_capture_burst 1
++400   press RB 90
++700   set present_capture_burst 1
++400   press RB 90
++700   set present_capture_burst 1
++400   press RB 90
++700   set present_capture_burst 1
++500   press B 90
++900   log 12 back in the rows
++0     set present_capture_burst 1
++500   log 13 close with START, every picture
++0     set present_capture_burst 24
++30    press START 120
++2500  log 14 play
++0     set present_capture_burst 1
++500   press START 120
++1500  press B 120
++1500  log 15 opened and closed with B
++0     set present_capture_burst 1
++500   press START 120
++1500  press DOWN 90
++400   press A 90
++700   press UP 90
++500   log 16 restart, Yes, every picture
++0     set present_capture_burst 40
++30    press A 90
++3000  set present_capture_burst 1
++20000 log 17 the mission starts again
++0     set present_capture_burst 1
++1000  quit
