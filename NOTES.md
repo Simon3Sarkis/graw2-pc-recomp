@@ -1149,11 +1149,10 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       copies). **dk11_texload (Deck, mission 1 at the start, 1280x720 drawn, one run, sides alternated):** stock 29.82 / 29.29 /
       29.32 ms (33.5 / 34.1 / 34.1 FPS, 12.4 / 12.3 / 12.2 W), direct 27.82 / 27.28 ms (36.0 / 36.6 FPS, 12.5 / 12.6 W): **2.0 ms
       less a frame**. In the trace the copies went from 3.1-3.5 to 0.85 ms, untiling from 2.2-2.6 to 3.2. Pictures with
-      the world paused (pause12, PC, one run): direct against stock differs by 0.37 / 0.44 (median row, of 255), stock against
-      stock by 0.52 (the menu's moving bands and noise), so no difference is seen.
+      the world paused and no menu drawn (pause13_1, PC, 720p): stock, direct, stock again are the same in every pixel.
       Still off: a second run is needed (dk12_texload). With the switch on at start its three pipelines are now built then.
     - Same switch, mip levels: each level has its own view now; only the packed mip tail still goes through the buffer.
-      Pictures: pause12 above. Time: **not run yet** (fps2_m01 on the PC, dk12_texload on the Deck).
+      Pictures: pause13_1 above. Time: **not run yet** (fps2_m01 on the PC, dk12_texload on the Deck).
     - Next if that holds: the full resolves (2x MSAA, 10-bit) and float depth resolves straight from the render target. A
       dump serves two resolves here, so about 0.4 ms for the color dumps is **expected, not measured**.
     - **`graw2_fence_wait_us` = 100 is the Linux default now.** Mission 1 again (dk6_m01): stock 15.0 / 15.0 / 15.0 W at 33.6 / 34.2 /
@@ -1168,8 +1167,10 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       dk9_pause (Deck): PC settings, Options, Restart and Play picks work and the world stops and goes on. Two faults: a
       pick was taken while the restart question was open (fixed, seen in pause12), and the stock page is still drawn (also in
       pause12). A widget handle is 0x00WWPPSS (screen, page in it, widget in that: `sub_823E1E20`); the first fix took the
-      screen for the page. Fixed again, and `graw2_pause_rows_on` now lists the rows that can be picked. **Not run yet:**
-      pause13.
+      screen for the page. Fixed again, and **pause13_1 (PC) shows it all working**: no stock page, picks for PC settings, Options, Restart
+      (question, No) and Play; the game hides the HUD and the objective text itself while paused. Left on the picture: the
+      yellow objective square, for our menu to hide. `graw2_pause_rows_on` = "play restart hq options quit", the rows the
+      stock menu doesn't show in grey (PC settings and Exit game are ours: always on).
     - **Pointing in the campaign's pause menu** (rows6_camp_4): the row under the mouse is the one lit, on three rows.
     - **PC, mission 1 uncapped** (fps1_m01_4, `-Timing`, RTX 4090, 1280x720 drawn, one run; frames drawn): at the start 147.8 / 150.6
       FPS, with `vulkan_submit_thread` 165.7; after the walk 157.0 / 160.5, with it 179.1. The command thread's 1.5 ms a frame in
