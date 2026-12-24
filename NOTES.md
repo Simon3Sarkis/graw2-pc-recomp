@@ -1721,6 +1721,7 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       every picture); textures, vertices and state are compared from band to band as well (constants are not: some have to differ, `debug_compare_bands` lists them); the clear has to write color, depth and stencil in
       full; copies made early go only into the texture the first band names, so they can't land in other memory.
     - **Occlusion queries** (pointed out by the SDK session): with real counts, on by default, a query open around draws of band 2 or 3 would have counted 0. A scene with an open query is not merged ("occlusion query" in the log).
+      `vulkan_merge_bands_with_queries` (off) allows it: right only if the game adds up what its bands count, as GRAW's Direct3D does (read by its session). Before it goes on here: the same sums, stock and merged.
     - **Open:** the last band goes back to the usual targets in every frame, because the last resolve doesn't clear here (208 rows of 4x color and depth; cost to be measured on the Deck).
       A draw whose clip rectangle ends inside band 2 or 3 stops merging ("clips differ" in the log). A pass proves a still picture, not one in motion.
     - **Checked without the game:** `tests/unit/graphics/band_merge_test.cpp` (both games' kinds of scene, fifteen ways to stop fitting, the logged frame): 137 checks, 0 failed, before the last corrections; since then **not run again**.
