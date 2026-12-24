@@ -1,7 +1,7 @@
 # Campaign, mission 1 at the start, 1x: the scene drawn once instead of in three bands (vulkan_merge_bands, NOTES 82). The world paused and no
 # menu drawn (graw2_pause_own), so every picture has to be the same to the pixel: off against off, on against on; then on against off and
 # against "whole" (stock bands with the arithmetic that merging uses, vulkan_bands_whole_viewport). tools/bands_diff.py says so.
-# First what the game changes from band to band (debug_compare_bands) and what merging sees (debug_log_bands). Then unpaused: 12 s a side.
+# Around every picture two [bands] lines, so that the check knows how it was drawn. First what the game changes from band to band (debug_compare_bands) and what merging sees (debug_log_bands). Then unpaused: 12 s a side.
 # Needs --graw2_test_all_missions=true --graw2_pause_own=true --hid_virtual_pad=xboxone --log_frame_stats=true --log_max_file_size_mb=100
 0      log tour start
 +0     waitpixel 300 196 184 92 65 45 90000
@@ -39,25 +39,41 @@
 +2000  log merging in play
 +500   press START 150
 +2500  set vulkan_merge_bands false
-+1000  snap off_1
-+300   snap off_1b
++1000  set debug_log_bands 2
++150   snap off_1
++150   set debug_log_bands 2
++300   set debug_log_bands 2
++150   snap off_1b
++150   set debug_log_bands 2
 +0     set vulkan_merge_bands true
-+0     set debug_log_bands 10
-+1000  snap on_1
-+300   snap on_1b
++1000  set debug_log_bands 2
++150   snap on_1
++150   set debug_log_bands 2
++300   set debug_log_bands 2
++150   snap on_1b
++150   set debug_log_bands 2
 +0     set vulkan_merge_bands false
 +0     set vulkan_bands_whole_viewport true
-+1000  snap whole_1
++1000  set debug_log_bands 2
++150   snap whole_1
++150   set debug_log_bands 2
 +0     set vulkan_bands_whole_viewport false
-+1000  snap off_2
++1000  set debug_log_bands 2
++150   snap off_2
++150   set debug_log_bands 2
 +0     set vulkan_merge_bands true
-+0     set debug_log_bands 10
-+1000  snap on_2
++1000  set debug_log_bands 2
++150   snap on_2
++150   set debug_log_bands 2
 +0     set vulkan_merge_bands false
 +0     set vulkan_bands_whole_viewport true
-+1000  snap whole_2
++1000  set debug_log_bands 2
++150   snap whole_2
++150   set debug_log_bands 2
 +0     set vulkan_bands_whole_viewport false
-+1000  snap off_3
++1000  set debug_log_bands 2
++150   snap off_3
++150   set debug_log_bands 2
 +500   press START 150
 +2500  log phase: off_a
 +12000 log phase: change

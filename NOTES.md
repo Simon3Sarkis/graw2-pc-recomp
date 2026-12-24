@@ -1717,7 +1717,12 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       before, whole. If a later band does, that one frame can be wrong; it then waits 4, 8, 16 ... frames. Clip rectangles are compared too, which GRAW's version doesn't do.
     - **What it saves is not measured.** By count: 1536 of 2304 draws in the logged frame of mission 0. The texture loads after the resolves in the middle also fall from three to one.
     - **One wanted difference:** the light pass looks a little past the edge of its band, where the next band's depth is still the last frame's (26). Merged, it is this frame's.
-    - **Checked without the game:** `tests/unit/graphics/band_merge_test.cpp` (137 checks: both games' kinds of scene, eleven ways to stop fitting, the logged frame): 0 failed.
+    - **Read by an independent reviewer and by GRAW's session:** no hang or crash found by reading. Corrected since: the picture check could have passed with nothing merged (it now needs merged scenes on both sides of
+      every picture); textures, vertices and state are compared from band to band as well (constants are not: some have to differ, `debug_compare_bands` lists them); the clear has to write color, depth and stencil in
+      full; copies made early go only into the texture the first band names, so they can't land in other memory.
+    - **Open:** the last band goes back to the usual targets in every frame, because the last resolve doesn't clear here (208 rows of 4x color and depth; cost to be measured on the Deck). Occlusion queries count
+      everything in the first band. A draw whose clip rectangle ends inside band 2 or 3 stops merging ("clips differ" in the log). A pass proves a still picture, not one in motion.
+    - **Checked without the game:** `tests/unit/graphics/band_merge_test.cpp` (both games' kinds of scene, fifteen ways to stop fitting, the logged frame): 137 checks, 0 failed, before the last corrections; since then **not run again**.
     - Goggles, small views, glow: they lie outside the bands (81), so they are drawn as before; goggles may add draws inside, which are the same in every band or end the merge. **Not looked at in a run.**
     - **The test** (`tests/input/bands_m01.txt`, `_m04`; `tools/bands_diff.py`; `bash work/run_part.sh bands`): the world paused, every pixel compared: stock against itself, merged against itself, merged against stock and against
       stock with the arithmetic that merging uses (GRAW's `vulkan_bands_whole_viewport`, its NOTES 74). Then 12 s a side unpaused. It can't pass if nothing was merged. It stays off until that has passed and GRAW's 184 pixels are explained.
