@@ -28,6 +28,14 @@ $scriptPath = (Resolve-Path $Script).Path
 if (-not $Name) { $Name = [IO.Path]::GetFileNameWithoutExtension($scriptPath) + '_' + (Get-Date -Format 'HHmmss') }
 
 if (Get-Process graw2, graw2_campaign -ErrorAction SilentlyContinue) { throw 'graw2 is already running' }
+# THE 4K CRASH (NOTES 62, 78, 79): the campaign above 1x with prepared shaders loses the graphics card in mission 0's intro, which stops everything on
+# this PC. Owner's rule (2026-12-23): such a run needs the owner's own yes. So the campaign above 1x starts only with a script that presses nothing (it
+# stays at the menu), or with work/crash_run.sh, which asks for that yes on its command line, once.
+$above = @($GameArgs | Where-Object { $_ -match 'draw_resolution_scale\w*=(.+)' -and [double]$Matches[1] -gt 1 }).Count -gt 0 -or
+  (Select-String -LiteralPath (Join-Path $bin "$exeName.toml") -Pattern '^\s*draw_resolution_scale_[xy]\w*\s*=\s*("?)([2-9]|1\.\d*[1-9])' -Quiet)
+$presses = Select-String -Path (@($scriptPath) + @($GameArgs | Where-Object { $_ -match 'input_script_after_launch=(.+)' } | ForEach-Object { [IO.Path]::GetFullPath((Join-Path $bin $Matches[1].Trim('"'))) }) + @($AfterLaunch | Where-Object { $_ })) `
+  -Pattern '^\s*\+?\d+\s+(press|hold|pressuntil|stick|trigger|look|log post)\b|draw_resolution' -Quiet
+if ($above -and $presses -and $env:GRAW2_OWNER_YES -ne $Name) { throw "refused: the campaign above 1x can lose the graphics card (NOTES 79). Only with the owner's own yes, through work/crash_run.sh" }
 if ($env:GRAW2_VISIBLE -ne 'yes') {
   if ($GameArgs -notcontains '--test_run_hidden=true' -or $env:REX_TEST_RUN_HIDDEN -ne '1') { throw 'refused: only hidden runs (--test_run_hidden=true and REX_TEST_RUN_HIDDEN=1)' }
   if ($At.Count -or $RenderDoc) { throw 'refused: -At copies the screen and -RenderDoc shows a window' }

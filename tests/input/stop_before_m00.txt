@@ -1,0 +1,10 @@
+# Mission 0's intro up to the cut to the soldier, and no further: with --debug_stop_before_ps=5F5A757A3BBA94EF (bin_52) the program ends itself at the
+# first draw with that shader, before anything of the draw reaches the graphics card (NOTES 79). If it is still running 40 s after the
+# mission was picked, the switch didn't work: `require` ends it (exit 3), BUT THE DRAW HAS THEN HAPPENED.
+0      log stop before
++0     waitpixel 300 196 184 92 65 45 90000
++2500  press DOWN 150
++800   press A 150
++3800  press A 150
++3000  press A 150
++40000 require graw2_never_set 1

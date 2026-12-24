@@ -1,6 +1,8 @@
 # Only prepares the shader libraries for a scale (they are kept in the driver's cache file) and quits at the campaign's main menu: no mission is
-# loaded, so the scene that lost the GPU at 3x (NOTES 62, 78) is never reached. Before a block of runs that has little time.
+# loaded, so the scene that lost the GPU at 3x (NOTES 62, 78) is never reached: a mission takes four button presses, and this script has none.
+# The preparation is over before the first line counts; a menu not found after 60 s ends the run as well (this menu stood idle for 2.5
+# minutes before, NOTES, run hitch2_front). Without graw2_test_all_missions. Before a block of runs that has little time.
 0      log prepare
-+0     waitpixel 300 196 184 92 65 45 300000
++0     waitpixel 300 196 184 92 65 45 60000
 +2000  snap menu
 +500   quit

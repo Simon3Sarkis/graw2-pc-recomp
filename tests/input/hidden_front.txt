@@ -1,5 +1,5 @@
 # Hidden run of the front end: Press START (twice: a fresh data folder boots slower), main menu, Campaign: it starts the other program,
-# which has to stay hidden as well. With --input_script_after_launch=<campaign_new_short.txt>. The campaign's log must have a line
+# which has to stay hidden as well. With --input_script_after_launch=<warm_prep.txt>: it quits at its menu, no mission. The campaign's log must have a line
 # "test_run_hidden: the window stays hidden" of its own; pc.py ends the run (72) if either program shows a window.
 0      log boot
 +19500 press START 150

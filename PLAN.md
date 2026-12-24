@@ -9,17 +9,12 @@ local branches `wip-pause` (here and SDK) and SDK `wip-g3`; it goes to main only
 
 | Part | Decides | Passed when | Time |
 |---|---|---|---|
-| `first` h50_handover | does the hidden mode work with this game; no bright game around Options; field of view 95 leaves the intro alone | exit 0, burst_check finds 0 pictures, f05 as in fast_m00 and n1 wider | 2.5 min |
+| `first` h50_handover (mission 1, 1x) | does the hidden mode work with this game; no bright game around Options; field of view 95 leaves the intro alone | exit 0, burst_check finds 0 pictures, n1 wider than pause_marks_m01's m0_play | 2.5 min |
 | `first` h50_mouse | our menu with keys and mouse; which drawing step makes the yellow square | exit 0 (needs the field of view set to 80 by keys and clicks alone), pictures looked at; the square missing in exactly one snap | 3 min |
 | `first` h50_front | does the switch reach the campaign started by the front end | exit 0, both logs say "the window stays hidden", pc.py saw no window (72) | 2 min |
 | (the same logs) | the driver cache's limit | second campaign start reads what the first wrote, no "begun afresh" below 1 GiB | - |
-| `warm` g3_warm3, g3_warm2 | nothing: prepares the shaders for 3x with the cure and for 2x, quits at the menu | exit 0 | up to 17 min, shared seat |
-| `block` g3_fix1, g3_fix2 | is the ordinary translation the 4K crash's cure | both reach "intro over", 0 lost, the link line for 5F5A757A3BBA94EF is there | 2 x 1.5 min |
-| `block` g3_2x_fix | the same moment at 2x | "intro over", 0 lost | 2 min |
-| `block` g3_fix_ctl, last | does this build still lose the GPU without the cure (else the others prove nothing); only if they passed | **it is lost**: event 153, pc.py stops all ports until the coordinator clears it | 1.5 min |
-| `const` g3_const50 | only if g3_fix1 was lost: does the shader's code matter | either way; may lose the GPU | 1.5 min, another block |
 
-`block` (13 minutes at most) and `const` run alone, only in a block agreed with Twisted Metal's session: `PC_BLOCK=HH:MM bash work/run_part.sh block`. `warm` before it.
+**The 4K crash: no run without the owner's own yes** (NOTES 79 has the ways, what each proves and its risk; locks in tools/run_script.ps1 and work/crash_run.sh).
 
 Not in the list: a multiplayer match with the mouse (no script reaches one yet), vehicles with the field of view, another language, 21:9, 4K menu. The next Linux build is the first with x86-64-v3 (NOTES 78): measure the Deck anew. The Deck: `work/deck49.sh` (dk22_mouse) when the Deck is ours, with a build that is on it.
 

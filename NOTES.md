@@ -1614,4 +1614,35 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **Linux builds now use x86-64-v3** (both presets; _shared/PLAYBOOK.md G1), as Windows already does. With v2 every scalar multiply-add (`std::fma`, throughout the generated code) was a library call.
       The SDK takes the program's flags, so it is covered. tools/build_linux.sh now configures each time: it skipped that for an existing folder, which would have kept v2 without a word.
       **Not built yet.** Deck figures from before (watts, FPS) can't be compared with later ones, and Linux now needs a processor with AVX2 and FMA, as Windows does (the Deck has both).
-    - **2x was never tested through that moment** (g3_2x stopped too early), and 2x is the default on a 1440p display.
+    - **2x was not tested through that moment since 18 December** (g3_2x stopped too early), and 2x is the default on a 1440p display.
+
+79. **2026-12-23 (22:00 to 22:40) - the 4K crash without losing the graphics card: what could be proven, and how.** The block of runs is off: after the losses of 2026-12-22 dead programs
+    hung in the driver and the owner had to restart. A run that may lose the card needs the owner's own yes.
+    - **Locks.** `tools/run_script.ps1`, which every run goes through, refuses the campaign above 1x (command line or settings file) with any script that presses a button; what stays at the menu is let
+      through. The runs that can lose the card are only in work/crash_run.sh: one run for one yes, which has to be less than an hour old. Tried with nine cases on a folder without a game program
+      (work/b/guard_test.ps1): all right. Old starters (chain40, 41, 60, 61, g3f) are retired.
+    - **Part `first`** was to play mission 0 at 1x, through that very cut. It now plays mission 1 at 1x.
+    - **Every lost run in this PC's logs, counted anew** (a fault report, a lost device or a submission that never ended; the Deck's logs left out):
+
+      | | until 18 December, 15:10 | after |
+      |---|---|---|
+      | 1x | 4 of 141 (cmp27, pc4_m11, offl1_m00, offl2_m00) | **0 of 134**, 46 of them campaign play |
+      | 2x and more | 5 of 12 | 25 of 61, all at 3x: 24 in mission 0 (every run that drew this shader with prepared shaders), 1 in mission 1 (sw3x_m01, 16 s into the intro, shader not known; seven others there passed) |
+
+      The early ones came right after big shader compiles or with several games running (21), with prepared shaders and without. So there is an older, rarer fault besides the one of 62, not seen for five
+      days, and **no play on this PC is proven free of risk**. 60 to 78 speak only of the runs since 21 December.
+    - **Part `warm` is dropped:** it only prepared the block, and a big fresh compile is what most of the early losses followed.
+    - **What the possible cure changes** (`vulkan_offline_exact_inputs`): which translation of pixel shader 5F5A757A3BBA94EF the draw uses. Two new test switches (SDK branch `wip-g3`, work/bin_52, **not run**):
+      `debug_log_translations_of` logs version and hash of each translation made of a shader; `debug_stop_before_ps` ends the program at the first draw with a shader, before anything of that draw is
+      made, and logs which version it would have used and whether it was prepared.
+
+    | Way | What it does | What it would prove | What it would not | Risk for the card |
+    |---|---|---|---|---|
+    | **1. At the menu** | two starts at 3x that quit at the menu, with the cure and with prepared shaders off; both log the hashes of this shader's translations | the cure prepares, to the byte, the same translation that ran through this scene 3 of 3 times with prepared shaders off | that the draw really picks it; that it survives linked from prepared parts | no loss at the menu in any log. The shaders for 3x are already in the driver's cache, so no big compile |
+    | **2. Stop before the draw** | mission 0 at 3x up to the cut, with and without the cure; ends itself before the first draw with this shader | without the cure this build would draw the version that was lost every time; with it the good one, prepared. Together with way 1 it replaces the control run | the same: nothing is drawn | small: every lost run got as far as this without a fault, and the two runs that left this draw out went on to the end. Not nil: mission 1's one loss shows that 3x can fail elsewhere too, and if the switch itself fails, the draw happens as in the control run |
+    | **3. The cure drawn** | mission 0 at 3x with the cure, once or twice | that the crash is gone. After way 2 no control run is needed: 24 of 24 were lost without it, so two passes by luck are below 2 % | mission 1's one loss and the older fault above; other scenes above 1x | **real**: if the cure is wrong the card is lost, about one in three by judgement |
+    | **4. Control run** | the same without the cure | that nothing else in the new build changed the outcome | - | **expected loss. Not needed after way 2: drop it** |
+    | **5. No proof, a safe default** | prepared shaders off for a player who uses 2x or more (or 1x as the default on every display) | nothing about the cause | - | none to try; 3 of 3 passed at 3x with them off since 21 December, but 5 of the early losses above 1x had them off too. Price: pipelines are built while playing, against the owner's goal of none |
+
+    - **Recommended order:** 1 now, 2 with the owner's yes, then the owner decides about 3 at a moment when a restart of the PC would not hurt. Until 3 has passed, no release says that 4K works, and way 5 is what a
+      release would have to do.
