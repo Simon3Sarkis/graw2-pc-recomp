@@ -36,7 +36,7 @@ inline const std::vector<CvarRow>& CvarRows() {
                  {{"Automatic", "auto"}, {"Keyboard", "keyboard"}, {"Xbox", "xbox"},
                   {"PlayStation", "playstation"}, {"Nintendo", "nintendo"}}});
     r.push_back({"Graphics", "graw2_field_of_view", "Field of view",
-                 "How much you see from side to side in play. 74 is the console's.",
+                 "How much you see from side to side in play. 74 is the console's; in multiplayer 90 is, and less changes nothing there.",
                  {{"74", "0"}, {"80", "80"}, {"85", "85"}, {"90", "90"}, {"95", "95"}, {"100", "100"}, {"105", "105"},
                   {"110", "110"}}});
     const std::vector<std::pair<const char*, const char*>> targets = {

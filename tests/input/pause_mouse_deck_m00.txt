@@ -22,6 +22,7 @@
 +1000 set present_capture_burst 1
 +500  snap do_06_click_904_415
 +1000 set present_capture_burst 1
++200  snap do_061_click_695_415
 +500  snap do_07_click_697_240
 +700  snap do_08_move_700_500
 +500  snap do_09_wheel_-4

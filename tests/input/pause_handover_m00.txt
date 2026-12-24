@@ -1,7 +1,8 @@
 # Campaign, mission 0, fast way in. (1) The field of view setting leaves the intro alone: run with --graw2_field_of_view=95 and compare
 # with fast_m00's (setting off): f05 is still the intro and shows the same view, f10 and later are play and wider. (2) From the port's pause menu to the game's Options page and back:
 # every picture; none may show the bright game without a menu. Needs --graw2_test_all_missions=true --graw2_pause_menu=true
-# --graw2_field_of_view=95 --graw2_log_views=true --hid_virtual_pad=xboxone --present_capture_interval_ms=600000. In the log: "the game's page is there", "back with".
+# --graw2_field_of_view=95 --graw2_log_views=true --hid_virtual_pad=xboxone --present_capture_interval_ms=600000. In the log: "the game's page is there", "back with"
+# (also required below). Mean brightness of the burst pictures: paused 58-64, the bare game 106-109 (dk20): none above 75 between them.
 0      log handover start
 +0     waitpixel 300 196 184 92 65 45 90000
 +2500  press DOWN 150
@@ -32,18 +33,23 @@
 +700   log options, every picture
 +0     set present_capture_burst 30
 +30    press A 250
-+3000  log the page
++3000  require graw2_pause_handed 1
++0     log the page
 +0     set present_capture_burst 1
 +500   log back, every picture
 +0     set present_capture_burst 30
 +30    press B 250
 +3000  require graw2_pause_menu_up 1
++0     require graw2_pause_back 1
 +0     set present_capture_burst 1
 +500   log a second time
 +0     set present_capture_burst 30
 +30    press A 250
-+3000  press B 250
++3000  require graw2_pause_handed 2
++0     set present_capture_burst 30
++30    press B 250
 +2500  require graw2_pause_menu_up 1
++0     require graw2_pause_back 2
 +500   press B 120
 +2000  snap n2
 +500   quit

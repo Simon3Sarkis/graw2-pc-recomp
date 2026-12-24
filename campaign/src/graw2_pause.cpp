@@ -32,6 +32,7 @@ REXCVAR_DEFINE_BOOL(graw2_pause_yes, false, "GRAW2/Debug",
 namespace graw2 {
 
 bool PauseMenuCovers();                       // graw2_pause_menu.cpp
+bool GamePagesShow();                         // graw2_pause_menu.cpp
 void NotePageDraw(uint32_t page, bool list);  // graw2_pause_menu.cpp
 uint32_t CallWidget(PPCContext& ctx, uint8_t* base, uint32_t widget, uint32_t slot);  // graw2_menu_point.cpp
 
@@ -87,6 +88,7 @@ bool HidePage(PPCContext&, uint8_t* base, uint32_t page) {
   const uint32_t handle = REXCVAR_GET(graw2_pause_page);
   const bool list = handle && PageOf(base, handle) == page;
   NotePageDraw(page, list);
+  if (GamePagesShow()) return false;  // even the list: its first frames are the dimmed game that ours needs behind it
   return list || PauseMenuCovers();
 }
 

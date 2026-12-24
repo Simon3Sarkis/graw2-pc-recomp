@@ -1,5 +1,6 @@
 # Campaign, mission 0: the port's pause menu with mouse and keyboard only (posted to the window, tools/post_events.ps1). Fast way in.
-# Needs --graw2_test_all_missions=true --graw2_pause_menu=true --mnk_mode=true --hid_virtual_pad=xboxone --present_capture_interval_ms=600000. Pictures in order:
+# Needs --graw2_test_all_missions=true --graw2_pause_menu=true --mnk_mode=true --hid_virtual_pad=xboxone --present_capture_interval_ms=600000
+# and a window of 1080p or more (hidden: --window_width=1920 --window_height=1080; at 720p the rows lie lower). Pictures in order:
 # 1 opened with Esc; 2 mouse on Options; 3 DOWN = PC Settings; 4 Enter = its page; 5 Graphics tab clicked; 6 field of view's right arrow
 # clicked; 7 wheel over the Controller tab; 8 right click = back; 9 restart clicked: question; 10 No clicked; 11 Esc: play.
 0      log pause mouse start
@@ -24,6 +25,7 @@
 +700   set present_capture_burst 1
 +500   log post click 0.904 0.415
 +700   set present_capture_burst 1
++200   log post click 0.695 0.415
 +500   log post click 0.697 0.240
 +700   log post wheel 0.70 0.50 -4
 +900   set present_capture_burst 1

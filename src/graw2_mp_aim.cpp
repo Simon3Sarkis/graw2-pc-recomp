@@ -6,12 +6,15 @@
 //   sub_824E2CF0(player, yaw rate)     + 0x50C = the last rate; a faster one may only grow by the zoom's limit * dt;
 //   sub_824DF1B0(player, pitch rate)   + 0x510 the same;
 // each adds rate * dt to the angle (+ 0x254 yaw, + 0x258 pitch) and keeps it inside the stance's limits. The mouse's
-// angle / dt is added to the rate, and the last rate is set to it for the call, so the limit, made for a stick,
-// doesn't hold it back; the stick's own last rate is put back after. A growing yaw turns left, a growing pitch looks down:
+// angle / dt is added to the stick's rate after that limit, and the last rate is set to the sum for the call, so the limit,
+// made for a stick, doesn't hold the mouse back; the stick's own last rate is put back after. A growing yaw turns left, a growing pitch looks down:
 // the stick's curve (sub_821C1530) answers a push to the right with a negative rate, as GRAW's, whose pictures show it.
 //
 // The computer's soldiers that this machine runs go through the same update, with an angle instead of a rate; the game's own
 // "is this a person" (vtable + 0x98, sub_824E7920: + 0x6A4, bit 1; its aim assist asks it too) keeps the mouse out of them.
+// The stick doesn't turn a player whose screen shows another camera (full-screen cross-com): sub_824E9310 asks sub_821F4B00
+// and drops its turn events; the mouse's counts are dropped there too.
+//
 // The switches are in campaign/src/graw2_menu_mouse.cpp; the campaign's half is campaign/src/graw2_ai_aim.cpp.
 #include <chrono>
 #include <cmath>
@@ -36,6 +39,7 @@ constexpr uint32_t kGameTime = 0x82AB3718;  // -> the clock: + 0xB8 this frame's
 constexpr uint32_t kYaw = 0x254, kPitch = 0x258, kLastYawRate = 0x50C, kLastPitchRate = 0x510;
 constexpr uint32_t kZoom = 0x508;  // the magnification (sub_821ABBE0): 1 = none
 constexpr uint32_t kFlags = 0x6A4, kPerson = 2;
+constexpr uint32_t kHuds = 0x82A8E768, kPad = 0x3FC, kStickOff = 0xC4A;  // sub_821F4B00
 double g_pitch = 0.0;  // down, for the pitch call that follows the yaw call
 uint32_t g_player = 0;
 
@@ -71,6 +75,23 @@ bool OnlyLocalPlayer(uint32_t player) {
   return now >= two_until;
 }
 
+bool StickOff(uint8_t* base, uint32_t player) {
+  const uint32_t huds = REX_LOAD_U32(kHuds), pad = REX_LOAD_U8(player + kPad);
+  const uint32_t hud = huds && pad < 4 ? REX_LOAD_U32(huds + (pad + 5) * 4) : 0;
+  return hud && REX_LOAD_U8(hud + kStickOff);
+}
+
+// The game's own limit on a growing stick rate (both turn functions, the same table): so much a second, by the magnification.
+float LimitStick(uint8_t* base, float stick, float before, double dt, float zoom) {
+  constexpr uint32_t kLimits = 0x8292DF0C;  // seven, each up to one of these magnifications, the last above them
+  constexpr float kUpTo[] = {0.0f, 1.0f, 2.0f, 3.0f, 4.0f, 8.0f};
+  uint32_t i = 0;
+  while (i < 6 && zoom > kUpTo[i]) ++i;
+  const double limit = LoadF(base, kLimits + i * 4), change = (double(stick) - before) / dt;
+  if (std::fabs(stick) <= std::fabs(before) || std::fabs(change) <= limit) return stick;
+  return float(before + (change < 0.0 ? -limit : limit) * dt);
+}
+
 // Runs one of the two turn functions with the mouse's angle on top of the stick's rate.
 template <typename Call>
 void Turn(PPCContext& ctx, uint8_t* base, uint32_t last_rate, double angle, double dt, Call call) {
@@ -79,12 +100,12 @@ void Turn(PPCContext& ctx, uint8_t* base, uint32_t last_rate, double angle, doub
     return;
   }
   const uint32_t player = ctx.r3.u32;
-  const float stick = float(ctx.f1.f64), rate = float(double(stick) + angle / dt);
-  const float before = LoadF(base, player + last_rate);
+  const float stick = LimitStick(base, float(ctx.f1.f64), LoadF(base, player + last_rate), dt, LoadF(base, player + kZoom));
+  const float rate = float(double(stick) + angle / dt);
   StoreF(base, player + last_rate, rate);
   ctx.f1.f64 = double(rate);
   call();
-  StoreF(base, player + last_rate, std::fabs(stick) < std::fabs(before) ? stick : before);
+  StoreF(base, player + last_rate, stick);
 }
 
 }  // namespace
@@ -99,7 +120,7 @@ REX_HOOK_RAW(sub_824E2CF0) {
   if (REXCVAR_GET(graw2_mouse_aim) && person && dt > 1e-6 && OnlyLocalPlayer(player)) {
     float dx = 0.0f, dy = 0.0f;
     rex::input::mnk::TakeMouseLookDirect(&dx, &dy);
-    if (dx != 0.0f || dy != 0.0f) {
+    if ((dx != 0.0f || dy != 0.0f) && !StickOff(base, player)) {
       const float zoom = LoadF(base, player + kZoom);
       const double per_count = REXCVAR_GET(graw2_mouse_degrees) * REXCVAR_GET(mnk_sensitivity) *
                                (3.14159265358979323846 / 180.0) *

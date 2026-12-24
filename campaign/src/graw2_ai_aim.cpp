@@ -167,3 +167,14 @@ void LogCameraState(uint8_t* base, uint32_t camera) {
 }
 
 }  // namespace graw2
+
+// A scripted camera takes over from the player's (far 30000) and gives it back. Logged only, with graw2_log_views: whether these two
+// could tell scenes from vehicles for the field of view setting (NOTES 78).
+REX_HOOK_RAW(sub_88219858) {
+  if (REXCVAR_QUERY(bool, graw2_log_views)) REXLOG_INFO("[graw2] scripted camera {:08X}: takes over", ctx.r3.u32);
+  __imp__sub_88219858(ctx, base);
+}
+REX_HOOK_RAW(sub_882199D8) {
+  if (REXCVAR_QUERY(bool, graw2_log_views)) REXLOG_INFO("[graw2] scripted camera {:08X}: gives back", ctx.r3.u32);
+  __imp__sub_882199D8(ctx, base);
+}

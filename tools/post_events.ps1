@@ -1,5 +1,6 @@
 # Mouse and keyboard for input scripts: `log post ...` lines in a script become window messages to the game started by
-# run_script.ps1 (posted to its own window only: no real cursor, no focus, nothing reaches another program).
+# run_script.ps1 (posted to its own window only, nothing reaches another program). Keys need a hidden run (test_run_hidden sends them to
+# the only window) or the game in front. The mouse is a check of our menu, not of SDL: the real window events are tested on the Deck.
 #   log post move X Y | click X Y [right] | wheel X Y notches | key NAME [ms]     X, Y = 0..1 of the window
 # Dot-sourced by run_script.ps1 when the script has such lines; Step-Posted is called every 100 ms.
 Add-Type @'
@@ -23,6 +24,16 @@ public static class PostWin {
       GetWindowTextW(h, s, 64); if (s.Length == 0) return true; found = h; return false; }, IntPtr.Zero);
     return found;
   }
+  // The mouse in one go. For each posted move SDL asks Windows to watch for the cursor leaving, and Windows, whose real cursor is
+  // elsewhere, says so at once: a move to the real cursor's place that anything posted later would act on. Two moves, since a menu
+  // takes the first one after it opens only as "the pointer is here".
+  public static void Mouse(IntPtr h, int x, int y, uint down, uint up, int held, int notches) {
+    POINT p; p.X = x; p.Y = y; ClientToScreen(h, ref p); IntPtr at = (IntPtr)((y << 16) | (x & 0xFFFF));
+    PostMessage(h, 0x200, IntPtr.Zero, (IntPtr)((y << 16) | ((x > 40 ? x - 24 : x + 24) & 0xFFFF))); PostMessage(h, 0x200, IntPtr.Zero, at);
+    if (down != 0) { PostMessage(h, down, (IntPtr)held, at); PostMessage(h, up, IntPtr.Zero, at); }
+    for (int i = 0; i < Math.Abs(notches); ++i)
+      PostMessage(h, 0x20A, (IntPtr)(long)(notches < 0 ? 0xFF880000L : 0x780000L), (IntPtr)(((p.Y & 0xFFFF) << 16) | (p.X & 0xFFFF)));
+  }
   public struct RECT { public int L, T, R, B; }
   public struct POINT { public int X, Y; }
 }
@@ -42,17 +53,13 @@ function Send-Posted([Diagnostics.Process]$Game, [string]$What) {
   } else {
     $r = New-Object PostWin+RECT; [void][PostWin]::GetClientRect($h, [ref]$r)
     $inv = [Globalization.CultureInfo]::InvariantCulture
-    $x = [int]([double]::Parse($w[1], $inv) * $r.R); $y = [int]([double]::Parse($w[2], $inv) * $r.B); $at = [IntPtr](($y -shl 16) -bor $x)
-    [void][PostWin]::PostMessage($h, 0x200, [IntPtr]0, $at); Start-Sleep -Milliseconds 60
+    $x = [int]([double]::Parse($w[1], $inv) * $r.R); $y = [int]([double]::Parse($w[2], $inv) * $r.B)
     if ($w[0] -eq 'click') {
       $right = $w.Count -gt 3 -and $w[3] -eq 'right'
-      [void][PostWin]::PostMessage($h, $(if ($right) { 0x204 } else { 0x201 }), [IntPtr]$(if ($right) { 2 } else { 1 }), $at); Start-Sleep -Milliseconds 80
-      [void][PostWin]::PostMessage($h, $(if ($right) { 0x205 } else { 0x202 }), [IntPtr]0, $at)
+      if ($right) { [PostWin]::Mouse($h, $x, $y, 0x204, 0x205, 2, 0) } else { [PostWin]::Mouse($h, $x, $y, 0x201, 0x202, 1, 0) }
     } elseif ($w[0] -eq 'wheel') {
-      $p = New-Object PostWin+POINT; $p.X = $x; $p.Y = $y; [void][PostWin]::ClientToScreen($h, [ref]$p)
-      $n = [int]$w[3]; $delta = [int64]((120 * [Math]::Sign($n)) -band 0xFFFF) -shl 16
-      foreach ($i in 1..[Math]::Abs($n)) { [void][PostWin]::PostMessage($h, 0x20A, [IntPtr]$delta, [IntPtr]((($p.Y -band 0xFFFF) -shl 16) -bor ($p.X -band 0xFFFF))); Start-Sleep -Milliseconds 60 }
-    }
+      [PostWin]::Mouse($h, $x, $y, 0, 0, 0, [int]$w[3])
+    } else { [PostWin]::Mouse($h, $x, $y, 0, 0, 0, 0) }
   }
   "$(Get-Date -Format HH:mm:ss.fff) posted $What"
 }

@@ -40,8 +40,8 @@ double WideAspect();  // src/graw2_launcher.cpp
 
 REXCVAR_DEFINE_INT32(graw2_field_of_view, 0, "GRAW 2",
                      "Field of view in play, in degrees from side to side of a 16:9 picture (0 = the console's, 74). A "
-                     "wider picture adds to its sides. Zoomed views and the cross-com widen with it; cutscenes keep "
-                     "the console's")
+                     "wider picture adds to its sides. Zoomed views widen with it; cutscenes and some views in vehicles "
+                     "keep the console's. Multiplayer shows 90 on the console: less changes nothing there")
     .range(0, 120);
 REXCVAR_DEFINE_BOOL(graw2_log_views, false, "GRAW2/Debug",
                     "Log each new kind of projection the campaign makes (FOV, aspect, near, far)");
@@ -55,17 +55,22 @@ constexpr double kPlayFov = 1.6;  // the campaign camera's FOV in play: tan(fov 
 // their magnification against the plain view.
 double FovFactor() {
   const int32_t degrees = REXCVAR_GET(graw2_field_of_view);
+#if defined(GRAW2_FRONT_END)
+  // Multiplayer's engine shows 90 degrees on the console (sub_821E5900, + 92): never less than that.
+  return degrees > 90 ? std::tan(degrees * 3.14159265358979 / 360.0) : 1.0;
+#else
   return degrees > 0 ? std::tan(degrees * 3.14159265358979 / 360.0) / (kScreenAspect * std::tan(kPlayFov / 4)) : 1.0;
+#endif
 }
 
 #if !defined(GRAW2_FRONT_END)
 // Is this the player's own camera? The AI DLL sets that one up with near 0.1 and far 2100 (sub_88220210), zoomed or not, and it
-// stays so while the game is paused. The cameras of its scenes (mission 0's and 1's intros) get far 30000 (sub_88204350's callers;
-// some of them may be a gunner's seat: that keeps the console's view too), the menus' scene has near 0.25. One pass
-// (sub_8234C1E0) draws the same camera with near / 10 and far * 100.
+// stays so while the game is paused. Its other cameras get other far planes (sub_88204350's callers): 30000 for scenes (mission 0's
+// and 1's intros) and 3500, 15000 or 30000 in vehicles, which keep the console's view until one was looked at; the menus' scene
+// has near 0.25. One pass (sub_8234C1E0) draws the same camera with near / 10 and far * 100.
 bool PlayersCamera(double near_z, double far_z) {
   if (far_z > 100000.0) near_z *= 10.0, far_z /= 100.0;
-  return near_z < 0.2 && far_z < 20000.0;
+  return std::abs(near_z - 0.1) < 0.01 && std::abs(far_z - 2100.0) < 1.0;
 }
 #endif
 
