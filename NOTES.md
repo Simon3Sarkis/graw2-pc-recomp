@@ -1698,3 +1698,26 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **The limit, proven instead of guessed** (`deck_map_m01`, `_m04`, `_m04b` = the heavy spot): the submit thread takes work off the command thread only, the texture copy through a buffer adds work to the graphics card only.
       In turns (A B C A C B A), with each frame's card and thread time: the one whose change moves the frame time is the limit (`tools/deck/limit.py`).
     - **dk22_mouse was in mission 0**, which is left out: its successor `pause_mouse_deck_m01.txt` does the same in mission 1. `tools/deck/remote_run.sh` now stops our run when a game from Steam starts.
+
+82. **2026-12-24 (01:45 on) - drawing the scene once instead of in three bands (`vulkan_merge_bands`, off; taken from GRAW and widened; NOT RUN).** SDK branch `wip-bands`, work/bin_53.
+    - **Do GRAW 2's bands follow GRAW's pattern? Not quite** (read from old logs: the draws with their registers in hud2_m00, the resolves in rz1, the traces of 81). The same: three bands of 256, 256 and 208 lines
+      (1280 x 720, 4x MSAA), the same draws in the same order (767 of 767 in each; missions 1 and 4: 330 + 278 and 818 + 495), only the window offset and four pixel shader constants (c360 to c363, screen position to
+      texture position) change. With the first band's constants those formulas are right for all 720 rows. Different, so GRAW's version would never have merged anything here:
+
+      | | GRAW | GRAW 2 |
+      |---|---|---|
+      | Resolves | at the end of a band | also in the middle: depth pass, **depth to a texture**, light pass (reads it), **light to a texture**, color pass (reads both), color |
+      | Clearing a band | by the resolves before | by a draw of its own that has the first band's window offset in all three |
+      | Color format | one name | two names for the same one (k_2_10_10_10 and its "AS" twin) in one scene |
+
+    - **How it is done:** the resolves in the middle are made for all three bands at once in the first one (each to the place it had the frame before, moved with the texture), the clear is drawn three times, 256 rows further
+      down each time, everything else once over 720 rows. Bands 2 and 3 leave out their draws and those resolves; the last resolve of each band reads its own rows. The game's own resolve arithmetic stays: the
+      copy into the EDRAM buffer reads the tall target, so `vulkan_direct_resolve_msaa4x` isn't needed.
+    - **What makes it stop:** a scene is merged only if the one before was a clean set of bands. If the first band stops fitting (another copy, another target), its rows go back to the usual targets and the frame goes on as
+      before, whole. If a later band does, that one frame can be wrong; it then waits 4, 8, 16 ... frames. Clip rectangles are compared too, which GRAW's version doesn't do.
+    - **What it saves is not measured.** By count: 1536 of 2304 draws in the logged frame of mission 0. The texture loads after the resolves in the middle also fall from three to one.
+    - **One wanted difference:** the light pass looks a little past the edge of its band, where the next band's depth is still the last frame's (26). Merged, it is this frame's.
+    - **Checked without the game:** `tests/unit/graphics/band_merge_test.cpp` (137 checks: both games' kinds of scene, eleven ways to stop fitting, the logged frame): 0 failed.
+    - Goggles, small views, glow: they lie outside the bands (81), so they are drawn as before; goggles may add draws inside, which are the same in every band or end the merge. **Not looked at in a run.**
+    - **The test** (`tests/input/bands_m01.txt`, `_m04`; `tools/bands_diff.py`; `bash work/run_part.sh bands`): the world paused, every pixel compared: stock against itself, merged against itself, merged against stock and against
+      stock with the arithmetic that merging uses (GRAW's `vulkan_bands_whole_viewport`, its NOTES 74). Then 12 s a side unpaused. It can't pass if nothing was merged. It stays off until that has passed and GRAW's 184 pixels are explained.

@@ -2,6 +2,7 @@
 # timed, plain. A = as shipped on the Deck, B = submits on a thread of their own (less for the command thread only), C = textures through
 # a buffer (more for the graphics card only); tools/deck/limit.py says which one moves the frame time. Then four traced frames, each draw timed
 # (tools/deck/gpu_passes.py, gpu_draws.py), then 45 s for the processor profile by thread (perf_all.sh; tools/deck/thread_times.py).
+# Last, two frames with the registers of every draw and resolve in the log: are the three bands alike here (NOTES 82; work/bands_check.py)?
 # Needs --graw2_test_all_missions=true --log_frame_stats=true --log_flush_interval=1 --hid_virtual_pad=xboxone, 1x.
 # The long wait in the mission list holds until its middle row is lit: only mission 0 (the scene of the 4K crash) lights the top one, so a lost press can't get there.
 0      log tour start
@@ -93,4 +94,7 @@
 +45000 log phase: change
 +500   require graw2_play_tick 1
 +0     snap end
++0     set debug_log_resolves_remaining 200
++0     set debug_log_draws_remaining 10000
++6000  log one frame's draws and resolves logged
 +500   quit
