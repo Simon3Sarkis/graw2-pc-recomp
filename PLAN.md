@@ -14,6 +14,9 @@ local branches `wip-pause` (here and SDK) and SDK `wip-g3`; it goes to main only
 | `first` h50_front | does the switch reach the campaign started by the front end | exit 0, both logs say "the window stays hidden", pc.py saw no window (72) | 2 min |
 | (the same logs) | the driver cache's limit | second campaign start reads what the first wrote, no "begun afresh" below 1 GiB | - |
 
+**Merged bands (G8, NOTES 82):** built for Windows (work/bin_53), off by default, not run. `bash work/run_part.sh bands` (missions 1 and 4, 1x, about 9 min; after the coordinator's word): passed when `tools/bands_diff.py` says so. Linux
+build: the working tree as it is (SDK wip-pause = wip-bands 6a0d8af3). Then the Deck: watts and FPS with and without, in turns.
+
 **The 4K crash: no run without the owner's own yes** (NOTES 79 has the ways, what each proves and its risk; locks in tools/run_script.ps1 and work/crash_run.sh).
 
 Not in the list: a multiplayer match with the mouse (no script reaches one yet), vehicles with the field of view, another language, 21:9, 4K menu. The next Linux build is the first with x86-64-v3 (NOTES 78): measure the Deck anew. The Deck, with the build that is on it: `bash work/run_deck50.sh` (NOTES 81: the limit, passes and threads in missions 1 and 4; the menu with the mouse in mission 1).
