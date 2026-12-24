@@ -5,7 +5,7 @@
 **Built, not run** (NOTES 72, 75, 76, 78): everything that waited, in work/bin_50 (both programs, hidden switch); work/bin_51 is the same with the 4K crash's possible cure. The code is on the
 local branches `wip-pause` (here and SDK) and SDK `wip-g3`; it goes to main only after its run. The open changes in the working tree are the same code.
 
-**Runs, only hidden and only after the coordinator's word:** `bash work/runs50.sh <part>` (through Top Spin 3's work/pc.py).
+**Runs, only hidden and only after the coordinator's word:** `bash work/run_part.sh <part>` (through Top Spin 3's work/pc.py).
 
 | Part | Decides | Passed when | Time |
 |---|---|---|---|
@@ -13,10 +13,13 @@ local branches `wip-pause` (here and SDK) and SDK `wip-g3`; it goes to main only
 | `first` h50_mouse | our menu with keys and mouse; which drawing step makes the yellow square | exit 0 (needs the field of view set to 80 by keys and clicks alone), pictures looked at; the square missing in exactly one snap | 3 min |
 | `first` h50_front | does the switch reach the campaign started by the front end | exit 0, both logs say "the window stays hidden", pc.py saw no window (72) | 2 min |
 | (the same logs) | the driver cache's limit | second campaign start reads what the first wrote, no "begun afresh" below 1 GiB | - |
-| `crash` g3_fix1, g3_fix2 | is the ordinary translation the 4K crash's cure | both reach "intro over", 0 lost, the link line for 5F5A757A3BBA94EF is there | 2 x 2 min |
-| `control` g3_fix_ctl | does this build still lose the GPU without the cure (else the two above prove nothing) | **it is lost**: event 153, stops all ports: only in an agreed block | 2 min |
-| `const` g3_const50 | only if `crash` was lost: does the shader's code matter | either way | 2 min |
-| `twox` g3_2x_fix | the same moment at 2x | "intro over", 0 lost | 4 min |
+| `warm` g3_warm3, g3_warm2 | nothing: prepares the shaders for 3x with the cure and for 2x, quits at the menu | exit 0 | up to 17 min, shared seat |
+| `block` g3_fix1, g3_fix2 | is the ordinary translation the 4K crash's cure | both reach "intro over", 0 lost, the link line for 5F5A757A3BBA94EF is there | 2 x 1.5 min |
+| `block` g3_2x_fix | the same moment at 2x | "intro over", 0 lost | 2 min |
+| `block` g3_fix_ctl, last | does this build still lose the GPU without the cure (else the others prove nothing); only if they passed | **it is lost**: event 153, pc.py stops all ports until the coordinator clears it | 1.5 min |
+| `const` g3_const50 | only if g3_fix1 was lost: does the shader's code matter | either way; may lose the GPU | 1.5 min, another block |
+
+`block` (13 minutes at most) and `const` run alone, only in a block agreed with Twisted Metal's session: `PC_BLOCK=HH:MM bash work/run_part.sh block`. `warm` before it.
 
 Not in the list: a multiplayer match with the mouse (no script reaches one yet), vehicles with the field of view, another language, 21:9, 4K menu. The next Linux build is the first with x86-64-v3 (NOTES 78): measure the Deck anew. The Deck: `work/deck49.sh` (dk22_mouse) when the Deck is ours, with a build that is on it.
 
