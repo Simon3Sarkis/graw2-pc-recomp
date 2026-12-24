@@ -1646,3 +1646,33 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
 
     - **Recommended order:** 1 now, 2 with the owner's yes, then the owner decides about 3 at a moment when a restart of the PC would not hurt. Until 3 has passed, no release says that 4K works, and way 5 is what a
       release would have to do.
+
+80. **2026-12-23 (22:15) - the older losses of the graphics card, kept so that they are recognised; and what way 5 of 79 costs.** (Read from logs; no run.)
+    - **All ten lost runs before 21 December** (same driver 610.88 as today). "After the pick" = seconds from the button that starts the mission to the message, which itself comes 2 to 3 s late:
+
+      | Run | When | Scale | Prepared shaders | Where | After the pick | Circumstances |
+      |---|---|---|---|---|---|---|
+      | cmp27 | 17 Dec 21:23 | 1x | no | front end and campaign tour, late (snap h166) | - | first days, other games not noted |
+      | pc4_m11 | 18 Dec 04:07 | 1x | no | mission 11, intro | 21 s | four games on the card; three earlier runs of it were fine |
+      | rs2_m00 | 18 Dec 05:54 | 2x | no | mission 0, intro | 27 s | 7 other game processes, card at 99 %, 5380 pipelines just compiled (7.7 s) |
+      | rs3_m00 | 18 Dec 05:55 | 3x | no | mission 0, intro | 35 s | as above (8.6 s) |
+      | rs4_m00 | 18 Dec 05:56 | 4x | no | mission 0, intro | 43 s | as above (7.9 s) |
+      | rs2b_m00 | 18 Dec 06:00 | 2x | no | mission 0, first play | 98 s | 7 other game processes, nothing to compile |
+      | rs3nohpo_m00 | 18 Dec 14:52 | 3x | no | mission 0, intro | 37 s | alone; 5380 pipelines just compiled (8.1 s) |
+      | offl1_m00 | 18 Dec 15:00 | 1x | yes | mission 0, intro | 31 s | first start with prepared shaders, 54 s of compiling |
+      | offl2_m00 | 18 Dec 15:05 | 1x | yes | mission 0, intro | 29 s | the same again with a cold driver; "instruction pointer invalid" |
+      | sw3x_m01 | 19 Dec 22:11 | 3x | yes | mission 1, intro | 21 s | nothing to compile; "instruction pointer invalid" |
+
+    - **What stands out** (a reading, not proven): offl1 and offl2 were lost 29 and 31 s after the pick, the runs of 21 and 22 December 26 to 27 s. That is close to the same moment of mission 0, the cut to the soldier, **at
+      1x**. And pc4_m11 and sw3x_m01 were both lost 21 s after the pick, in missions 11 and 1. So the "older, rarer fault" may be the fault of 62 in a milder form, which needs a fresh compile or a full
+      card at 1x and nothing else at 3x. If it comes back, note first: seconds after the pick, scale, "Prepared ... in N ms" or "Created ... in N ms" of that start, and what else ran.
+    - **Way 5, prepared shaders off at 2x and above, as a fallback for a release.** Then the ordinary pipelines are used, made at the start from the recipe (5380 of them, the player's own files rebuilt).
+      - *In the scenes we have played by script:* cold proof round 5 (pc6, 18 December, `vulkan_offline_pipelines` not there yet): front end and 13 missions, 39 minutes, 1x, driver cache off: **4 frames
+        held back, 6 pipelines built during play, the longest 56 ms** (the others 50, 11, 1, 1 and 0). 12 of 15 runs had none. At 3x one whole tour of mission 0 (rs3n_m00): none.
+      - *First start after a change of resolution:* 8 to 10 s of compiling, once (7.7 to 9.7 s in five logs); later starts 0.06 to 0.1 s.
+      - *What that hides:* the tours show two to three minutes of each mission. Each new round met combinations the one before had not (72, 42, then 6 after 2879 variants were added), so a whole mission will meet more. A frame is held
+        back until its pipeline is there: one repeated picture, about 10 to 60 ms each time, not a stop. How often in a whole mission: **not measured**. Multiplayer: never recorded, so its share would be higher.
+      - *With prepared shaders* the same tours build 0 pipelines, only 8 to 10 tiny parts of at most 0.03 ms. So the fallback gives up "no builds in play" for players at 2x and above: 1080p, 1440p and 4K displays, which is
+        nearly every PC. The Deck (1x) keeps it.
+      - *And it is no proof against a loss:* above 1x, 5 of the runs without prepared shaders were lost on 18 December. Since 21 December 3 of 3 passed.
+      - A narrower fallback would be cheaper: ordinary pipelines only for this one pixel shader (answer B of 78). But it has to be shown on the card like the cure.
