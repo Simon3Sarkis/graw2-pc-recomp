@@ -1652,7 +1652,7 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
 
       | Run | When | Scale | Prepared shaders | Where | After the pick | Circumstances |
       |---|---|---|---|---|---|---|
-      | cmp27 | 17 Dec 21:23 | 1x | no | front end and campaign tour, late (snap h166) | - | first days, other games not noted |
+      | cmp27 | 17 Dec 21:23 | 1x | no | a new campaign's fly-in (campaign_flyin.txt), 167 s into the script | - | first days, other games not noted |
       | pc4_m11 | 18 Dec 04:07 | 1x | no | mission 11, intro | 21 s | four games on the card; three earlier runs of it were fine |
       | rs2_m00 | 18 Dec 05:54 | 2x | no | mission 0, intro | 27 s | 7 other game processes, card at 99 %, 5380 pipelines just compiled (7.7 s) |
       | rs3_m00 | 18 Dec 05:55 | 3x | no | mission 0, intro | 35 s | as above (8.6 s) |
