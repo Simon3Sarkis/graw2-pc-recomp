@@ -13,7 +13,7 @@ mkdir -p "$UD" runs "snaps/$NAME"
 export DISPLAY="${DISPLAY:-:0}" LD_LIBRARY_PATH="$PWD"
 rm -f "runs/$NAME.mon.txt"
 bash tools/deck/monitor.sh "runs/$NAME.mon.txt" 4 &
-grep -q "phase: perf" "$SCRIPT" && bash tools/deck/perf_thread.sh "$NAME" &
+grep -q "phase: perf" "$SCRIPT" && bash tools/deck/perf_all.sh "$NAME" &
 # A script with "snap do_..." lines sends keys, mouse and window sizes too (only under run_nested.sh).
 grep -q "snap do_" "$SCRIPT" && bash tools/deck/post_input.sh "$NAME" > "runs/$NAME.post.txt" 2>&1 &
 # With a test pad (hid_virtual_pad) the Deck's own controller stays out of it.
@@ -26,7 +26,8 @@ timeout "${LIMIT:-420}" "./$EXE" --input_script="$PWD/$SCRIPT" --input_script_cl
   --cache_root="$PWD/cache" --input_script_snap_dir="$PWD/snaps/$NAME" --headless=true "$@" \
   --hid_log_rumble=true --hid_rumble_enabled=false > "runs/$NAME.stdout.txt" 2>&1
 echo "exit $? after $(( $(date +%s) - START )) s"
-LOG=$(find logs "$UD" -maxdepth 2 -name "*.log" -newermt "@$START" 2>/dev/null | head -1)
-[ -n "$LOG" ] && cp "$LOG" "runs/$NAME.log"
+# All parts of the log, the oldest first (the SDK starts a new file at log_max_file_size_mb, 5 MB).
+rm -f "runs/$NAME.log"
+find logs "$UD" -maxdepth 2 -name "*.log" -newermt "@$START" -printf '%T@ %p\n' 2>/dev/null | sort -n | cut -d' ' -f2- | while read -r l; do cat "$l"; done > "runs/$NAME.log"
 grep -E "critical|FATAL|\[error\]" "runs/$NAME.log" 2>/dev/null | head -5
-for i in $(seq 1 60); do pgrep -f "[p]erf_thread.sh $NAME" > /dev/null || break; sleep 1; done  # perf writes its report
+for i in $(seq 1 480); do pgrep -f "[p]erf_all.sh $NAME" > /dev/null || break; sleep 1; done  # perf writes its reports

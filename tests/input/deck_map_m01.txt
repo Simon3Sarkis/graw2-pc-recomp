@@ -1,0 +1,96 @@
+# Steam Deck, mission 1, standing still at the start: a map of the frame time. Nine phases of 14 s: plain, then A B C A C B A with each frame
+# timed, plain. A = as shipped on the Deck, B = submits on a thread of their own (less for the command thread only), C = textures through
+# a buffer (more for the graphics card only); tools/deck/limit.py says which one moves the frame time. Then four traced frames, each draw timed
+# (tools/deck/gpu_passes.py, gpu_draws.py), then 45 s for the processor profile by thread (perf_all.sh; tools/deck/thread_times.py).
+# Needs --graw2_test_all_missions=true --log_frame_stats=true --log_flush_interval=1 --hid_virtual_pad=xboxone, 1x.
+# The long wait in the mission list holds until its middle row is lit: only mission 0 (the scene of the 4K crash) lights the top one, so a lost press can't get there.
+0      log tour start
++0     waitpixel 300 196 184 92 65 45 90000
++1500  press DOWN 150
++800   press A 150
++3000  log mission list
++500   press DOWN 150
++500   waitpixel 560 280 163 90 72 40 3000000
++300   log step
++300   press A 150
++3000  press A 150
++3000  log loading
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++10000 log step
++500   press A 150
++4000  log step
++300   press A 150
++4000  press A 150
++3000  press A 150
++3000  press A 150
++3000  press A 150
++3000  log step
++500   log step
++500   snap start_spot
++0     require graw2_play_tick 1
++0     set vulkan_submit_thread false
++0     set vulkan_storage_image_texture_loads_unscaled true
++8000  log phase: plain_1
++14000 log phase: change
++0     set vulkan_gpu_timestamp_buckets true
++0     set vulkan_submit_thread false
++0     set vulkan_storage_image_texture_loads_unscaled true
++0     set debug_log_frame_timing 5000
++2500  log phase: A_1
++14000 log phase: change
++0     set debug_log_frame_timing 0
++0     set vulkan_submit_thread true
++0     set vulkan_storage_image_texture_loads_unscaled true
++0     set debug_log_frame_timing 5000
++2500  log phase: B_1
++14000 log phase: change
++0     set debug_log_frame_timing 0
++0     set vulkan_submit_thread false
++0     set vulkan_storage_image_texture_loads_unscaled false
++0     set debug_log_frame_timing 5000
++2500  log phase: C_1
++14000 log phase: change
++0     set debug_log_frame_timing 0
++0     set vulkan_submit_thread false
++0     set vulkan_storage_image_texture_loads_unscaled true
++0     set debug_log_frame_timing 5000
++2500  log phase: A_2
++14000 log phase: change
++0     set debug_log_frame_timing 0
++0     set vulkan_submit_thread false
++0     set vulkan_storage_image_texture_loads_unscaled false
++0     set debug_log_frame_timing 5000
++2500  log phase: C_2
++14000 log phase: change
++0     set debug_log_frame_timing 0
++0     set vulkan_submit_thread true
++0     set vulkan_storage_image_texture_loads_unscaled true
++0     set debug_log_frame_timing 5000
++2500  log phase: B_2
++14000 log phase: change
++0     set debug_log_frame_timing 0
++0     set vulkan_submit_thread false
++0     set vulkan_storage_image_texture_loads_unscaled true
++0     set debug_log_frame_timing 5000
++2500  log phase: A_3
++14000 log phase: change
++0     set debug_log_frame_timing 0
++0     set vulkan_gpu_timestamp_buckets false
++2500  log phase: plain_2
++14000 log phase: change
++0     set vulkan_gpu_timestamp_per_draw true
++0     set vulkan_gpu_timestamp_buckets true
++2000  set vulkan_gpu_timestamp_trace_frames 4
++5000  set vulkan_gpu_timestamp_buckets false
++0     set vulkan_gpu_timestamp_per_draw false
++500   snap traced
++3000  log phase: perf
++45000 log phase: change
++500   require graw2_play_tick 1
++0     snap end
++500   quit

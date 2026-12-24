@@ -1676,3 +1676,25 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
         nearly every PC. The Deck (1x) keeps it.
       - *And it is no proof against a loss:* above 1x, 5 of the runs without prepared shaders were lost on 18 December. Since 21 December 3 of 3 passed.
       - A narrower fallback would be cheaper: ordinary pipelines only for this one pixel shader (answer B of 78). But it has to be shown on the card like the cure.
+
+81. **2026-12-24 (00:45) - where a Deck frame goes: what the old traces show, and the list for the Deck's next turn** (work/deck50.sh, bin_47, **not run yet**).
+    - **Mission 1 at the start is held by the graphics card** (read from dk5_gpu, 2026-12-21): busy 30.1 of 30.2 ms a frame, while the SDK's command thread used about 21 ms of processor time. Direct texture loads, on by
+      default since 51, take 2 to 2.6 ms of that. **Mission 4 is open:** the card was full (dk6) and the command thread was at 100 % as well; the direct loads came after that test, so the thread may be the limit now.
+    - **The graphics card's time per pass** (new: `tools/deck/gpu_passes.py`, on dk14_draws_m01 and dk11_draws_m04; standing at the start, 1280x720, with the trace's own cost; ms a frame):
+
+      | Pass | Mission 1 (6 frames) | Mission 4 (2 frames) |
+      |---|---|---|
+      | small views before the shadows | 1.5 | 2.8 |
+      | shadow maps drawn / blurred | 1.9 / 3.4 | 2.5 / 4.5 |
+      | the world in three bands | **14.7** (6.0 + 5.1 + 3.5) | **19.2** (8.6 + 6.5 + 4.2) |
+      | after: glow, scaled pictures, final picture, HUD | 6.8 | 6.2 |
+      | all | 28.2, of that 13.1 moving pictures between video memory and textures | 35.2, of that 14.1 |
+
+      Each band draws the whole list again (mission 4: 818 color and about 490 depth draws, three times), which is what G8 (drawing the bands once) would save on both sides. The shadow blurs are 0.5 ms of drawing and 3 to 4 ms of
+      moving pictures. Mission 1 draws its third shadow map only every other frame: that is the 28 / 30 ms change from frame to frame.
+      60 FPS needs 16.7 ms: no single pass gets there alone.
+    - **Both old processor profiles on the Deck are empty** (dk11_perf_m04, dk14_perf_m04: "no thread GPU_Commands"; the name is `GPU Commands (F`). perf_thread.sh is replaced by `tools/deck/perf_all.sh`: all threads, 12 s without
+      sampling for the true costs, then 15 s of samples and 8 s with callers; `tools/deck/thread_times.py` gives ms a frame, thread and function.
+    - **The limit, proven instead of guessed** (`deck_map_m01`, `_m04`, `_m04b` = the heavy spot): the submit thread takes work off the command thread only, the texture copy through a buffer adds work to the graphics card only.
+      In turns (A B C A C B A), with each frame's card and thread time: the one whose change moves the frame time is the limit (`tools/deck/limit.py`).
+    - **dk22_mouse was in mission 0**, which is left out: its successor `pause_mouse_deck_m01.txt` does the same in mission 1. `tools/deck/remote_run.sh` now stops our run when a game from Steam starts.
