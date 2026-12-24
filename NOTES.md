@@ -1583,3 +1583,32 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **dk21_mouse** (nested display, 1280x720): Esc opens our menu, the mouse picks a row, DOWN moves on, Enter takes it, and the help line shows Enter and Esc. The rest
       was **not checked**: the test's places are for 1080p and up, at 1280x720 the menu's text is larger and its rows lie lower, so the run ended up in the console's Options page
       and stopped itself (there click, wheel and right click work as before). Again as dk22_mouse at 1920x1080. pause_mouse_m00 on the PC (2560x1440) has the right places.
+
+78. **2026-12-23 (20:09 to 21:15) - the waiting code reviewed, corrected and built (work/bin_50); nothing of it has run.** Everything is on the local branches `wip-pause` (here and SDK).
+    - **Hidden switch in the build** (SDK `test_run_hidden`, from hidden-graw2). It reaches the other program both ways: src/graw2_relaunch.h hands on this program's
+      arguments and gives no environment of its own, so REX_TEST_RUN_HIDDEN is inherited too (read, **not run**). The setup's start of the installed game hands on only the
+      environment. `tools/run_script.ps1` now refuses a run without the switch, or with a build that doesn't know it (tried: three refusals, no start).
+    - **The wrong function `sub_8825FE80` is the voice commands** (read: its 24 cases are Team, Squad, Drone, UAV ... Allies, the second half Goto, Advance, Regroup ...), called only by a loop over
+      devices of type 0x2001. The code generator had read its table 4 bytes early (a table on a 64 KB boundary), so the "who" half ended in a call where no function starts. Fixed with SDK aa9637af.
+      Generated again beside the old: 1 function of 16117 in the AI DLL differs, this one, its 24 targets are the table's; 24748 functions of the engine and 38141 of the front end are the same.
+      **It has nothing to do with the 4K crash:** that needs offline pipelines and one pixel shader, and this function only sees a recognised word, which the port never delivers.
+    - **Two reviews, 18 + 7 findings; 16 + 7 were right**, all corrected. The worst: the way back from Options would still have shown the bright game, as the game's list was hidden
+      before ours was painted; now the game draws its own list until ours is (its first frames are the dimmed game without rows, dk21_ref). On the way in ours fades out four frames after that
+      page came. The field of view setting would have widened vehicle cameras (far 3500 and 15000) and turned multiplayer's 90 degrees into 106 (its engine starts at 90, not 74); now
+      only near 0.1 / far 2100, and never less than 90 there. The mouse turned a player whose screen shows the full cross-com. The cache limit would have thrown away a good file after the
+      setup (first save 235 KB): now never below 1 GiB. Several tests passed without testing anything.
+    - **The menu's own checks** (SDK tests/pause_menu, no game, no window): 148718, 0 failed, after one real fault: a settings page without rows gave `std::clamp` its limits the wrong way round
+      (harmless in a normal build). My first try was a debug build, and its failed assertion **put an error box on the owner's desktop from 20:51 to 21:02**; the program now writes such messages to its output and
+      has a time limit.
+    - **`tools/burst_check.py`** finds pictures of the bare game among those saved in a pause. Tried on old pictures: dk20_pausemenu 34, 35, 58, 59 (the four of 74), none in dk21_ref.
+    - **Corrections to older entries.** 60: by now 24 of 24 runs at 3x with offline pipelines that reached the moment and drew this shader were lost, each with event 153 in Windows' log in the same second.
+      66: the centroid mask of a draw comes from the registers, it is no guess; mode 3 keeps the offline translation, so it was no ordinary pipeline. 71: the variants without inputs 8-14 and without the
+      parameter branch each still declared other inputs that the vertex shader doesn't write, so they don't clear the interface. 72: a run lost with `debug_link_only_ps` would not have proven that making the
+      pipeline is at fault (it loads the textures and sets up the render targets too).
+    - **G3, what is left** (two readers and a third who tried to refute them; judgement, not measured): the offline translation of this pixel shader, its entry code or its inputs without a partner,
+      together with its size at 3x, about 80 %; the offline state or layout around it about 15 %; textures at 3x about 4 %. The vertex shader is practically cleared (g3_nofetch had its ordinary translation).
+    - **Answer A, written and off by default** (SDK branch `wip-g3`, built into work/bin_51): `vulkan_offline_exact_inputs=5F5A757A3BBA94EF:8` gives that pixel shader the ordinary translation in draws whose vertex shader writes
+      8 interpolators, prepared at the start like all others. It replaces `debug_link_only_ps` and g3f as the first run: passing = the cure is found and stays free of builds in play.
+      **Answer B, only on paper**, if A loses the GPU: for listed pixel shaders the whole ordinary pipeline (ordinary translations, all state fixed, the layout without the independent-sets flag),
+      keyed by the full description, built at the start from the stored pipelines; before writing it, `const` (the shader as one colour) says whether the shader's code matters at all.
+    - **2x was never tested through that moment** (g3_2x stopped too early), and 2x is the default on a 1440p display.

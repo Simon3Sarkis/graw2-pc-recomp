@@ -1,23 +1,26 @@
 # Ghost Recon Advanced Warfighter 2 (Xbox 360) PC port: plan
 
-## Resume here (paused 2026-12-22 05:55 on the owner's word)
+## Resume here (2026-12-23, 21:00)
 
-Nothing of this port is running or waiting, on the PC or the Deck. The queued scripts are stopped: start them again as below (`work/` is on this PC only).
+**Built, not run** (NOTES 72, 75, 76, 78): everything that waited, in work/bin_50 (both programs, hidden switch); work/bin_51 is the same with the 4K crash's possible cure. The code is on the
+local branches `wip-pause` (here and SDK) and SDK `wip-g3`; it goes to main only after its run. The open changes in the working tree are the same code.
 
-**Unfinished code, not built** (NOTES 72, 76), or built in bin_49 but not run (NOTES 75): in the working tree, and saved as local branch `wip-pause` here and in the SDK (not pushed).
-To main only after its run. What it is: `debug_link_only_ps` and the texture layout lock; our menu stays up until the console's Options page is there; mouse aim in
-multiplayer; field of view leaves the intro alone; the drawing-step switch; mouse and keys posted in PC tests; direct texture loads as the Windows default; the driver cache's limit.
+**Runs, only hidden and only after the coordinator's word:** `bash work/runs50.sh <part>` (through Top Spin 3's work/pc.py).
 
-**In this order:**
-1. `work/chain61.sh`: the build, into work/bin_50 and bin_50fe; then pause_handover_m00 (no bright game around Options; field of view 95 in the intro and in play).
-   Wait for "build done" (work/bin_50/.done) before the next.
-2. `work/chain60.sh`: g3f (the 4K crash: `debug_link_only_ps` first, then the one-colour shader), cache_cap2b (the driver cache's limit), pause_mouse_m00
-   (mouse and keys in our menu, and which step draws the yellow square). g3f and pause_mouse_m00 use bin_50 if it is there.
-3. `work/deck49.sh` (Deck, build bin_47 on it): dk22_mouse, our menu with mouse and keys to Quit to Desktop, in a 1920x1080 display.
-4. Then by their results: g3f says where the 4K fix goes; cap2 passed = the limit to main and SDK-FIXES for all five games; hide the yellow square; the menu on by
-   default only when mouse, keys and the hand-over are right. After that the list below.
+| Part | Decides | Passed when | Time |
+|---|---|---|---|
+| `first` h50_handover | does the hidden mode work with this game; no bright game around Options; field of view 95 leaves the intro alone | exit 0, burst_check finds 0 pictures, f05 as in fast_m00 and n1 wider | 2.5 min |
+| `first` h50_mouse | our menu with keys and mouse; which drawing step makes the yellow square | exit 0 (needs the field of view set to 80 by keys and clicks alone), pictures looked at; the square missing in exactly one snap | 3 min |
+| `first` h50_front | does the switch reach the campaign started by the front end | exit 0, both logs say "the window stays hidden", pc.py saw no window (72) | 2 min |
+| (the same logs) | the driver cache's limit | second campaign start reads what the first wrote, no "begun afresh" below 1 GiB | - |
+| `crash` g3_fix1, g3_fix2 | is the ordinary translation the 4K crash's cure | both reach "intro over", 0 lost, the link line for 5F5A757A3BBA94EF is there | 2 x 2 min |
+| `control` g3_fix_ctl | does this build still lose the GPU without the cure (else the two above prove nothing) | **it is lost**: event 153, stops all ports: only in an agreed block | 2 min |
+| `const` g3_const50 | only if `crash` was lost: does the shader's code matter | either way | 2 min |
+| `twox` g3_2x_fix | the same moment at 2x | "intro over", 0 lost | 4 min |
 
-None of these runs has started, so their names are free.
+Not in the list: a multiplayer match with the mouse (no script reaches one yet), vehicles with the field of view, another language, 21:9, 4K menu. The Deck: `work/deck49.sh` (dk22_mouse) when the Deck is ours, with a build that is on it.
+
+**After the runs:** passed parts to main, the cure on in config/graw2.runtime.toml, the cache limit and the menu's changes offered to the SDK session for all games; hide the yellow square; the menu on by default only when all its rows above passed.
 
 ## Update (2026-12-22, 03:00): NOTES 48 to 61
 
