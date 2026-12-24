@@ -1720,8 +1720,9 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
     - **Read by an independent reviewer and by GRAW's session:** no hang or crash found by reading. Corrected since: the picture check could have passed with nothing merged (it now needs merged scenes on both sides of
       every picture); textures, vertices and state are compared from band to band as well (constants are not: some have to differ, `debug_compare_bands` lists them); the clear has to write color, depth and stencil in
       full; copies made early go only into the texture the first band names, so they can't land in other memory.
-    - **Open:** the last band goes back to the usual targets in every frame, because the last resolve doesn't clear here (208 rows of 4x color and depth; cost to be measured on the Deck). Occlusion queries count
-      everything in the first band. A draw whose clip rectangle ends inside band 2 or 3 stops merging ("clips differ" in the log). A pass proves a still picture, not one in motion.
+    - **Occlusion queries** (pointed out by the SDK session): with real counts, on by default, a query open around draws of band 2 or 3 would have counted 0. A scene with an open query is not merged ("occlusion query" in the log).
+    - **Open:** the last band goes back to the usual targets in every frame, because the last resolve doesn't clear here (208 rows of 4x color and depth; cost to be measured on the Deck).
+      A draw whose clip rectangle ends inside band 2 or 3 stops merging ("clips differ" in the log). A pass proves a still picture, not one in motion.
     - **Checked without the game:** `tests/unit/graphics/band_merge_test.cpp` (both games' kinds of scene, fifteen ways to stop fitting, the logged frame): 137 checks, 0 failed, before the last corrections; since then **not run again**.
     - Goggles, small views, glow: they lie outside the bands (81), so they are drawn as before; goggles may add draws inside, which are the same in every band or end the merge. **Not looked at in a run.**
     - **The test** (`tests/input/bands_m01.txt`, `_m04`; `tools/bands_diff.py`; `bash work/run_part.sh bands`): the world paused, every pixel compared: stock against itself, merged against itself, merged against stock and against
