@@ -3,12 +3,26 @@
 #   log post move X Y | click X Y [right] | wheel X Y notches | key NAME [ms]     X, Y = 0..1 of the window
 # Dot-sourced by run_script.ps1 when the script has such lines; Step-Posted is called every 100 ms.
 Add-Type @'
-using System; using System.Runtime.InteropServices;
+using System; using System.Runtime.InteropServices; using System.Text;
 public static class PostWin {
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
   [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint c, uint t);
+  delegate bool Each(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr l);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+  // The game's window, shown or hidden (Process.MainWindowHandle knows only shown ones): SDL's class, with a title
+  // (a hidden run has a second one of that class, without). Only windows of the desktop this script runs on.
+  public static IntPtr WindowOf(uint wanted) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, l) => { uint pid; GetWindowThreadProcessId(h, out pid); if (pid != wanted) return true;
+      var s = new StringBuilder(64); GetClassNameW(h, s, 64); if (s.ToString() != "SDL_app") return true;
+      GetWindowTextW(h, s, 64); if (s.Length == 0) return true; found = h; return false; }, IntPtr.Zero);
+    return found;
+  }
   public struct RECT { public int L, T, R, B; }
   public struct POINT { public int X, Y; }
 }
@@ -16,8 +30,8 @@ public static class PostWin {
 $script:PostKeys = @{ UP = 0x26; DOWN = 0x28; LEFT = 0x25; RIGHT = 0x27; ENTER = 0x0D; ESC = 0x1B; TAB = 0x09; SPACE = 0x20; Q = 0x51; E = 0x45 }
 $script:PostSeen = 0; $script:PostLog = $null
 function Send-Posted([Diagnostics.Process]$Game, [string]$What) {
-  $Game.Refresh(); $h = $Game.MainWindowHandle
-  if ($h -eq [IntPtr]::Zero) { "posted: no window for '$What'"; return }
+  $h = [PostWin]::WindowOf([uint32]$Game.Id)
+  if ($h -eq [IntPtr]::Zero) { "POSTED NOTHING: no window for '$What'"; return }
   $w = $What.Trim() -split '\s+'
   if ($w[0] -eq 'key') {
     $vk = $script:PostKeys[$w[1]]; if (-not $vk) { "posted: unknown key '$($w[1])'"; return }

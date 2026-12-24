@@ -1,4 +1,6 @@
 # Run the game with a test input script, take screenshots, and wait for the script's quit.
+# HIDDEN ONLY (owner, 2026-12-23): refused unless --test_run_hidden=true is in -GameArgs and REX_TEST_RUN_HIDDEN=1 is set (the program the
+# title starts next inherits it), and unless this build knows the switch. Visible, with the owner's yes for that run: $env:GRAW2_VISIBLE='yes'.
 # Usage: & .\tools\run_script.ps1 -Script tests\input\press_start.txt -At 10,20,30 [-Name run1] [-Timeout 180]
 #        [-AfterLaunch tests\input\x.txt]  script for the program the title relaunches into
 #        [-Program front|campaign]  graw2.exe (default.xex, front end + multiplayer) or graw2_campaign.exe (YETI);
@@ -26,6 +28,12 @@ $scriptPath = (Resolve-Path $Script).Path
 if (-not $Name) { $Name = [IO.Path]::GetFileNameWithoutExtension($scriptPath) + '_' + (Get-Date -Format 'HHmmss') }
 
 if (Get-Process graw2, graw2_campaign -ErrorAction SilentlyContinue) { throw 'graw2 is already running' }
+if ($env:GRAW2_VISIBLE -ne 'yes') {
+  if ($GameArgs -notcontains '--test_run_hidden=true' -or $env:REX_TEST_RUN_HIDDEN -ne '1') { throw 'refused: only hidden runs (--test_run_hidden=true and REX_TEST_RUN_HIDDEN=1)' }
+  if ($At.Count -or $RenderDoc) { throw 'refused: -At copies the screen and -RenderDoc shows a window' }
+  $sdk = Join-Path $(if ($kept) { $bin } else { Join-Path $root 'third_party\rexglue-sdk\out\win-amd64' }) 'rexruntimerd.dll'
+  if (-not (Select-String -LiteralPath $sdk -Pattern 'test_run_hidden' -SimpleMatch -Quiet)) { throw "refused: $sdk doesn't know test_run_hidden, its window would show" }
+}
 # Same staging as iterate.ps1: runtime DLLs, config, game junction.
 if (-not $kept) {
 Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | Copy-Item -Destination $bin -Force
