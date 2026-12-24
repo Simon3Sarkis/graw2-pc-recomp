@@ -1,6 +1,21 @@
 # Ghost Recon Advanced Warfighter 2 (Xbox 360) PC port: plan
 
-## Resume here (2026-12-23, 21:00)
+## Resume here (2026-12-24, 03:05: paused on the owner's word; the PC and the Deck are Twisted Metal's)
+
+Nothing of GRAW 2 runs or waits. Go on only when the coordinator has taken `_shared/locks/quiet-owner-pause.lock` away and says so. All work is on the local branches `wip-pause` (here and in the SDK, SDK = wip-bands 6a0d8af3);
+the working tree is the same code. Nothing of it is on GitHub, and nothing of the SDK may be pushed before the owner has answered the licence question about `function.h`.
+
+| Next | Command | Needs | Answers |
+|---|---|---|---|
+| 1. Part `bands` (2 runs, 9 min, hidden, 1x) | `bash work/run_part.sh bands first` starts 1 and 2 together | work/bin_53, built | Is the scene drawn once instead of three times the same to the pixel? Scenes merged, reasons, occlusion queries (NOTES 82; `tools/bands_diff.py` gives the verdict) |
+| 2. Part `first` (3 runs, 8 min) | as above, or `bash work/run_part.sh first` | work/bin_50, built | Hidden mode, menu hand-over, mouse and keys, yellow square (table below) |
+| 3. Linux build with merged bands | `bash work/b/chain56.sh` | the build line; WSL allowed | 876 of 1082 pieces were done without an error at 03:04; ends in dist/deck_bands |
+| 4. The Deck, about 90 min | `bash work/run_deck50.sh` | Forza 3's or the coordinator's word, never a free deck.lock alone; look at the screen first if the owner uses it | First half: where the frame time goes, old package (NOTES 81). Second half, if dist/deck_bands is there: merged bands off and on, watts, goggles |
+| 5. The 4K crash | ways 1 to 3 of NOTES 79, only through work/crash_run.sh | **the owner's own yes, for each run** | Whether the cure `vulkan_offline_exact_inputs` holds |
+
+After 1: one commit of the merged bands for the SDK session, apart from everything else (it wants them for `shared`). After 3: write to the coordinator. If a script of these is killed hard on the Deck: `STOP=1 bash work/deck50.sh`.
+
+## Before that (2026-12-23, 21:00)
 
 **Built, not run** (NOTES 72, 75, 76, 78): everything that waited, in work/bin_50 (both programs, hidden switch); work/bin_51 is the same with the 4K crash's possible cure. The code is on the
 local branches `wip-pause` (here and SDK) and SDK `wip-g3`; it goes to main only after its run. The open changes in the working tree are the same code.
