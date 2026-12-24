@@ -1611,4 +1611,7 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       8 interpolators, prepared at the start like all others. It replaces `debug_link_only_ps` and g3f as the first run: passing = the cure is found and stays free of builds in play.
       **Answer B, only on paper**, if A loses the GPU: for listed pixel shaders the whole ordinary pipeline (ordinary translations, all state fixed, the layout without the independent-sets flag),
       keyed by the full description, built at the start from the stored pipelines; before writing it, `const` (the shader as one colour) says whether the shader's code matters at all.
+    - **Linux builds now use x86-64-v3** (both presets; _shared/PLAYBOOK.md G1), as Windows already does. With v2 every scalar multiply-add (`std::fma`, throughout the generated code) was a library call.
+      The SDK takes the program's flags, so it is covered. tools/build_linux.sh now configures each time: it skipped that for an existing folder, which would have kept v2 without a word.
+      **Not built yet.** Deck figures from before (watts, FPS) can't be compared with later ones, and Linux now needs a processor with AVX2 and FMA, as Windows does (the Deck has both).
     - **2x was never tested through that moment** (g3_2x stopped too early), and 2x is the default on a 1440p display.

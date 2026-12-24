@@ -18,7 +18,7 @@ local branches `wip-pause` (here and SDK) and SDK `wip-g3`; it goes to main only
 | `const` g3_const50 | only if `crash` was lost: does the shader's code matter | either way | 2 min |
 | `twox` g3_2x_fix | the same moment at 2x | "intro over", 0 lost | 4 min |
 
-Not in the list: a multiplayer match with the mouse (no script reaches one yet), vehicles with the field of view, another language, 21:9, 4K menu. The Deck: `work/deck49.sh` (dk22_mouse) when the Deck is ours, with a build that is on it.
+Not in the list: a multiplayer match with the mouse (no script reaches one yet), vehicles with the field of view, another language, 21:9, 4K menu. The next Linux build is the first with x86-64-v3 (NOTES 78): measure the Deck anew. The Deck: `work/deck49.sh` (dk22_mouse) when the Deck is ours, with a build that is on it.
 
 **After the runs:** passed parts to main, the cure on in config/graw2.runtime.toml, the cache limit and the menu's changes offered to the SDK session for all games; hide the yellow square; the menu on by default only when all its rows above passed.
 

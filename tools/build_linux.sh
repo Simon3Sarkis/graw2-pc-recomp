@@ -7,7 +7,9 @@ cd "$(dirname "$0")/.."
 JOBS="${1:-4}"
 for p in . campaign; do
   ( cd "$p"
-    [ -f out/build/linux-amd64-relwithdebinfo/build.ninja ] || nice -n 19 cmake --preset linux-amd64-relwithdebinfo
+    # Always: a folder configured before keeps the preset's old flags. The SDK is built with the program's flags (add_subdirectory).
+    nice -n 19 cmake --preset linux-amd64-relwithdebinfo
+    grep -q '^CMAKE_CXX_FLAGS:.*-march=x86-64-v3' out/build/linux-amd64-relwithdebinfo/CMakeCache.txt || { echo "$p: not configured for x86-64-v3"; exit 1; }
     nice -n 19 cmake --build out/build/linux-amd64-relwithdebinfo --parallel "$JOBS" )
 done
 ls -la out/build/linux-amd64-relwithdebinfo/graw2 campaign/out/build/linux-amd64-relwithdebinfo/graw2_campaign
