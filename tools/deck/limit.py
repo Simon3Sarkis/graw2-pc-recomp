@@ -38,7 +38,7 @@ for name in sys.argv[1:]:
         if len(s['cpu']) < 60 or len(s['gpu']) < 60:
             print(f"  {s['name']:10} {fps:5.1f}   {1000 / fps if fps else 0:6.2f}   ({len(s['cpu'])} frames timed)")
             if fps:
-                means.setdefault('plain' if s['name'].startswith('plain') else s['name'], []).append(1000 / fps)
+                means.setdefault(s['name'].split('_')[0], []).append(1000 / fps)
             continue
         c = lambda k: st.mean(x[k] for x in s['cpu']) / 1000
         g, t = st.mean(x['busy_us'] for x in s['gpu']) / 1000, c('interval_us')
@@ -54,3 +54,10 @@ for name in sys.argv[1:]:
               + (f"; without timing {st.mean(means['plain']):.2f}" if 'plain' in means else ''))
         m = lambda k, i: st.mean(x[i] for x in side[k])
         print(f"    B: graphics card {m('B', 0) - m('A', 0):+.2f}, command thread {m('B', 1) - m('A', 1):+.2f} ms; C: graphics card {m('C', 0) - m('A', 0):+.2f}, command thread {m('C', 1) - m('A', 1):+.2f} ms")
+    if 'off' in means and 'on' in means:
+        o, n = st.mean(means['off']), st.mean(means['on']); m = lambda k, i: st.mean(x[i] for x in side[k])
+        print(f"  off {', '.join(f'{x:.2f}' for x in means['off'])}; on {', '.join(f'{x:.2f}' for x in means['on'])} ms a frame: {o - n:+.2f} ms less with merged bands ({1000 / o:.1f} -> {1000 / n:.1f} FPS)")
+        print(f"    graphics card {m('off', 0):.2f} -> {m('on', 0):.2f}, command thread {m('off', 1):.2f} -> {m('on', 1):.2f} ms")
+        if 'plainoff' in means and 'plainon' in means:
+            o, n = st.mean(means['plainoff']), st.mean(means['plainon'])
+            print(f"    without timing: {o:.2f} -> {n:.2f} ms ({1000 / o:.1f} -> {1000 / n:.1f} FPS)")

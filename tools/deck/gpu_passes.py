@@ -7,7 +7,7 @@ up to the span. Passes are found by the game's resolves (each ends a piece) and 
   shadows       two or three shadow maps (mission 1: three every other frame), each drawn and then blurred four times
   band 1-3      the world, 256 / 256 / 208 lines: the depth pass, the light pass, the color pass; the same draws each time
   after         what follows the last band: glow, scaled pictures, the final picture, the HUD
-A frame without two or three such shadow maps and three bands is reported as not understood, never guessed.
+A frame without two or three such shadow maps and three bands (or one, merged) is reported as not understood, never guessed.
 """
 import collections
 import re
@@ -51,7 +51,7 @@ def pieces(iv):
 
 def label(ps):
     light = [i for i, p in enumerate(ps) if p['main'] == 1 and i and i + 1 < len(ps) and ps[i - 1]['depth'] >= 20 and ps[i + 1]['main'] >= 50]
-    if len(light) != 3:
+    if len(light) not in (1, 3):  # one: vulkan_merge_bands has drawn all three at once, called band 1 here
         return None
     names = [''] * len(ps)
     first, last = light[0] - 1, light[-1] + 1
