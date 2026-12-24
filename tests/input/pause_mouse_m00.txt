@@ -1,8 +1,10 @@
 # Campaign, mission 0: the port's pause menu with mouse and keyboard only (posted to the window, tools/post_events.ps1). Fast way in.
 # Needs --graw2_test_all_missions=true --graw2_pause_menu=true --mnk_mode=true --hid_virtual_pad=xboxone --present_capture_interval_ms=600000
 # and a window of 1080p or more (hidden: --window_width=1920 --window_height=1080; at 720p the rows lie lower). Pictures in order:
-# 1 opened with Esc; 2 mouse on Options; 3 DOWN = PC Settings; 4 Enter = its page; 5 Graphics tab clicked; 6 field of view's right arrow
-# clicked; 7 wheel over the Controller tab; 8 right click = back; 9 restart clicked: question; 10 No clicked; 11 Esc: play.
+# 1 opened with Esc; 2 DOWN four times = PC Settings; 3 Enter = its page; 4 Graphics tab clicked; 5 field of view's right arrow clicked;
+# 6 wheel over a label of the Controller tab; 7 right click = back: "Apply changes?"; 8 Enter applied it (required: field of view 80, so
+# page, tab, arrow, right click and box all worked); 9 restart clicked: question; 10 No clicked; 11 mouse on PC Settings (only looked at:
+# after a posted move Windows sends one to the real cursor's place); 12 Esc: play. The keys come before the first mouse message for that reason.
 0      log pause mouse start
 +0     waitpixel 300 196 184 92 65 45 90000
 +2500  press DOWN 150
@@ -15,9 +17,10 @@
 +1500  log post key ESC
 +2500  require graw2_pause_menu_up 1
 +0     set present_capture_burst 1
-+500   log post move 0.20 0.393
-+700   set present_capture_burst 1
 +500   log post key DOWN
++300   log post key DOWN
++300   log post key DOWN
++300   log post key DOWN
 +700   set present_capture_burst 1
 +500   log post key ENTER
 +1000  set present_capture_burst 1
@@ -25,17 +28,21 @@
 +700   set present_capture_burst 1
 +500   log post click 0.904 0.415
 +700   set present_capture_burst 1
-+200   log post click 0.695 0.415
 +500   log post click 0.697 0.240
-+700   log post wheel 0.70 0.50 -4
++700   log post wheel 0.50 0.50 -4
 +900   set present_capture_burst 1
 +500   log post click 0.70 0.90 right
 +900   set present_capture_burst 1
++300   log post key ENTER
++900   require graw2_field_of_view 80
++0     set present_capture_burst 1
 +500   log post click 0.20 0.274
 +1000  set present_capture_burst 1
 +500   log post click 0.438 0.563
 +1000  set present_capture_burst 1
 +300   require graw2_pause_menu_up 1
++500   log post move 0.20 0.454
++700   set present_capture_burst 1
 +300   log post key ESC
 +1500  log play again
 +0     set present_capture_burst 1

@@ -126,3 +126,4 @@ if (Test-Path $snapDir) {
 }
 Select-String -Path $log.FullName -Pattern 'input_script|critical|FATAL|\[error\]' | ForEach-Object { $_.Line.Substring([Math]::Min(26, $_.Line.Length)) }
 } finally { if (-not $NoLock) { Exit-RunLock } }
+if ($game.HasExited) { exit $game.ExitCode }  # 3 = the script's `require` ended it

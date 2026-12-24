@@ -174,12 +174,11 @@ struct State {
 bool HasPage(std::string_view id) { return id == "options" || id == "hq"; }
 
 // What the game's drawing thread sees (NotePageDraw).
-int64_t NowMs() {
-  return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count();
-}
 enum class Watch { kOff, kList, kPage };
 std::atomic<Watch> g_watch{Watch::kOff};
-std::atomic<int64_t> g_picked_at{0};
+std::atomic<uint32_t> g_frame{0};      // PauseMenuFrame's count, and that of the last pick
+std::atomic<uint32_t> g_picked_at{0};
+std::atomic<uint32_t> g_pauses{0};
 std::atomic<bool> g_page_came{false};
 std::atomic<bool> g_game_shows{false};  // the game's own pages are drawn: from that page on until ours is back
 std::atomic<uint32_t> g_list_draws{0};
@@ -193,7 +192,7 @@ void Pick(const char* id, bool yes) {
   g.since = Clock::now();
   g.handing = HasPage(id);
   if (g.handing) {
-    g_picked_at = NowMs();
+    g_picked_at = g_frame.load();
     g_page_came = false;
     g_watch = Watch::kPage;
   }
@@ -352,15 +351,18 @@ void NotePageDraw(uint32_t page, bool list) {
   }
   const Watch watch = g_watch.load();
   if (watch == Watch::kOff) return;
-  static std::vector<std::pair<uint32_t, int64_t>> seen;  // while the list was up, and when last
+  static std::vector<std::pair<uint32_t, uint32_t>> seen;  // in this pause while the list was up, and the last frame
+  static uint32_t pause = 0;
+  if (pause != g_pauses) pause = g_pauses, seen.clear();
   const auto it = std::find_if(seen.begin(), seen.end(), [&](const auto& s) { return s.first == page; });
   if (watch == Watch::kList) {
     if (it != seen.end()) {
-      it->second = NowMs();
+      it->second = g_frame;
     } else if (seen.size() < 64) {
-      seen.emplace_back(page, NowMs());
+      seen.emplace_back(page, g_frame);
+      REXLOG_INFO("graw2 pause menu: page {:08X} is drawn beside the list", page);
     }
-  } else if (it == seen.end() || it->second < g_picked_at - 100) {  // a page of the last time doesn't count
+  } else if (it == seen.end() || it->second + 10 < g_picked_at) {  // a page of the last time doesn't count
     g_game_shows = true;
     g_page_came = true;
   }
@@ -386,6 +388,8 @@ void PauseMenuFrame(PPCContext& ctx, uint8_t* base) {
   g.tick = tick;
   // After Quit and Restart the game doesn't say that the pause is over: play that goes on does.
   if (const int32_t play = REXCVAR_GET(graw2_play_tick); play != g.play) g.play = play, ++g.playing;
+  ++g_frame;
+  if (page && !g.page) ++g_pauses;
   // Counted from the pause's start: the page is there a frame before the list first ticks, after minutes of play.
   if (!page) g.back_to.clear(), g.returning = false, g_game_shows = false;
   if (!g.stalled || page != g.page) g.playing = 0;

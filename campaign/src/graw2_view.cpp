@@ -66,8 +66,8 @@ double FovFactor() {
 #if !defined(GRAW2_FRONT_END)
 // Is this the player's own camera? The AI DLL sets that one up with near 0.1 and far 2100 (sub_88220210), zoomed or not, and it
 // stays so while the game is paused. Its other cameras get other far planes (sub_88204350's callers): 30000 for scenes (mission 0's
-// and 1's intros) and 3500, 15000 or 30000 in vehicles, which keep the console's view until one was looked at; the menus' scene
-// has near 0.25. One pass (sub_8234C1E0) draws the same camera with near / 10 and far * 100.
+// and 1's intros) and 3500, 15000 or 30000 in vehicles, which keep the console's view until one was looked at (sub_8824AE68 picks
+// 2100 or 30000: nobody has seen that one yet); the menus' scene has near 0.25. One pass (sub_8234C1E0) draws the same camera with near / 10 and far * 100.
 bool PlayersCamera(double near_z, double far_z) {
   if (far_z > 100000.0) near_z *= 10.0, far_z /= 100.0;
   return std::abs(near_z - 0.1) < 0.01 && std::abs(far_z - 2100.0) < 1.0;
