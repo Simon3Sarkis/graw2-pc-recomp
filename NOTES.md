@@ -1632,7 +1632,7 @@ Tools: `tools/codegen.sh <manifest> <log>`, `tools/codegen_campaign.sh <log>`, `
       The early ones came right after big shader compiles or with several games running (21), with prepared shaders and without. So there is an older, rarer fault besides the one of 62, not seen for five
       days, and **no play on this PC is proven free of risk**. 60 to 78 speak only of the runs since 21 December.
     - **Part `warm` is dropped:** it only prepared the block, and a big fresh compile is what most of the early losses followed.
-    - **What the possible cure changes** (`vulkan_offline_exact_inputs`): which translation of pixel shader 5F5A757A3BBA94EF the draw uses. Two new test switches (SDK branch `wip-g3`, work/bin_52, **not run**):
+    - **What the possible cure changes** (`vulkan_offline_exact_inputs`): which translation of pixel shader 5F5A757A3BBA94EF the draw uses. Two new test switches (SDK branch `wip-g3`, work/bin_52, built, **not run**):
       `debug_log_translations_of` logs version and hash of each translation made of a shader; `debug_stop_before_ps` ends the program at the first draw with a shader, before anything of that draw is
       made, and logs which version it would have used and whether it was prepared.
 
