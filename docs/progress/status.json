@@ -1,0 +1,131 @@
+{
+ "version": "work in progress",
+ "summary": "Front end and campaign run with setup, prepared shaders and 4K scaling, while a 4K opening crash, full campaign play, ultra-wide and Steam Deck work remain open.",
+ "areas": [
+  {
+   "name": "Core game",
+   "share": 45,
+   "parts": [
+    {
+     "name": "Campaign and offline modes",
+     "progress": 60,
+     "weight": 3,
+     "text": "The front end and campaign run and hand over between each other, and daytime goggles match the console. Full campaign play, returning to the front end, multiplayer matches and audio checks remain open."
+    },
+    {
+     "name": "Graphics",
+     "progress": 65,
+     "weight": 3,
+     "text": "Renders cleanly without edge seams up to 4K. A crash still happens in the first mission's intro when playing at 4K and blocks release."
+    },
+    {
+     "name": "First-start setup",
+     "progress": 100,
+     "weight": 2,
+     "text": "Checks your disc, installs the game, prepares shaders and makes shortcuts with the game's icon."
+    }
+   ],
+   "value": 71.875
+  },
+  {
+   "name": "Platforms and input",
+   "share": 15,
+   "parts": [
+    {
+     "name": "Windows",
+     "progress": 75,
+     "weight": 3,
+     "text": "Runs on Windows with setup and PC options in place. No public download is out yet while the 4K intro crash remains open."
+    },
+    {
+     "name": "Steam Deck and Linux",
+     "progress": 40,
+     "weight": 3,
+     "text": "Early Steam Deck builds run the campaign and pause menu. Full Linux packaging and 60 FPS Steam Deck tuning remain open."
+    },
+    {
+     "name": "Keyboard, mouse and controllers",
+     "progress": 65,
+     "weight": 2,
+     "text": "PC keyboard defaults, controllers, menu mouse and direct mouse aim in the campaign work. Raw mouse aim in multiplayer, keyboard button icons and mouse control in the new pause menu remain open."
+    }
+   ],
+   "value": 59.375
+  },
+  {
+   "name": "Performance",
+   "share": 15,
+   "parts": [
+    {
+     "name": "No shader stutter",
+     "progress": 80,
+     "weight": 3,
+     "text": "Shaders are prepared ahead of play with no builds in tested runs. Some shaders still build at campaign start, wider mission checks are open, and a cap on shader cache growth is being finished."
+    },
+    {
+     "name": "High frame rates",
+     "progress": 75,
+     "weight": 3,
+     "text": "Campaign keeps normal game speed at 120 and 144 FPS. Unlocked frame rates and steady 60 FPS on variable-refresh displays still need checking."
+    },
+    {
+     "name": "4K speed",
+     "progress": 85,
+     "weight": 2,
+     "text": "4K runs smoothly above 60 FPS in tested missions. Making the faster 4K path the default waits on final checks."
+    }
+   ],
+   "value": 79.375
+  },
+  {
+   "name": "Graphics options",
+   "share": 12,
+   "parts": [
+    {
+     "name": "High resolutions",
+     "progress": 70,
+     "weight": 3,
+     "text": "Resolutions up to 4K render without edge lines and apply with an automatic restart. The 4K intro crash still needs fixing."
+    },
+    {
+     "name": "Wide screens",
+     "progress": 30,
+     "weight": 2,
+     "text": "Wide monitors currently keep a 16:9 picture with black bars. True ultra-wide gameplay, centred menus and an aspect-ratio setting remain open."
+    },
+    {
+     "name": "Performance overlay",
+     "progress": 85,
+     "weight": 1,
+     "text": "HUD-styled overlay using the game's own font works in the campaign. Multiplayer HUD layout and cutscene handling remain open."
+    }
+   ],
+   "value": 59.166666666666664
+  },
+  {
+   "name": "Player features",
+   "share": 13,
+   "parts": [
+    {
+     "name": "In-game PC SETTINGS and Exit",
+     "progress": 85,
+     "weight": 3,
+     "text": "Game-drawn settings and Exit Game work in the main menu and campaign pause menu with Apply, Discard and Defaults prompts. The campaign single-player menu and multiplayer pause menu remain open."
+    },
+    {
+     "name": "Pause menu",
+     "progress": 45,
+     "weight": 2,
+     "text": "A cleaner pause menu opens and works with a controller. Mouse and keyboard control, HUD cleanup, other languages, wide screens and 4K remain open."
+    },
+    {
+     "name": "RecompLauncher",
+     "progress": 85,
+     "weight": 2,
+     "text": "Ready for RecompLauncher with disc checks, shader setup and seamless switching between modes. A run inside RecompLauncher itself is still open."
+    }
+   ],
+   "value": 73.57142857142857
+  }
+ ]
+}

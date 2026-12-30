@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{T}">
+  <defs>
+    <clipPath id="clip-{ID}">
+      <rect width="{W}" height="{H}" rx="6"/>
+    </clipPath>
+    <linearGradient id="bg-{ID}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#201E1D"/>
+      <stop offset="1" stop-color="#141312"/>
+    </linearGradient>
+    <linearGradient id="fg-{ID}" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A8550A"/>
+      <stop offset="0.68" stop-color="#D97E18"/>
+      <stop offset="1" stop-color="#22B8CF"/>
+    </linearGradient>
+    <pattern id="pat-{ID}" width="10" height="10" patternUnits="userSpaceOnUse">
+      <line x1="8" y1="0" x2="8" y2="10" stroke="#0B0A09" stroke-opacity="0.16" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#clip-{ID})">
+    <rect width="{W}" height="{H}" fill="url(#bg-{ID})"/>
+    <rect width="{F}" height="{H}" fill="url(#fg-{ID})"/>
+    <rect width="{F}" height="{H}" fill="url(#pat-{ID})"/>
+    <rect width="{F}" height="1" fill="#FDE68A" fill-opacity="0.42"/>
+    <rect width="{W}" height="{H}" rx="6" fill="none" stroke="#806951" stroke-width="1.4" stroke-opacity="0.4"/>
+  </g>
+  <text x="50%" y="{Y}" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="{S}" font-weight="700" fill="none" stroke="#0B0A09" stroke-opacity="0.82" stroke-width="2.4" stroke-linejoin="round">{T}</text>
+  <text x="50%" y="{Y}" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="{S}" font-weight="700" fill="#FFFFFF">{T}</text>
+</svg>

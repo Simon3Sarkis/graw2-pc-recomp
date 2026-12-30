@@ -1,12 +1,27 @@
-# Tom Clancy's Ghost Recon Advanced Warfighter 2: PC port
+<p align="center"><img src="docs/banner.jpg" alt="Ghost Recon Advanced Warfighter 2 on PC" width="100%"></p>
 
-A static recompilation of the Xbox 360 version of Ghost Recon Advanced Warfighter 2 (Red Storm / Ubisoft
-Paris, 2007) into native Windows programs, built with a fork of the
-[ReXGlue SDK](https://github.com/Simon3Sarkis/fifa-street-3-rexglue-sdk). It is made the same way as the
-[FIFA Street 3](https://github.com/Simon3Sarkis/fifa-street-3-pc-recomp) and
-[Forza Motorsport 3](https://github.com/Simon3Sarkis/forza-motorsport-3-pc-recomp) ports.
+<p align="center">
+<a href="#where-it-stands"><img src="docs/buttons/where-it-stands.svg" alt="Where it stands" height="40"></a>
+<a href="#what-it-aims-for"><img src="docs/buttons/what-it-aims-for.svg" alt="What it aims for" height="40"></a>
+<a href="#recomplauncher"><img src="docs/buttons/recomplauncher.svg" alt="RecompLauncher" height="40"></a>
+<a href="#building"><img src="docs/buttons/building.svg" alt="Building" height="40"></a>
+<a href="docs/STATUS.md"><img src="docs/buttons/status.svg" alt="Status" height="40"></a>
+<a href="https://github.com/Simon3Sarkis/graw2-pc-recomp/issues"><img src="docs/buttons/report-a-problem.svg" alt="Report a problem" height="40"></a>
+</p>
 
-**Work in progress.** There are no releases or downloads yet.
+<p align="center"><a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a><br><sub>This port is not listed there yet: it has no release so far.</sub></p>
+
+<p align="center"><a href="docs/STATUS.md"><img src="docs/progress/panel.svg" alt="70% overall: Core game 72%, Platforms and input 59%, Performance 79%, Graphics options 59%, Player features 74%" width="100%"></a><br><sub>Our own estimates, not measurements. What each number stands for: <a href="docs/STATUS.md">Status</a></sub></p>
+
+**Tom Clancy's Ghost Recon Advanced Warfighter 2: PC port** is a static recompilation of the Xbox 360 version of Ghost Recon Advanced Warfighter 2 (Red Storm / Ubisoft Paris, 2007) into native Windows programs, built with a fork of the [ReXGlue SDK](https://github.com/Simon3Sarkis/fifa-street-3-rexglue-sdk). It is made the same way as the [FIFA Street 3](https://github.com/Simon3Sarkis/fifa-street-3-pc-recomp) and [Forza Motorsport 3](https://github.com/Simon3Sarkis/forza-motorsport-3-pc-recomp) ports.
+
+> [!IMPORTANT]
+> **Bring your own game.** No game files are in this repository, and nothing generated from them. You need your own copy of the game.
+
+> [!WARNING]
+> **Work in progress.** There are no releases or downloads yet.
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## What it aims for
 
@@ -21,6 +36,8 @@ Paris, 2007) into native Windows programs, built with a fork of the
 - **60 FPS by default**, and higher frame rates at the right game speed.
 - Later: ultra-wide screens and the Steam Deck.
 
+<img src="docs/divider.svg" alt="" width="100%">
+
 ## Where it stands
 
 - The front end and the campaign both run. They are two programs on the console: `graw2.exe` and
@@ -34,11 +51,15 @@ Paris, 2007) into native Windows programs, built with a fork of the
 Details are in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md), [docs/PARITY.md](docs/PARITY.md) and
 [docs/CONTROLS.md](docs/CONTROLS.md).
 
+<img src="docs/divider.svg" alt="" width="100%">
+
 ## Bring your own game
 
 **No game files are in this repository**, and nothing generated from them. You need your own copy of the
 game. [config/supported-discs.json](config/supported-discs.json) lists the version the port is built
 from.
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## RecompLauncher
 
@@ -56,6 +77,8 @@ Under the launcher:
 
 Without the launcher's variables nothing changes. `tools/launcher_test.ps1` imitates the launcher on the
 release build and lists every file it wrote.
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Building
 
